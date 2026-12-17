@@ -1,0 +1,273 @@
+//! Documents MongoDB et accès aux collections.
+
+use crate::domain::*;
+use anyhow::Result;
+use bson::serde_helpers::chrono_datetime_as_bson_datetime;
+use chrono::{DateTime, Utc};
+use futures::TryStreamExt;
+use mongodb::{Collection, Database, IndexModel, bson::doc, options::IndexOptions};
+use serde::{Deserialize, Serialize};
+
+/// Un signal d'actu (blessure, suspension…) expire au bout de 7 jours.
+const FLAG_TTL_DAYS: i64 = 7;
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlayerDoc {
+    #[serde(flatten)]
+    pub stats: PlayerStats,
+    #[serde(default)]
+    pub source: String,
+    #[serde(default)]
+    pub cote_history: Vec<CotePoint>,
+    #[serde(default, with = "opt_date")]
+    pub news_flag_at: Option<DateTime<Utc>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CotePoint {
+    #[serde(with = "chrono_datetime_as_bson_datetime")]
+    pub date: DateTime<Utc>,
+    pub cote: f64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TeamDoc {
+    pub league: League,
+    pub fd_id: i64,
+    pub name: String,
+    pub short_name: String,
+    pub tla: String,
+    /// code club MPG relié (ex. OM)
+    pub mpg_code: String,
+    /// fixé à la main : n'est plus recalculé
+    #[serde(default)]
+    pub mpg_code_locked: bool,
+    pub position: i64,
+    pub played: i64,
+    pub points: i64,
+    pub goal_diff: i64,
+    #[serde(default)]
+    pub form: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MatchDoc {
+    pub fd_id: i64,
+    pub league: League,
+    pub matchday: i64,
+    #[serde(with = "chrono_datetime_as_bson_datetime")]
+    pub utc_date: DateTime<Utc>,
+    pub status: String,
+    pub home_fd_id: i64,
+    pub away_fd_id: i64,
+    pub home_name: String,
+    pub away_name: String,
+    pub home_goals: Option<i64>,
+    pub away_goals: Option<i64>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewsDoc {
+    pub link: String,
+    pub league: League,
+    pub title: String,
+    pub source: String,
+    #[serde(with = "chrono_datetime_as_bson_datetime")]
+    pub published_at: DateTime<Utc>,
+    pub clubs: Vec<String>,
+    pub player_ids: Vec<String>,
+    /// blessure, suspension, incertain, retour, transfert, compo
+    pub tags: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SaleDoc {
+    pub league: League,
+    pub player_id: String,
+    pub cote: f64,
+    pub price: f64,
+    pub league_size: u32,
+}
+
+mod opt_date {
+    use chrono::{DateTime, Utc};
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+    pub fn serialize<S: Serializer>(v: &Option<DateTime<Utc>>, s: S) -> Result<S::Ok, S::Error> {
+        v.map(bson::DateTime::from_chrono).serialize(s)
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Option<DateTime<Utc>>, D::Error> {
+        Ok(Option::<bson::DateTime>::deserialize(d)?.map(|x| x.to_chrono()))
+    }
+}
+
+#[derive(Clone)]
+pub struct Db {
+    pub players: Collection<PlayerDoc>,
+    pub teams: Collection<TeamDoc>,
+    pub matches: Collection<MatchDoc>,
+    pub news: Collection<NewsDoc>,
+    pub sales: Collection<SaleDoc>,
+}
+
+impl Db {
+    pub async fn connect(url: &str) -> Result<Self> {
+        let client = mongodb::Client::with_uri_str(url).await?;
+        let db: Database = client
+            .default_database()
+            .unwrap_or_else(|| client.database("mpg"));
+        let me = Self {
+            players: db.collection("players"),
+            teams: db.collection("teams"),
+            matches: db.collection("matches"),
+            news: db.collection("news"),
+            sales: db.collection("sales"),
+        };
+        let unique = || IndexOptions::builder().unique(true).build();
+        me.players
+            .create_index(
+                IndexModel::builder()
+                    .keys(doc! {"id": 1})
+                    .options(unique())
+                    .build(),
+            )
+            .await?;
+        me.players
+            .create_index(
+                IndexModel::builder()
+                    .keys(doc! {"league": 1, "club": 1})
+                    .build(),
+            )
+            .await?;
+        me.teams
+            .create_index(
+                IndexModel::builder()
+                    .keys(doc! {"league": 1, "fdId": 1})
+                    .options(unique())
+                    .build(),
+            )
+            .await?;
+        me.matches
+            .create_index(
+                IndexModel::builder()
+                    .keys(doc! {"fdId": 1})
+                    .options(unique())
+                    .build(),
+            )
+            .await?;
+        me.matches
+            .create_index(
+                IndexModel::builder()
+                    .keys(doc! {"league": 1, "utcDate": 1})
+                    .build(),
+            )
+            .await?;
+        me.news
+            .create_index(
+                IndexModel::builder()
+                    .keys(doc! {"link": 1})
+                    .options(unique())
+                    .build(),
+            )
+            .await?;
+        me.news
+            .create_index(
+                IndexModel::builder()
+                    .keys(doc! {"league": 1, "publishedAt": -1})
+                    .build(),
+            )
+            .await?;
+        Ok(me)
+    }
+
+    /// Joueurs d'un championnat, signaux d'actu expirés retirés.
+    pub async fn players_of(&self, l: League) -> Result<Vec<PlayerStats>> {
+        let docs: Vec<PlayerDoc> = self
+            .players
+            .find(doc! {"league": l.code()})
+            .await?
+            .try_collect()
+            .await?;
+        let now = Utc::now();
+        Ok(docs
+            .into_iter()
+            .map(|mut d| {
+                let fresh = d
+                    .news_flag_at
+                    .is_some_and(|t| (now - t).num_days() < FLAG_TTL_DAYS);
+                if !fresh {
+                    d.stats.news_flag = None;
+                }
+                d.stats
+            })
+            .collect())
+    }
+
+    /// Insère ou met à jour ; historise la cote quand elle change ; garde le signal d'actu.
+    pub async fn upsert_players(
+        &self,
+        list: Vec<PlayerStats>,
+        source: &str,
+    ) -> Result<(u32, u32, u32)> {
+        let (mut created, mut updated, mut changes) = (0, 0, 0);
+        let now = Utc::now();
+        for mut p in list {
+            let prev = self.players.find_one(doc! {"id": &p.id}).await?;
+            let mut history = prev
+                .as_ref()
+                .map(|d| d.cote_history.clone())
+                .unwrap_or_default();
+            if prev.as_ref().is_none_or(|d| d.stats.cote != p.cote) {
+                history.push(CotePoint {
+                    date: now,
+                    cote: p.cote,
+                });
+                if prev.is_some() {
+                    changes += 1;
+                }
+            }
+            p.news_flag = prev.as_ref().and_then(|d| d.stats.news_flag);
+            let d = PlayerDoc {
+                stats: p,
+                source: source.into(),
+                cote_history: history,
+                news_flag_at: prev.as_ref().and_then(|d| d.news_flag_at),
+            };
+            self.players
+                .replace_one(doc! {"id": &d.stats.id}, &d)
+                .upsert(true)
+                .await?;
+            if prev.is_some() {
+                updated += 1
+            } else {
+                created += 1
+            }
+        }
+        Ok((created, updated, changes))
+    }
+
+    pub async fn set_news_flag(&self, id: &str, flag: Option<NewsFlag>) -> Result<()> {
+        let v = mongodb::bson::to_bson(&flag)?;
+        let at = flag.map(|_| mongodb::bson::DateTime::now());
+        self.players
+            .update_one(
+                doc! {"id": id},
+                doc! {"$set": {"newsFlag": v, "newsFlagAt": at}},
+            )
+            .await?;
+        Ok(())
+    }
+
+    pub async fn sales_of(&self, l: League) -> Result<Vec<SaleDoc>> {
+        Ok(self
+            .sales
+            .find(doc! {"league": l.code()})
+            .await?
+            .try_collect()
+            .await?)
+    }
+}

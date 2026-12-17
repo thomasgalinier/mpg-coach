@@ -1,0 +1,6353 @@
+[
+{
+"id": "L1-esteban-lepaul",
+"league": "L1",
+"name": "Estéban Lepaul",
+"club": "REN",
+"position": "A",
+"cote": 42,
+"avgNote": 6.32,
+"nbNotes": 11,
+"prevAvgNote": 5.95,
+"tituRate": 0.64,
+"goals": 12,
+"lastNotes": [
+"7.5*",
+"8**",
+"7**",
+"(5†)"
+],
+"injury": null
+},
+{
+"id": "L1-amine-gouiri",
+"league": "L1",
+"name": "Amine Gouiri",
+"club": "OM",
+"position": "A",
+"cote": 40,
+"avgNote": 6.21,
+"nbNotes": 14,
+"prevAvgNote": 5.82,
+"tituRate": 1.0,
+"goals": 11,
+"lastNotes": [
+"7.5**",
+"5",
+"6.5*",
+"7*",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-lassine-sinayoko",
+"league": "L1",
+"name": "Lassine Sinayoko",
+"club": "PFC",
+"position": "A",
+"cote": 34,
+"avgNote": 5.96,
+"nbNotes": 13,
+"prevAvgNote": 5.83,
+"tituRate": 0.93,
+"goals": 9,
+"lastNotes": [
+"4.5",
+"5J",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-elye-wahi",
+"league": "L1",
+"name": "Elye Wahi",
+"club": "NIC",
+"position": "A",
+"cote": 30,
+"avgNote": 5.58,
+"nbNotes": 13,
+"prevAvgNote": 5.26,
+"tituRate": 0.86,
+"goals": 9,
+"lastNotes": [
+"4.5",
+"4.5",
+"8.5***†",
+"4",
+"5J"
+],
+"injury": null
+},
+{
+"id": "L1-cameron-archer",
+"league": "L1",
+"name": "Cameron Archer",
+"club": "AJA",
+"position": "A",
+"cote": 18,
+"avgNote": 5.46,
+"nbNotes": 12,
+"prevAvgNote": null,
+"tituRate": 0.86,
+"goals": 7,
+"lastNotes": [
+"5",
+"6.5*J",
+"4.5",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-boulaye-dia",
+"league": "L1",
+"name": "Boulaye Dia",
+"club": "REN",
+"position": "A",
+"cote": 19,
+"avgNote": 5.42,
+"nbNotes": 12,
+"prevAvgNote": 5.04,
+"tituRate": 0.57,
+"goals": 7,
+"lastNotes": [
+"7*",
+"5",
+"4.5",
+"6.5*"
+],
+"injury": null
+},
+{
+"id": "L1-ludovic-ajorque",
+"league": "L1",
+"name": "Ludovic Ajorque",
+"club": "BRE",
+"position": "A",
+"cote": 30,
+"avgNote": 5.71,
+"nbNotes": 14,
+"prevAvgNote": 5.6,
+"tituRate": 1.0,
+"goals": 6,
+"lastNotes": [
+"5",
+"7*J",
+"5",
+"5",
+"8**J"
+],
+"injury": null
+},
+{
+"id": "L1-ferran-torres",
+"league": "L1",
+"name": "Ferran Torres",
+"club": "PSG",
+"position": "A",
+"cote": 35,
+"avgNote": 5.68,
+"nbNotes": 14,
+"prevAvgNote": 5.29,
+"tituRate": 0.64,
+"goals": 6,
+"lastNotes": [
+"5.5",
+"7*",
+"(5)",
+"(6.5*)"
+],
+"injury": null
+},
+{
+"id": "L1-casper-tengstedt",
+"league": "L1",
+"name": "Casper Tengstedt",
+"club": "TFC",
+"position": "A",
+"cote": 19,
+"avgNote": 5.54,
+"nbNotes": 12,
+"prevAvgNote": null,
+"tituRate": 0.71,
+"goals": 6,
+"lastNotes": [
+"4",
+"4",
+"6.5*",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-abdallah-sima",
+"league": "L1",
+"name": "Abdallah Sima",
+"club": "RCL",
+"position": "A",
+"cote": 11,
+"avgNote": 5.5,
+"nbNotes": 9,
+"prevAvgNote": 5.13,
+"tituRate": 0.5,
+"goals": 6,
+"lastNotes": [
+"(4)",
+"4",
+"10*****",
+"(4.5†)",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-louis-mafouta",
+"league": "L1",
+"name": "Louis Mafouta",
+"club": "LEM",
+"position": "A",
+"cote": 19,
+"avgNote": 5.32,
+"nbNotes": 14,
+"prevAvgNote": 5.39,
+"tituRate": 1.0,
+"goals": 6,
+"lastNotes": [
+"4",
+"4.5J",
+"6.5*",
+"6.5*"
+],
+"injury": null
+},
+{
+"id": "L1-josh-maja",
+"league": "L1",
+"name": "Josh Maja",
+"club": "HAC",
+"position": "A",
+"cote": 18,
+"avgNote": 5.21,
+"nbNotes": 14,
+"prevAvgNote": null,
+"tituRate": 0.79,
+"goals": 6,
+"lastNotes": [
+"6.5*",
+"5",
+"4.5",
+"6.5*J"
+],
+"injury": null
+},
+{
+"id": "L1-florian-thauvin",
+"league": "L1",
+"name": "Florian Thauvin",
+"club": "RCL",
+"position": "MO",
+"cote": 35,
+"avgNote": 6.54,
+"nbNotes": 14,
+"prevAvgNote": 6.13,
+"tituRate": 1.0,
+"goals": 5,
+"lastNotes": [
+"7",
+"5J",
+"6.5",
+"6J",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-amine-el-ouazzani",
+"league": "L1",
+"name": "Amine El Ouazzani",
+"club": "SCO",
+"position": "A",
+"cote": 20,
+"avgNote": 5.29,
+"nbNotes": 12,
+"prevAvgNote": null,
+"tituRate": 0.71,
+"goals": 5,
+"lastNotes": [
+"6.5*",
+"6*",
+"6*",
+"(5†)"
+],
+"injury": null
+},
+{
+"id": "L1-senny-mayulu",
+"league": "L1",
+"name": "Senny Mayulu",
+"club": "PSG",
+"position": "MO",
+"cote": 14,
+"avgNote": 6.14,
+"nbNotes": 7,
+"prevAvgNote": 5.69,
+"tituRate": 0.36,
+"goals": 4,
+"lastNotes": [
+"5JR",
+"7*",
+"5*",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-igor-paixao",
+"league": "L1",
+"name": "Igor Paixão",
+"club": "OM",
+"position": "A",
+"cote": 25,
+"avgNote": 6.0,
+"nbNotes": 13,
+"prevAvgNote": 5.61,
+"tituRate": 0.93,
+"goals": 4,
+"lastNotes": [
+"5",
+"5.5",
+"7*",
+"6*",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-kamory-doumbia",
+"league": "L1",
+"name": "Kamory Doumbia",
+"club": "BRE",
+"position": "MO",
+"cote": 18,
+"avgNote": 5.85,
+"nbNotes": 13,
+"prevAvgNote": 5.74,
+"tituRate": 0.86,
+"goals": 4,
+"lastNotes": [
+"(5.5)",
+"3.5",
+"5.5†",
+"7"
+],
+"injury": null
+},
+{
+"id": "L1-sebastian-szymanski",
+"league": "L1",
+"name": "Sebastian Szymanski",
+"club": "REN",
+"position": "MO",
+"cote": 20,
+"avgNote": 5.79,
+"nbNotes": 12,
+"prevAvgNote": 5.64,
+"tituRate": 0.71,
+"goals": 4,
+"lastNotes": [
+"6",
+"7.5",
+"6",
+"5J"
+],
+"injury": null
+},
+{
+"id": "L1-jonathan-clauss",
+"league": "L1",
+"name": "Jonathan Clauss",
+"club": "NIC",
+"position": "DL",
+"cote": 25,
+"avgNote": 5.75,
+"nbNotes": 14,
+"prevAvgNote": 5.28,
+"tituRate": 1.0,
+"goals": 4,
+"lastNotes": [
+"5.5*",
+"5",
+"6",
+"6",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-gessime-yassine",
+"league": "L1",
+"name": "Gessime Yassine",
+"club": "STR",
+"position": "MO",
+"cote": 16,
+"avgNote": 5.61,
+"nbNotes": 14,
+"prevAvgNote": 5.5,
+"tituRate": 1.0,
+"goals": 4,
+"lastNotes": [
+"6",
+"4.5†",
+"6.5",
+"4.5",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-thomas-jrgensen",
+"league": "L1",
+"name": "Thomas Jørgensen",
+"club": "TFC",
+"position": "MO",
+"cote": 19,
+"avgNote": 5.57,
+"nbNotes": 14,
+"prevAvgNote": null,
+"tituRate": 1.0,
+"goals": 4,
+"lastNotes": [
+"5.5J",
+"4.5",
+"7*",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-ernest-nuamah",
+"league": "L1",
+"name": "Ernest Nuamah",
+"club": "OL",
+"position": "A",
+"cote": 12,
+"avgNote": 5.46,
+"nbNotes": 12,
+"prevAvgNote": 5.23,
+"tituRate": 0.79,
+"goals": 4,
+"lastNotes": [
+"5",
+"5J",
+"4J",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-folarin-balogun",
+"league": "L1",
+"name": "Folarin Balogun",
+"club": "ASM",
+"position": "A",
+"cote": 20,
+"avgNote": 5.2,
+"nbNotes": 10,
+"prevAvgNote": 5.48,
+"tituRate": 0.21,
+"goals": 4,
+"lastNotes": [
+"7**",
+"5",
+"7*",
+"(4.5)",
+"4J"
+],
+"injury": null
+},
+{
+"id": "L1-ayase-ueda",
+"league": "L1",
+"name": "Ayase Ueda",
+"club": "LIL",
+"position": "A",
+"cote": 17,
+"avgNote": 5.13,
+"nbNotes": 8,
+"prevAvgNote": null,
+"tituRate": 0.36,
+"goals": 4,
+"lastNotes": [
+"5.5",
+"4*",
+"6*",
+"(4†)"
+],
+"injury": null
+},
+{
+"id": "L1-matthis-abline",
+"league": "L1",
+"name": "Matthis Abline",
+"club": "ASM",
+"position": "A",
+"cote": 21,
+"avgNote": 5.12,
+"nbNotes": 13,
+"prevAvgNote": 5.02,
+"tituRate": 0.64,
+"goals": 4,
+"lastNotes": [
+"6",
+"7.5**",
+"7*",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-paris-brunner",
+"league": "L1",
+"name": "Paris Brunner",
+"club": "ASM",
+"position": "A",
+"cote": 9,
+"avgNote": 5.06,
+"nbNotes": 9,
+"prevAvgNote": 4.83,
+"tituRate": 0.57,
+"goals": 4,
+"lastNotes": [
+"4.5"
+],
+"injury": "Ischio (11 sem.)"
+},
+{
+"id": "L1-maxime-lopez",
+"league": "L1",
+"name": "Maxime Lopez",
+"club": "PFC",
+"position": "MO",
+"cote": 21,
+"avgNote": 6.04,
+"nbNotes": 14,
+"prevAvgNote": 5.44,
+"tituRate": 0.93,
+"goals": 3,
+"lastNotes": [
+"4.5",
+"6J",
+"6",
+"7*"
+],
+"injury": null
+},
+{
+"id": "L1-adil-bourabaa",
+"league": "L1",
+"name": "Adil Bourabaa",
+"club": "LEM",
+"position": "MO",
+"cote": 5,
+"avgNote": 6.0,
+"nbNotes": 5,
+"prevAvgNote": 5.25,
+"tituRate": 0.36,
+"goals": 3,
+"lastNotes": [],
+"injury": "Cheville (2 sem.)"
+},
+{
+"id": "L1-himad-abdelli",
+"league": "L1",
+"name": "Himad Abdelli",
+"club": "OM",
+"position": "MO",
+"cote": 18,
+"avgNote": 5.86,
+"nbNotes": 14,
+"prevAvgNote": 5.48,
+"tituRate": 1.0,
+"goals": 3,
+"lastNotes": [
+"5",
+"6",
+"6",
+"5.5J",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-amine-harit",
+"league": "L1",
+"name": "Amine Harit",
+"club": "OM",
+"position": "MO",
+"cote": 17,
+"avgNote": 5.79,
+"nbNotes": 14,
+"prevAvgNote": null,
+"tituRate": 1.0,
+"goals": 3,
+"lastNotes": [
+"5.5",
+"7",
+"7",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-zachary-athekame",
+"league": "L1",
+"name": "Zachary Athekame",
+"club": "OL",
+"position": "DL",
+"cote": 18,
+"avgNote": 5.75,
+"nbNotes": 14,
+"prevAvgNote": 5.5,
+"tituRate": 1.0,
+"goals": 3,
+"lastNotes": [
+"7*",
+"5J",
+"4",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-mohammed-amoura",
+"league": "L1",
+"name": "Mohammed Amoura",
+"club": "NIC",
+"position": "A",
+"cote": 19,
+"avgNote": 5.63,
+"nbNotes": 12,
+"prevAvgNote": null,
+"tituRate": 0.79,
+"goals": 3,
+"lastNotes": [
+"4.5",
+"5",
+"5.5",
+"6*"
+],
+"injury": null
+},
+{
+"id": "L1-giovanni-reyna",
+"league": "L1",
+"name": "Giovanni Reyna",
+"club": "STR",
+"position": "MO",
+"cote": 15,
+"avgNote": 5.54,
+"nbNotes": 13,
+"prevAvgNote": null,
+"tituRate": 0.64,
+"goals": 3,
+"lastNotes": [
+"5",
+"(5.5)",
+"(5.5†)"
+],
+"injury": null
+},
+{
+"id": "L1-marquinhos",
+"league": "L1",
+"name": "Marquinhos",
+"club": "PSG",
+"position": "DC",
+"cote": 13,
+"avgNote": 5.5,
+"nbNotes": 9,
+"prevAvgNote": 5.47,
+"tituRate": 0.57,
+"goals": 3,
+"lastNotes": [
+"7",
+"5.5",
+"5.5",
+"(5†)"
+],
+"injury": null
+},
+{
+"id": "L1-edan-diop",
+"league": "L1",
+"name": "Edan Diop",
+"club": "ASM",
+"position": "MD",
+"cote": 11,
+"avgNote": 5.39,
+"nbNotes": 9,
+"prevAvgNote": null,
+"tituRate": 0.29,
+"goals": 3,
+"lastNotes": [
+"5J",
+"(4.5)",
+"(5†)",
+"(6*)"
+],
+"injury": null
+},
+{
+"id": "L1-noah-edjouma",
+"league": "L1",
+"name": "Noah Edjouma",
+"club": "BRE",
+"position": "A",
+"cote": 11,
+"avgNote": 5.39,
+"nbNotes": 9,
+"prevAvgNote": 5.07,
+"tituRate": 0.21,
+"goals": 3,
+"lastNotes": [
+"(4.5)",
+"(5)",
+"5.5",
+"7*"
+],
+"injury": null
+},
+{
+"id": "L1-antoine-mille",
+"league": "L1",
+"name": "Antoine Mille",
+"club": "TRO",
+"position": "MO",
+"cote": 15,
+"avgNote": 5.32,
+"nbNotes": 14,
+"prevAvgNote": 5.55,
+"tituRate": 0.93,
+"goals": 3,
+"lastNotes": [
+"6J",
+"5",
+"3.5",
+"7.5**"
+],
+"injury": null
+},
+{
+"id": "L1-achraf-hakimi",
+"league": "L1",
+"name": "Achraf Hakimi",
+"club": "PSG",
+"position": "DL",
+"cote": 13,
+"avgNote": 5.27,
+"nbNotes": 11,
+"prevAvgNote": 5.18,
+"tituRate": 0.71,
+"goals": 3,
+"lastNotes": [
+"5",
+"5.5",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-danny-namaso",
+"league": "L1",
+"name": "Danny Namaso",
+"club": "AJA",
+"position": "A",
+"cote": 13,
+"avgNote": 5.18,
+"nbNotes": 11,
+"prevAvgNote": 5.14,
+"tituRate": 0.71,
+"goals": 3,
+"lastNotes": [
+"(5†)",
+"6J"
+],
+"injury": null
+},
+{
+"id": "L1-mamadou-kone",
+"league": "L1",
+"name": "Mamadou Koné",
+"club": "FCL",
+"position": "A",
+"cote": 13,
+"avgNote": 5.0,
+"nbNotes": 13,
+"prevAvgNote": null,
+"tituRate": 0.5,
+"goals": 3,
+"lastNotes": [
+"6",
+"8**",
+"4",
+"(4)"
+],
+"injury": null
+},
+{
+"id": "L1-jacen-russell-rowe",
+"league": "L1",
+"name": "Jacen Russell-Rowe",
+"club": "TFC",
+"position": "A",
+"cote": 12,
+"avgNote": 4.93,
+"nbNotes": 14,
+"prevAvgNote": 4.76,
+"tituRate": 0.79,
+"goals": 3,
+"lastNotes": [
+"(4.5)",
+"4.5",
+"5",
+"6.5*",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-olivier-giroud",
+"league": "L1",
+"name": "Olivier Giroud",
+"club": "LIL",
+"position": "A",
+"cote": 16,
+"avgNote": 4.92,
+"nbNotes": 13,
+"prevAvgNote": 4.72,
+"tituRate": 0.36,
+"goals": 3,
+"lastNotes": [
+"(4.5)",
+"(4)",
+"(4.5)",
+"(4.5)",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-conrad-harder",
+"league": "L1",
+"name": "Conrad Harder",
+"club": "STR",
+"position": "A",
+"cote": 15,
+"avgNote": 4.79,
+"nbNotes": 12,
+"prevAvgNote": null,
+"tituRate": 0.57,
+"goals": 3,
+"lastNotes": [
+"4",
+"4.5",
+"6.5*",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-illia-zabarnyi",
+"league": "L1",
+"name": "Illia Zabarnyi",
+"club": "PSG",
+"position": "DC",
+"cote": 12,
+"avgNote": 6.21,
+"nbNotes": 7,
+"prevAvgNote": 5.75,
+"tituRate": 0.5,
+"goals": 2,
+"lastNotes": [
+"6",
+"5.5",
+"7.5J"
+],
+"injury": null
+},
+{
+"id": "L1-vitinha",
+"league": "L1",
+"name": "Vitinha",
+"club": "PSG",
+"position": "MD",
+"cote": 24,
+"avgNote": 6.13,
+"nbNotes": 12,
+"prevAvgNote": 5.96,
+"tituRate": 0.71,
+"goals": 2,
+"lastNotes": [
+"6.5*",
+"6.5",
+"6.5",
+"(5.5)"
+],
+"injury": null
+},
+{
+"id": "L1-pablo-pagis",
+"league": "L1",
+"name": "Pablo Pagis",
+"club": "PFC",
+"position": "A",
+"cote": 25,
+"avgNote": 5.96,
+"nbNotes": 13,
+"prevAvgNote": 6.12,
+"tituRate": 0.93,
+"goals": 2,
+"lastNotes": [
+"6",
+"5.5",
+"7.5"
+],
+"injury": null
+},
+{
+"id": "L1-pierre-emile-hjbjerg",
+"league": "L1",
+"name": "Pierre-Emile Højbjerg",
+"club": "OM",
+"position": "MD",
+"cote": 20,
+"avgNote": 5.95,
+"nbNotes": 11,
+"prevAvgNote": 5.57,
+"tituRate": 0.79,
+"goals": 2,
+"lastNotes": [
+"5.5†",
+"8*J",
+"7.5",
+"4J"
+],
+"injury": null
+},
+{
+"id": "L1-jean-victor-makengo",
+"league": "L1",
+"name": "Jean-Victor Makengo",
+"club": "FCL",
+"position": "MD",
+"cote": 19,
+"avgNote": 5.89,
+"nbNotes": 14,
+"prevAvgNote": 5.8,
+"tituRate": 1.0,
+"goals": 2,
+"lastNotes": [
+"6",
+"6J",
+"5",
+"6",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-corentin-tolisso",
+"league": "L1",
+"name": "Corentin Tolisso",
+"club": "OL",
+"position": "MO",
+"cote": 28,
+"avgNote": 5.86,
+"nbNotes": 14,
+"prevAvgNote": 5.88,
+"tituRate": 0.86,
+"goals": 2,
+"lastNotes": [
+"4",
+"6",
+"5.5",
+"6J"
+],
+"injury": null
+},
+{
+"id": "L1-tiago-santos",
+"league": "L1",
+"name": "Tiago Santos",
+"club": "LIL",
+"position": "DL",
+"cote": 1,
+"avgNote": 5.83,
+"nbNotes": 6,
+"prevAvgNote": 5.05,
+"tituRate": 0.43,
+"goals": 2,
+"lastNotes": [
+"3"
+],
+"injury": "Ligs. croisés (5 sem.)"
+},
+{
+"id": "L1-florian-sotoca",
+"league": "L1",
+"name": "Florian Sotoca",
+"club": "RCL",
+"position": "A",
+"cote": 13,
+"avgNote": 5.82,
+"nbNotes": 11,
+"prevAvgNote": 5.22,
+"tituRate": 0.5,
+"goals": 2,
+"lastNotes": [
+"8*",
+"(4.5)",
+"(6)",
+"6",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-romain-faivre",
+"league": "L1",
+"name": "Romain Faivre",
+"club": "AJA",
+"position": "MO",
+"cote": 14,
+"avgNote": 5.67,
+"nbNotes": 12,
+"prevAvgNote": 5.57,
+"tituRate": 0.64,
+"goals": 2,
+"lastNotes": [
+"6†",
+"7.5*"
+],
+"injury": "Ischio (4 sem.)"
+},
+{
+"id": "L1-sofiane-diop",
+"league": "L1",
+"name": "Sofiane Diop",
+"club": "NIC",
+"position": "MO",
+"cote": 13,
+"avgNote": 5.63,
+"nbNotes": 12,
+"prevAvgNote": 5.4,
+"tituRate": 0.5,
+"goals": 2,
+"lastNotes": [
+"6J",
+"5",
+"5.5J"
+],
+"injury": "Cheville (2 sem.)"
+},
+{
+"id": "L1-luca-koleosho",
+"league": "L1",
+"name": "Luca Koleosho",
+"club": "PFC",
+"position": "A",
+"cote": 13,
+"avgNote": 5.5,
+"nbNotes": 12,
+"prevAvgNote": 5.34,
+"tituRate": 0.79,
+"goals": 2,
+"lastNotes": [
+"6",
+"5.5J",
+"6.5J",
+"7*J",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-desire-doue",
+"league": "L1",
+"name": "Désiré Doué",
+"club": "PSG",
+"position": "MO",
+"cote": 3,
+"avgNote": 5.5,
+"nbNotes": 10,
+"prevAvgNote": 5.6,
+"tituRate": 0.5,
+"goals": 2,
+"lastNotes": [
+"6*†",
+"7"
+],
+"injury": "Ligaments croisés (16 sem.)"
+},
+{
+"id": "L1-noah-mbamba",
+"league": "L1",
+"name": "Noah Mbamba",
+"club": "FCL",
+"position": "MD",
+"cote": 12,
+"avgNote": 5.5,
+"nbNotes": 7,
+"prevAvgNote": null,
+"tituRate": 0.14,
+"goals": 2,
+"lastNotes": [
+"(7.5*†)",
+"(5)",
+"(5.5)"
+],
+"injury": null
+},
+{
+"id": "L1-ethan-mbappe",
+"league": "L1",
+"name": "Ethan Mbappé",
+"club": "LIL",
+"position": "MO",
+"cote": 11,
+"avgNote": 5.46,
+"nbNotes": 12,
+"prevAvgNote": 5.11,
+"tituRate": 0.71,
+"goals": 2,
+"lastNotes": [
+"5.5J",
+"4",
+"(5.5)",
+"3.5"
+],
+"injury": null
+},
+{
+"id": "L1-erwan-colas",
+"league": "L1",
+"name": "Erwan Colas",
+"club": "LEM",
+"position": "A",
+"cote": 12,
+"avgNote": 5.33,
+"nbNotes": 6,
+"prevAvgNote": 5.43,
+"tituRate": 0.0,
+"goals": 2,
+"lastNotes": [
+"(5)",
+"(5)",
+"(4.5J)",
+"(6.5*)"
+],
+"injury": null
+},
+{
+"id": "L1-pathe-mboup",
+"league": "L1",
+"name": "Pathé Mboup",
+"club": "BRE",
+"position": "A",
+"cote": 11,
+"avgNote": 5.32,
+"nbNotes": 14,
+"prevAvgNote": 4.84,
+"tituRate": 0.86,
+"goals": 2,
+"lastNotes": [
+"(4†)",
+"4.5",
+"6",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-mika-godts",
+"league": "L1",
+"name": "Mika Godts",
+"club": "PSG",
+"position": "A",
+"cote": 14,
+"avgNote": 5.31,
+"nbNotes": 13,
+"prevAvgNote": null,
+"tituRate": 0.43,
+"goals": 2,
+"lastNotes": [
+"5.5",
+"6",
+"6.5",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-gabin-bernardeau",
+"league": "L1",
+"name": "Gabin Bernardeau",
+"club": "FCL",
+"position": "MO",
+"cote": 14,
+"avgNote": 5.25,
+"nbNotes": 14,
+"prevAvgNote": 5.22,
+"tituRate": 0.57,
+"goals": 2,
+"lastNotes": [
+"(6*J)",
+"(5)",
+"(5)",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-matthieu-udol",
+"league": "L1",
+"name": "Matthieu Udol",
+"club": "RCL",
+"position": "DL",
+"cote": 15,
+"avgNote": 5.23,
+"nbNotes": 13,
+"prevAvgNote": null,
+"tituRate": 0.93,
+"goals": 2,
+"lastNotes": [
+"5",
+"5",
+"6.5",
+"5",
+"3.5"
+],
+"injury": null
+},
+{
+"id": "L1-ousmane-dembele",
+"league": "L1",
+"name": "Ousmane Dembélé",
+"club": "PSG",
+"position": "A",
+"cote": 25,
+"avgNote": 5.22,
+"nbNotes": 9,
+"prevAvgNote": 5.74,
+"tituRate": 0.36,
+"goals": 2,
+"lastNotes": [
+"(4.5)",
+"5.5",
+"7*",
+"(6†)",
+"7"
+],
+"injury": null
+},
+{
+"id": "L1-dilane-bakwa",
+"league": "L1",
+"name": "Dilane Bakwa",
+"club": "LIL",
+"position": "MO",
+"cote": 12,
+"avgNote": 5.21,
+"nbNotes": 12,
+"prevAvgNote": 5.09,
+"tituRate": 0.29,
+"goals": 2,
+"lastNotes": [
+"(4.5)",
+"(5)",
+"(5J)",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-arnaud-nordin",
+"league": "L1",
+"name": "Arnaud Nordin",
+"club": "REN",
+"position": "A",
+"cote": 9,
+"avgNote": 5.17,
+"nbNotes": 6,
+"prevAvgNote": 5.28,
+"tituRate": 0.07,
+"goals": 2,
+"lastNotes": [
+"(6.5*)",
+"(6.5*)",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-dario-essugo",
+"league": "L1",
+"name": "Dário Essugo",
+"club": "STR",
+"position": "MD",
+"cote": 10,
+"avgNote": 5.17,
+"nbNotes": 9,
+"prevAvgNote": 5.08,
+"tituRate": 0.43,
+"goals": 2,
+"lastNotes": [
+"4J"
+],
+"injury": "Genou (5 sem.)"
+},
+{
+"id": "L1-lucas-maronnier",
+"league": "L1",
+"name": "Lucas Maronnier",
+"club": "TRO",
+"position": "DL",
+"cote": 12,
+"avgNote": 5.15,
+"nbNotes": 13,
+"prevAvgNote": 4.98,
+"tituRate": 0.79,
+"goals": 2,
+"lastNotes": [
+"6",
+"6*",
+"3.5",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-adrien-thomasson",
+"league": "L1",
+"name": "Adrien Thomasson",
+"club": "REN",
+"position": "MD",
+"cote": 16,
+"avgNote": 5.12,
+"nbNotes": 13,
+"prevAvgNote": 5.24,
+"tituRate": 0.71,
+"goals": 2,
+"lastNotes": [
+"5.5J",
+"7J",
+"(3.5R)"
+],
+"injury": null
+},
+{
+"id": "L1-mama-balde",
+"league": "L1",
+"name": "Mama Baldé",
+"club": "BRE",
+"position": "A",
+"cote": 8,
+"avgNote": 5.12,
+"nbNotes": 13,
+"prevAvgNote": 4.95,
+"tituRate": 0.5,
+"goals": 2,
+"lastNotes": [
+"5†",
+"(4.5)",
+"(4.5)",
+"(4†)"
+],
+"injury": null
+},
+{
+"id": "L1-mbwana-samatta",
+"league": "L1",
+"name": "Mbwana Samatta",
+"club": "HAC",
+"position": "A",
+"cote": 7,
+"avgNote": 5.0,
+"nbNotes": 12,
+"prevAvgNote": 4.86,
+"tituRate": 0.71,
+"goals": 2,
+"lastNotes": [
+"3.5R",
+"(4.5)",
+"(5.5)"
+],
+"injury": null
+},
+{
+"id": "L1-sam-amo-ameyaw",
+"league": "L1",
+"name": "Sam Amo-Ameyaw",
+"club": "STR",
+"position": "A",
+"cote": 9,
+"avgNote": 5.0,
+"nbNotes": 12,
+"prevAvgNote": 4.87,
+"tituRate": 0.14,
+"goals": 2,
+"lastNotes": [
+"(5)",
+"(4.5)",
+"(6)",
+"(5)",
+"(3)"
+],
+"injury": null
+},
+{
+"id": "L1-sion-oppong",
+"league": "L1",
+"name": "Sion Oppong",
+"club": "TFC",
+"position": "A",
+"cote": 12,
+"avgNote": 5.0,
+"nbNotes": 11,
+"prevAvgNote": null,
+"tituRate": 0.29,
+"goals": 2,
+"lastNotes": [
+"5",
+"4.5",
+"7*",
+"(4)"
+],
+"injury": null
+},
+{
+"id": "L1-franjo-ivanovic",
+"league": "L1",
+"name": "Franjo Ivanovic",
+"club": "RCL",
+"position": "A",
+"cote": 11,
+"avgNote": 5.0,
+"nbNotes": 10,
+"prevAvgNote": null,
+"tituRate": 0.29,
+"goals": 2,
+"lastNotes": [
+"5.5",
+"(5)",
+"(4.5†)"
+],
+"injury": null
+},
+{
+"id": "L1-eliezer-mayenda",
+"league": "L1",
+"name": "Eliezer Mayenda",
+"club": "REN",
+"position": "A",
+"cote": 13,
+"avgNote": 4.95,
+"nbNotes": 11,
+"prevAvgNote": 4.76,
+"tituRate": 0.29,
+"goals": 2,
+"lastNotes": [
+"7*J",
+"6.5*",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-mouhamed-diop",
+"league": "L1",
+"name": "Mouhamed Diop",
+"club": "TRO",
+"position": "MD",
+"cote": 12,
+"avgNote": 4.86,
+"nbNotes": 14,
+"prevAvgNote": 5.17,
+"tituRate": 1.0,
+"goals": 2,
+"lastNotes": [
+"5.5",
+"4.5",
+"3.5*",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-keyliane-abdallah",
+"league": "L1",
+"name": "Keyliane Abdallah",
+"club": "OM",
+"position": "A",
+"cote": 8,
+"avgNote": 4.75,
+"nbNotes": 12,
+"prevAvgNote": null,
+"tituRate": 0.0,
+"goals": 2,
+"lastNotes": [
+"(4.5)",
+"(4.5)",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-rayan-fofana",
+"league": "L1",
+"name": "Rayan Fofana",
+"club": "HAC",
+"position": "A",
+"cote": 9,
+"avgNote": 4.75,
+"nbNotes": 10,
+"prevAvgNote": 4.89,
+"tituRate": 0.36,
+"goals": 2,
+"lastNotes": [
+"(4)",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-prosper-peter",
+"league": "L1",
+"name": "Prosper Peter",
+"club": "SCO",
+"position": "A",
+"cote": 9,
+"avgNote": 4.69,
+"nbNotes": 13,
+"prevAvgNote": 4.54,
+"tituRate": 0.43,
+"goals": 2,
+"lastNotes": [
+"(4)",
+"(4.5)",
+"3.5",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-renaud-ripart",
+"league": "L1",
+"name": "Renaud Ripart",
+"club": "TRO",
+"position": "A",
+"cote": 10,
+"avgNote": 4.58,
+"nbNotes": 13,
+"prevAvgNote": 4.82,
+"tituRate": 0.5,
+"goals": 2,
+"lastNotes": [
+"(4.5†)",
+"(4.5)",
+"(6*)"
+],
+"injury": "Cuisse (2 sem.)"
+},
+{
+"id": "L1-isaak-toure",
+"league": "L1",
+"name": "Isaak Touré",
+"club": "FCL",
+"position": "DC",
+"cote": 13,
+"avgNote": 6.14,
+"nbNotes": 7,
+"prevAvgNote": 6.0,
+"tituRate": 0.5,
+"goals": 1,
+"lastNotes": [
+"7",
+"6†"
+],
+"injury": null
+},
+{
+"id": "L1-ilan-kebbal",
+"league": "L1",
+"name": "Ilan Kebbal",
+"club": "PFC",
+"position": "MO",
+"cote": 19,
+"avgNote": 5.93,
+"nbNotes": 14,
+"prevAvgNote": 5.76,
+"tituRate": 0.93,
+"goals": 1,
+"lastNotes": [
+"5",
+"6.5",
+"(4.5J)",
+"6.5"
+],
+"injury": null
+},
+{
+"id": "L1-stanis-idumbo",
+"league": "L1",
+"name": "Stanis Idumbo",
+"club": "ASM",
+"position": "MO",
+"cote": 7,
+"avgNote": 5.86,
+"nbNotes": 7,
+"prevAvgNote": 5.83,
+"tituRate": 0.29,
+"goals": 1,
+"lastNotes": [
+"(4)",
+"(7†)"
+],
+"injury": null
+},
+{
+"id": "L1-montassar-talbi",
+"league": "L1",
+"name": "Montassar Talbi",
+"club": "FCL",
+"position": "DC",
+"cote": 20,
+"avgNote": 5.75,
+"nbNotes": 14,
+"prevAvgNote": 5.5,
+"tituRate": 1.0,
+"goals": 1,
+"lastNotes": [
+"7",
+"6.5",
+"5",
+"7*",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-diego-coppola",
+"league": "L1",
+"name": "Diego Coppola",
+"club": "PFC",
+"position": "DC",
+"cote": 17,
+"avgNote": 5.68,
+"nbNotes": 14,
+"prevAvgNote": 5.52,
+"tituRate": 1.0,
+"goals": 1,
+"lastNotes": [
+"5.5",
+"6",
+"5.5",
+"8.5*",
+"7"
+],
+"injury": null
+},
+{
+"id": "L1-mads-bidstrup",
+"league": "L1",
+"name": "Mads Bidstrup",
+"club": "OL",
+"position": "MD",
+"cote": 13,
+"avgNote": 5.65,
+"nbNotes": 10,
+"prevAvgNote": null,
+"tituRate": 0.64,
+"goals": 1,
+"lastNotes": [
+"7*"
+],
+"injury": "Musculaire (2 sem.)"
+},
+{
+"id": "L1-pavel-sulc",
+"league": "L1",
+"name": "Pavel Sulc",
+"club": "OL",
+"position": "MO",
+"cote": 8,
+"avgNote": 5.64,
+"nbNotes": 7,
+"prevAvgNote": 5.5,
+"tituRate": 0.36,
+"goals": 1,
+"lastNotes": [],
+"injury": "Ménisque (10 sem.)"
+},
+{
+"id": "L1-ismaelo-ganiou",
+"league": "L1",
+"name": "Ismaëlo Ganiou",
+"club": "RCL",
+"position": "DC",
+"cote": 12,
+"avgNote": 5.61,
+"nbNotes": 9,
+"prevAvgNote": 5.46,
+"tituRate": 0.5,
+"goals": 1,
+"lastNotes": [
+"5.5J",
+"6",
+"(5.5)",
+"(5†)",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-nathan-ngoy",
+"league": "L1",
+"name": "Nathan Ngoy",
+"club": "LIL",
+"position": "DC",
+"cote": 19,
+"avgNote": 5.58,
+"nbNotes": 13,
+"prevAvgNote": 5.38,
+"tituRate": 0.93,
+"goals": 1,
+"lastNotes": [
+"5",
+"7",
+"6",
+"5",
+"3"
+],
+"injury": null
+},
+{
+"id": "L1-vanderson",
+"league": "L1",
+"name": "Vanderson",
+"club": "ASM",
+"position": "DL",
+"cote": 14,
+"avgNote": 5.5,
+"nbNotes": 13,
+"prevAvgNote": 5.35,
+"tituRate": 0.93,
+"goals": 1,
+"lastNotes": [
+"5J",
+"6.5*J",
+"6.5",
+"(4.5J)"
+],
+"injury": null
+},
+{
+"id": "L1-cj-egan-riley",
+"league": "L1",
+"name": "CJ Egan-Riley",
+"club": "OM",
+"position": "DC",
+"cote": 14,
+"avgNote": 5.5,
+"nbNotes": 14,
+"prevAvgNote": 5.41,
+"tituRate": 1.0,
+"goals": 1,
+"lastNotes": [
+"5",
+"6",
+"6",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-mamadou-coulibaly",
+"league": "L1",
+"name": "Mamadou Coulibaly",
+"club": "ASM",
+"position": "MD",
+"cote": 11,
+"avgNote": 5.5,
+"nbNotes": 6,
+"prevAvgNote": 5.33,
+"tituRate": 0.36,
+"goals": 1,
+"lastNotes": [
+"(4.5)",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-martial-godo",
+"league": "L1",
+"name": "Martial Godo",
+"club": "STR",
+"position": "A",
+"cote": 14,
+"avgNote": 5.5,
+"nbNotes": 7,
+"prevAvgNote": 5.76,
+"tituRate": 0.43,
+"goals": 1,
+"lastNotes": [
+"5",
+"4.5",
+"7",
+"5.5",
+"8**"
+],
+"injury": null
+},
+{
+"id": "L1-gautier-lloris",
+"league": "L1",
+"name": "Gautier Lloris",
+"club": "BRE",
+"position": "DC",
+"cote": 16,
+"avgNote": 5.46,
+"nbNotes": 13,
+"prevAvgNote": 5.39,
+"tituRate": 0.93,
+"goals": 1,
+"lastNotes": [
+"5",
+"5*",
+"5.5",
+"6.5"
+],
+"injury": null
+},
+{
+"id": "L1-hakon-haraldsson",
+"league": "L1",
+"name": "Hákon Haraldsson",
+"club": "LIL",
+"position": "MO",
+"cote": 16,
+"avgNote": 5.39,
+"nbNotes": 14,
+"prevAvgNote": 5.5,
+"tituRate": 0.93,
+"goals": 1,
+"lastNotes": [
+"5",
+"5",
+"5",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-tanner-tessmann",
+"league": "L1",
+"name": "Tanner Tessmann",
+"club": "OL",
+"position": "MD",
+"cote": 13,
+"avgNote": 5.38,
+"nbNotes": 13,
+"prevAvgNote": 5.27,
+"tituRate": 0.57,
+"goals": 1,
+"lastNotes": [
+"5",
+"5.5",
+"5",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-samson-baidoo",
+"league": "L1",
+"name": "Samson Baidoo",
+"club": "RCL",
+"position": "DC",
+"cote": 10,
+"avgNote": 5.38,
+"nbNotes": 8,
+"prevAvgNote": 5.44,
+"tituRate": 0.43,
+"goals": 1,
+"lastNotes": [
+"7.5*†",
+"5.5",
+"5.5",
+"4.5†"
+],
+"injury": null
+},
+{
+"id": "L1-lucas-tousart",
+"league": "L1",
+"name": "Lucas Tousart",
+"club": "BRE",
+"position": "MD",
+"cote": 13,
+"avgNote": 5.36,
+"nbNotes": 14,
+"prevAvgNote": 5.14,
+"tituRate": 0.71,
+"goals": 1,
+"lastNotes": [
+"6",
+"3",
+"6J",
+"6J",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-amine-sbai",
+"league": "L1",
+"name": "Amine Sbaï",
+"club": "SCO",
+"position": "A",
+"cote": 11,
+"avgNote": 5.36,
+"nbNotes": 14,
+"prevAvgNote": 4.95,
+"tituRate": 0.93,
+"goals": 1,
+"lastNotes": [
+"5.5",
+"5",
+"(5)",
+"4.5",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-vincent-sasso",
+"league": "L1",
+"name": "Vincent Sasso",
+"club": "HAC",
+"position": "DC",
+"cote": 9,
+"avgNote": 5.36,
+"nbNotes": 7,
+"prevAvgNote": 5.43,
+"tituRate": 0.43,
+"goals": 1,
+"lastNotes": [
+"6",
+"7.5*J",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-sebastian-nanasi",
+"league": "L1",
+"name": "Sebastian Nanasi",
+"club": "STR",
+"position": "MO",
+"cote": 16,
+"avgNote": 5.36,
+"nbNotes": 11,
+"prevAvgNote": 5.44,
+"tituRate": 0.57,
+"goals": 1,
+"lastNotes": [
+"(5.5)",
+"5",
+"7*",
+"5J",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-eric-dier",
+"league": "L1",
+"name": "Eric Dier",
+"club": "ASM",
+"position": "DC",
+"cote": 13,
+"avgNote": 5.33,
+"nbNotes": 12,
+"prevAvgNote": 5.13,
+"tituRate": 0.86,
+"goals": 1,
+"lastNotes": [
+"3",
+"6",
+"5J",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-samir-chergui",
+"league": "L1",
+"name": "Samir Chergui",
+"club": "PFC",
+"position": "DL",
+"cote": 10,
+"avgNote": 5.33,
+"nbNotes": 9,
+"prevAvgNote": 5.42,
+"tituRate": 0.64,
+"goals": 1,
+"lastNotes": [
+"5.5",
+"5",
+"5.5†"
+],
+"injury": "Cuisse (2 sem.)"
+},
+{
+"id": "L1-mark-mckenzie",
+"league": "L1",
+"name": "Mark McKenzie",
+"club": "TFC",
+"position": "DC",
+"cote": 14,
+"avgNote": 5.32,
+"nbNotes": 14,
+"prevAvgNote": 5.1,
+"tituRate": 1.0,
+"goals": 1,
+"lastNotes": [
+"7.5",
+"3.5",
+"6†",
+"5.5†",
+"(4.5J)"
+],
+"injury": null
+},
+{
+"id": "L1-aron-dnnum",
+"league": "L1",
+"name": "Aron Dønnum",
+"club": "TFC",
+"position": "MO",
+"cote": 8,
+"avgNote": 5.31,
+"nbNotes": 8,
+"prevAvgNote": 5.11,
+"tituRate": 0.29,
+"goals": 1,
+"lastNotes": [
+"6",
+"(4.5)",
+"(4.5J)",
+"(5)",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-nouhoum-kamissoko",
+"league": "L1",
+"name": "Nouhoum Kamissoko",
+"club": "OM",
+"position": "MD",
+"cote": 7,
+"avgNote": 5.3,
+"nbNotes": 5,
+"prevAvgNote": 5.19,
+"tituRate": 0.14,
+"goals": 1,
+"lastNotes": [
+"(5)",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-sota-nakamura",
+"league": "L1",
+"name": "Sota Nakamura",
+"club": "HAC",
+"position": "A",
+"cote": 11,
+"avgNote": 5.29,
+"nbNotes": 12,
+"prevAvgNote": null,
+"tituRate": 0.43,
+"goals": 1,
+"lastNotes": [
+"6",
+"5.5",
+"(7*†)"
+],
+"injury": null
+},
+{
+"id": "L1-valentin-rongier",
+"league": "L1",
+"name": "Valentin Rongier",
+"club": "REN",
+"position": "MD",
+"cote": 16,
+"avgNote": 5.25,
+"nbNotes": 14,
+"prevAvgNote": 5.4,
+"tituRate": 0.93,
+"goals": 1,
+"lastNotes": [
+"6",
+"6",
+"5.5",
+"5†"
+],
+"injury": null
+},
+{
+"id": "L1-vincent-marchetti",
+"league": "L1",
+"name": "Vincent Marchetti",
+"club": "PFC",
+"position": "MD",
+"cote": 7,
+"avgNote": 5.25,
+"nbNotes": 4,
+"prevAvgNote": 5.1,
+"tituRate": 0.0,
+"goals": 1,
+"lastNotes": [
+"(5)",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-khvicha-kvaratskhelia",
+"league": "L1",
+"name": "Khvicha Kvaratskhelia",
+"club": "PSG",
+"position": "A",
+"cote": 3,
+"avgNote": 5.21,
+"nbNotes": 7,
+"prevAvgNote": 5.48,
+"tituRate": 0.36,
+"goals": 1,
+"lastNotes": [
+"6.5*"
+],
+"injury": "Ligaments croisés"
+},
+{
+"id": "L1-flavio-nazinho",
+"league": "L1",
+"name": "Flávio Nazinho",
+"club": "ASM",
+"position": "DL",
+"cote": 14,
+"avgNote": 5.21,
+"nbNotes": 14,
+"prevAvgNote": null,
+"tituRate": 0.79,
+"goals": 1,
+"lastNotes": [
+"(4.5)",
+"(5)",
+"(6)",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-ismael-boura",
+"league": "L1",
+"name": "Ismaël Boura",
+"club": "TRO",
+"position": "DL",
+"cote": 7,
+"avgNote": 5.2,
+"nbNotes": 5,
+"prevAvgNote": 5.31,
+"tituRate": 0.29,
+"goals": 1,
+"lastNotes": [
+"5†",
+"3",
+"6J"
+],
+"injury": "Incertain (2 sem.)"
+},
+{
+"id": "L1-luck-zogbe",
+"league": "L1",
+"name": "Luck Zogbé",
+"club": "BRE",
+"position": "DL",
+"cote": 7,
+"avgNote": 5.2,
+"nbNotes": 5,
+"prevAvgNote": 4.95,
+"tituRate": 0.21,
+"goals": 1,
+"lastNotes": [
+"4.5J",
+"4",
+"7*",
+"(6†)"
+],
+"injury": null
+},
+{
+"id": "L1-maghnes-akliouche",
+"league": "L1",
+"name": "Maghnes Akliouche",
+"club": "PSG",
+"position": "MO",
+"cote": 14,
+"avgNote": 5.19,
+"nbNotes": 13,
+"prevAvgNote": 5.48,
+"tituRate": 0.5,
+"goals": 1,
+"lastNotes": [
+"(5)",
+"(5)",
+"(5.5)",
+"5†"
+],
+"injury": null
+},
+{
+"id": "L1-lucas-calodat",
+"league": "L1",
+"name": "Lucas Calodat",
+"club": "LEM",
+"position": "MO",
+"cote": 12,
+"avgNote": 5.18,
+"nbNotes": 14,
+"prevAvgNote": 5.25,
+"tituRate": 0.79,
+"goals": 1,
+"lastNotes": [
+"4.5",
+"5",
+"5.5",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-timothy-weah",
+"league": "L1",
+"name": "Timothy Weah",
+"club": "OM",
+"position": "MO",
+"cote": 14,
+"avgNote": 5.15,
+"nbNotes": 13,
+"prevAvgNote": 5.1,
+"tituRate": 0.93,
+"goals": 1,
+"lastNotes": [
+"5",
+"5",
+"6",
+"4",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-noah-cadiou",
+"league": "L1",
+"name": "Noah Cadiou",
+"club": "FCL",
+"position": "MD",
+"cote": 16,
+"avgNote": 5.14,
+"nbNotes": 14,
+"prevAvgNote": 5.33,
+"tituRate": 1.0,
+"goals": 1,
+"lastNotes": [
+"6.5",
+"6",
+"4.5",
+"2.5J",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-soriba-diaoune",
+"league": "L1",
+"name": "Soriba Diaoune",
+"club": "LIL",
+"position": "A",
+"cote": 8,
+"avgNote": 5.13,
+"nbNotes": 8,
+"prevAvgNote": 4.85,
+"tituRate": 0.43,
+"goals": 1,
+"lastNotes": [
+"5",
+"(4.5)",
+"5",
+"4",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-noah-nartey",
+"league": "L1",
+"name": "Noah Nartey",
+"club": "OL",
+"position": "MO",
+"cote": 11,
+"avgNote": 5.13,
+"nbNotes": 12,
+"prevAvgNote": 5.2,
+"tituRate": 0.21,
+"goals": 1,
+"lastNotes": [
+"(5.5)",
+"(4.5)",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-isak-jensen",
+"league": "L1",
+"name": "Isak Jensen",
+"club": "FCL",
+"position": "MO",
+"cote": 8,
+"avgNote": 5.13,
+"nbNotes": 8,
+"prevAvgNote": null,
+"tituRate": 0.07,
+"goals": 1,
+"lastNotes": [
+"(5.5)",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-kenny-lala",
+"league": "L1",
+"name": "Kenny Lala",
+"club": "BRE",
+"position": "DL",
+"cote": 11,
+"avgNote": 5.12,
+"nbNotes": 13,
+"prevAvgNote": 4.97,
+"tituRate": 0.79,
+"goals": 1,
+"lastNotes": [
+"(5J)",
+"(5)",
+"5†",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-youssouf-ndayishimiye",
+"league": "L1",
+"name": "Youssouf Ndayishimiye",
+"club": "NIC",
+"position": "DC",
+"cote": 14,
+"avgNote": 5.11,
+"nbNotes": 14,
+"prevAvgNote": 5.03,
+"tituRate": 1.0,
+"goals": 1,
+"lastNotes": [
+"4.5",
+"4.5J",
+"7*",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-saud-abdulhamid",
+"league": "L1",
+"name": "Saud Abdulhamid",
+"club": "RCL",
+"position": "DL",
+"cote": 11,
+"avgNote": 5.11,
+"nbNotes": 9,
+"prevAvgNote": 5.23,
+"tituRate": 0.5,
+"goals": 1,
+"lastNotes": [
+"5",
+"4.5J",
+"5",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-giovani-versini",
+"league": "L1",
+"name": "Giovani Versini",
+"club": "BRE",
+"position": "A",
+"cote": 10,
+"avgNote": 5.11,
+"nbNotes": 9,
+"prevAvgNote": 5.13,
+"tituRate": 0.29,
+"goals": 1,
+"lastNotes": [
+"5.5",
+"6*",
+"(4.5)",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-lois-openda",
+"league": "L1",
+"name": "Loïs Openda",
+"club": "OL",
+"position": "A",
+"cote": 12,
+"avgNote": 5.1,
+"nbNotes": 5,
+"prevAvgNote": 4.69,
+"tituRate": 0.36,
+"goals": 1,
+"lastNotes": [],
+"injury": "Incertain (2 sem.)"
+},
+{
+"id": "L1-beraldo",
+"league": "L1",
+"name": "Beraldo",
+"club": "PSG",
+"position": "MD",
+"cote": 11,
+"avgNote": 5.1,
+"nbNotes": 10,
+"prevAvgNote": 5.4,
+"tituRate": 0.21,
+"goals": 1,
+"lastNotes": [
+"(5J)",
+"(5.5)",
+"6"
+],
+"injury": "Mollet (2 sem.)"
+},
+{
+"id": "L1-ruben-aguilar",
+"league": "L1",
+"name": "Ruben Aguilar",
+"club": "RCL",
+"position": "DL",
+"cote": 11,
+"avgNote": 5.09,
+"nbNotes": 11,
+"prevAvgNote": null,
+"tituRate": 0.57,
+"goals": 1,
+"lastNotes": [
+"(5)",
+"5",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-angel-gomes",
+"league": "L1",
+"name": "Angel Gomes",
+"club": "OM",
+"position": "MO",
+"cote": 9,
+"avgNote": 5.08,
+"nbNotes": 13,
+"prevAvgNote": 5.0,
+"tituRate": 0.36,
+"goals": 1,
+"lastNotes": [
+"(5)",
+"(4.5)",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-ismail-bouneb",
+"league": "L1",
+"name": "Ismaïl Bouneb",
+"club": "HAC",
+"position": "A",
+"cote": 8,
+"avgNote": 5.08,
+"nbNotes": 6,
+"prevAvgNote": null,
+"tituRate": 0.0,
+"goals": 1,
+"lastNotes": [
+"(6*)",
+"(5)",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-patrick-zabi",
+"league": "L1",
+"name": "Patrick Zabi",
+"club": "PFC",
+"position": "MO",
+"cote": 11,
+"avgNote": 5.08,
+"nbNotes": 12,
+"prevAvgNote": 5.19,
+"tituRate": 0.07,
+"goals": 1,
+"lastNotes": [
+"(5J)",
+"(4.5J)",
+"(4.5)",
+"6.5*"
+],
+"injury": null
+},
+{
+"id": "L1-ali-abdi",
+"league": "L1",
+"name": "Ali Abdi",
+"club": "NIC",
+"position": "DL",
+"cote": 9,
+"avgNote": 5.07,
+"nbNotes": 7,
+"prevAvgNote": 5.05,
+"tituRate": 0.0,
+"goals": 1,
+"lastNotes": [
+"(5)",
+"(5)",
+"(5)",
+"(6.5*†)",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-carlens-arcus",
+"league": "L1",
+"name": "Carlens Arcus",
+"club": "SCO",
+"position": "DL",
+"cote": 12,
+"avgNote": 5.04,
+"nbNotes": 13,
+"prevAvgNote": 4.98,
+"tituRate": 0.71,
+"goals": 1,
+"lastNotes": [
+"5.5J",
+"(5)",
+"(5)",
+"5",
+"5.5J"
+],
+"injury": null
+},
+{
+"id": "L1-kandet-diawara",
+"league": "L1",
+"name": "Kandet Diawara",
+"club": "TRO",
+"position": "A",
+"cote": 11,
+"avgNote": 5.04,
+"nbNotes": 14,
+"prevAvgNote": 5.33,
+"tituRate": 0.5,
+"goals": 1,
+"lastNotes": [
+"(6*)",
+"5",
+"4",
+"6.5"
+],
+"injury": null
+},
+{
+"id": "L1-felix-bacher",
+"league": "L1",
+"name": "Felix Bacher",
+"club": "OL",
+"position": "DC",
+"cote": 11,
+"avgNote": 5.04,
+"nbNotes": 13,
+"prevAvgNote": null,
+"tituRate": 0.86,
+"goals": 1,
+"lastNotes": [
+"4",
+"5.5",
+"3",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-przemyslaw-frankowski",
+"league": "L1",
+"name": "Przemyslaw Frankowski",
+"club": "REN",
+"position": "DL",
+"cote": 9,
+"avgNote": 5.0,
+"nbNotes": 11,
+"prevAvgNote": 5.03,
+"tituRate": 0.71,
+"goals": 1,
+"lastNotes": [
+"5",
+"4.5J"
+],
+"injury": null
+},
+{
+"id": "L1-odsonne-edouard",
+"league": "L1",
+"name": "Odsonne Édouard",
+"club": "RCL",
+"position": "A",
+"cote": 10,
+"avgNote": 5.0,
+"nbNotes": 6,
+"prevAvgNote": 5.04,
+"tituRate": 0.21,
+"goals": 1,
+"lastNotes": [
+"4"
+],
+"injury": "Adducteurs (5 sem.)"
+},
+{
+"id": "L1-samir-el-mourabet",
+"league": "L1",
+"name": "Samir El Mourabet",
+"club": "STR",
+"position": "MD",
+"cote": 14,
+"avgNote": 5.0,
+"nbNotes": 12,
+"prevAvgNote": 5.3,
+"tituRate": 0.57,
+"goals": 1,
+"lastNotes": [
+"5.5",
+"5",
+"7*",
+"5",
+"5.5J"
+],
+"injury": null
+},
+{
+"id": "L1-khalis-merah",
+"league": "L1",
+"name": "Khalis Merah",
+"club": "OL",
+"position": "MD",
+"cote": 9,
+"avgNote": 5.0,
+"nbNotes": 11,
+"prevAvgNote": 5.1,
+"tituRate": 0.43,
+"goals": 1,
+"lastNotes": [
+"4",
+"5.5",
+"4",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-thorgan-hazard",
+"league": "L1",
+"name": "Thorgan Hazard",
+"club": "RCL",
+"position": "MO",
+"cote": 7,
+"avgNote": 5.0,
+"nbNotes": 8,
+"prevAvgNote": null,
+"tituRate": 0.21,
+"goals": 1,
+"lastNotes": [],
+"injury": null
+},
+{
+"id": "L1-michael-cuisance",
+"league": "L1",
+"name": "Michaël Cuisance",
+"club": "RCL",
+"position": "MD",
+"cote": 13,
+"avgNote": 4.96,
+"nbNotes": 12,
+"prevAvgNote": null,
+"tituRate": 0.64,
+"goals": 1,
+"lastNotes": [
+"(5)",
+"5†",
+"5.5*"
+],
+"injury": null
+},
+{
+"id": "L1-diogo-sousa",
+"league": "L1",
+"name": "Diogo Sousa",
+"club": "STR",
+"position": "MD",
+"cote": 8,
+"avgNote": 4.92,
+"nbNotes": 13,
+"prevAvgNote": null,
+"tituRate": 0.5,
+"goals": 1,
+"lastNotes": [
+"(4.5)",
+"(5)",
+"(5)",
+"(4.5J)"
+],
+"injury": null
+},
+{
+"id": "L1-keito-nakamura",
+"league": "L1",
+"name": "Keito Nakamura",
+"club": "OL",
+"position": "MO",
+"cote": 13,
+"avgNote": 4.9,
+"nbNotes": 10,
+"prevAvgNote": 5.46,
+"tituRate": 0.43,
+"goals": 1,
+"lastNotes": [
+"6",
+"6",
+"6*†",
+"4"
+],
+"injury": "Sursis (4 sem.)"
+},
+{
+"id": "L1-jean-vercruysse",
+"league": "L1",
+"name": "Jean Vercruysse",
+"club": "LEM",
+"position": "MO",
+"cote": 11,
+"avgNote": 4.88,
+"nbNotes": 13,
+"prevAvgNote": null,
+"tituRate": 0.64,
+"goals": 1,
+"lastNotes": [
+"4.5J",
+"5",
+"5",
+"(6.5*)"
+],
+"injury": null
+},
+{
+"id": "L1-alejandro-gomes-rodriguez",
+"league": "L1",
+"name": "Alejandro Gomes Rodríguez",
+"club": "OL",
+"position": "A",
+"cote": 5,
+"avgNote": 4.83,
+"nbNotes": 3,
+"prevAvgNote": 4.69,
+"tituRate": 0.07,
+"goals": 1,
+"lastNotes": [
+"6.5*†",
+"(4)"
+],
+"injury": "Cuisse (4 sem.)"
+},
+{
+"id": "L1-timothe-nkada",
+"league": "L1",
+"name": "Timothé Nkada",
+"club": "TRO",
+"position": "A",
+"cote": 8,
+"avgNote": 4.82,
+"nbNotes": 11,
+"prevAvgNote": null,
+"tituRate": 0.43,
+"goals": 1,
+"lastNotes": [
+"4.5",
+"4",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-remy-labeau-lascary",
+"league": "L1",
+"name": "Rémy Labeau Lascary",
+"club": "AJA",
+"position": "A",
+"cote": 9,
+"avgNote": 4.8,
+"nbNotes": 10,
+"prevAvgNote": 4.94,
+"tituRate": 0.5,
+"goals": 1,
+"lastNotes": [
+"4.5",
+"5.5",
+"(3.5J)",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-quentin-ndjantou",
+"league": "L1",
+"name": "Quentin Ndjantou",
+"club": "PSG",
+"position": "A",
+"cote": 8,
+"avgNote": 4.8,
+"nbNotes": 5,
+"prevAvgNote": null,
+"tituRate": 0.07,
+"goals": 1,
+"lastNotes": [
+"6.5*",
+"(4J)"
+],
+"injury": null
+},
+{
+"id": "L1-lilian-raolisoa",
+"league": "L1",
+"name": "Lilian Raolisoa",
+"club": "SCO",
+"position": "DL",
+"cote": 10,
+"avgNote": 4.79,
+"nbNotes": 12,
+"prevAvgNote": 5.0,
+"tituRate": 0.43,
+"goals": 1,
+"lastNotes": [
+"5",
+"3",
+"(5)",
+"7*J"
+],
+"injury": null
+},
+{
+"id": "L1-ismail-diallo",
+"league": "L1",
+"name": "Ismaïl Diallo",
+"club": "TFC",
+"position": "DL",
+"cote": 11,
+"avgNote": 4.77,
+"nbNotes": 11,
+"prevAvgNote": null,
+"tituRate": 0.57,
+"goals": 1,
+"lastNotes": [
+"6*†",
+"3.5†J",
+"5.5",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-branco-van-den-boomen",
+"league": "L1",
+"name": "Branco van den Boomen",
+"club": "SCO",
+"position": "MO",
+"cote": 13,
+"avgNote": 4.75,
+"nbNotes": 14,
+"prevAvgNote": 4.9,
+"tituRate": 1.0,
+"goals": 1,
+"lastNotes": [
+"5",
+"6",
+"5",
+"4",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-antoine-rabillard",
+"league": "L1",
+"name": "Antoine Rabillard",
+"club": "LEM",
+"position": "A",
+"cote": 10,
+"avgNote": 4.75,
+"nbNotes": 12,
+"prevAvgNote": 5.11,
+"tituRate": 0.29,
+"goals": 1,
+"lastNotes": [
+"(4J)",
+"(4.5)",
+"(6*)",
+"4.5J"
+],
+"injury": null
+},
+{
+"id": "L1-remi-himbert",
+"league": "L1",
+"name": "Rémi Himbert",
+"club": "OL",
+"position": "A",
+"cote": 9,
+"avgNote": 4.75,
+"nbNotes": 4,
+"prevAvgNote": 4.65,
+"tituRate": 0.07,
+"goals": 1,
+"lastNotes": [
+"(4)",
+"(6*)"
+],
+"injury": null
+},
+{
+"id": "L1-lamine-n-diaye",
+"league": "L1",
+"name": "Lamine N'Diaye",
+"club": "HAC",
+"position": "DC",
+"cote": 6,
+"avgNote": 4.75,
+"nbNotes": 6,
+"prevAvgNote": null,
+"tituRate": 0.21,
+"goals": 1,
+"lastNotes": [
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-santiago-hidalgo",
+"league": "L1",
+"name": "Santiago Hidalgo",
+"club": "TFC",
+"position": "A",
+"cote": 8,
+"avgNote": 4.73,
+"nbNotes": 13,
+"prevAvgNote": 5.03,
+"tituRate": 0.36,
+"goals": 1,
+"lastNotes": [
+"(4)",
+"(4.5)",
+"(4)",
+"5.5J",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-lamine-sy",
+"league": "L1",
+"name": "Lamine Sy",
+"club": "AJA",
+"position": "DL",
+"cote": 6,
+"avgNote": 4.68,
+"nbNotes": 11,
+"prevAvgNote": 4.95,
+"tituRate": 0.64,
+"goals": 1,
+"lastNotes": [
+"(5)"
+],
+"injury": "Genou (6 sem.)"
+},
+{
+"id": "L1-harouna-djibirin",
+"league": "L1",
+"name": "Harouna Djibirin",
+"club": "SCO",
+"position": "A",
+"cote": 8,
+"avgNote": 4.68,
+"nbNotes": 11,
+"prevAvgNote": 4.69,
+"tituRate": 0.0,
+"goals": 1,
+"lastNotes": [
+"(4.5)",
+"(4.5†)"
+],
+"injury": null
+},
+{
+"id": "L1-christ-tape",
+"league": "L1",
+"name": "Christ Tapé",
+"club": "TFC",
+"position": "DC",
+"cote": 9,
+"avgNote": 4.68,
+"nbNotes": 14,
+"prevAvgNote": null,
+"tituRate": 1.0,
+"goals": 1,
+"lastNotes": [
+"4.5",
+"4.5",
+"5",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-habib-diallo",
+"league": "L1",
+"name": "Habib Diallo",
+"club": "LEM",
+"position": "A",
+"cote": 7,
+"avgNote": 4.5,
+"nbNotes": 8,
+"prevAvgNote": 4.44,
+"tituRate": 0.29,
+"goals": 1,
+"lastNotes": [
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-jeremy-le-douaron",
+"league": "L1",
+"name": "Jérémy Le Douaron",
+"club": "TRO",
+"position": "A",
+"cote": 8,
+"avgNote": 4.5,
+"nbNotes": 10,
+"prevAvgNote": null,
+"tituRate": 0.36,
+"goals": 1,
+"lastNotes": [
+"3.5",
+"5"
+],
+"injury": "Mollet (2 sem.)"
+},
+{
+"id": "L1-dame-gueye",
+"league": "L1",
+"name": "Dame Gueye",
+"club": "LEM",
+"position": "A",
+"cote": 9,
+"avgNote": 4.43,
+"nbNotes": 14,
+"prevAvgNote": 4.79,
+"tituRate": 0.71,
+"goals": 1,
+"lastNotes": [
+"3.5",
+"5",
+"5",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-jacobo-ortega",
+"league": "L1",
+"name": "Jacobo Ortega",
+"club": "STR",
+"position": "A",
+"cote": 7,
+"avgNote": 4.43,
+"nbNotes": 14,
+"prevAvgNote": null,
+"tituRate": 0.36,
+"goals": 1,
+"lastNotes": [
+"(4)",
+"(4.5)",
+"(4)",
+"3.5"
+],
+"injury": null
+},
+{
+"id": "L1-ibrahima-balde",
+"league": "L1",
+"name": "Ibrahima Baldé",
+"club": "FCL",
+"position": "A",
+"cote": 7,
+"avgNote": 4.25,
+"nbNotes": 8,
+"prevAvgNote": 5.28,
+"tituRate": 0.36,
+"goals": 1,
+"lastNotes": [
+"(2.5)"
+],
+"injury": null
+},
+{
+"id": "L1-jeffrey-de-lange",
+"league": "L1",
+"name": "Jeffrey de Lange",
+"club": "OM",
+"position": "G",
+"cote": 19,
+"avgNote": 6.25,
+"nbNotes": 14,
+"prevAvgNote": 5.84,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"7",
+"7.5",
+"6.5",
+"7"
+],
+"injury": null
+},
+{
+"id": "L1-cristian-casseres",
+"league": "L1",
+"name": "Cristian Cásseres",
+"club": "TFC",
+"position": "MD",
+"cote": 18,
+"avgNote": 6.14,
+"nbNotes": 14,
+"prevAvgNote": 5.77,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"5.5J",
+"4.5",
+"6.5",
+"5",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-remy-descamps",
+"league": "L1",
+"name": "Rémy Descamps",
+"club": "OL",
+"position": "G",
+"cote": 7,
+"avgNote": 6.0,
+"nbNotes": 2,
+"prevAvgNote": 6.17,
+"tituRate": 0.14,
+"goals": 0,
+"lastNotes": [],
+"injury": null
+},
+{
+"id": "L1-lionel-mpasi",
+"league": "L1",
+"name": "Lionel Mpasi",
+"club": "HAC",
+"position": "G",
+"cote": 3,
+"avgNote": 6.0,
+"nbNotes": 3,
+"prevAvgNote": 6.07,
+"tituRate": 0.21,
+"goals": 0,
+"lastNotes": [],
+"injury": "Talon d'Achille (6 sem.)"
+},
+{
+"id": "L1-hillel-konate",
+"league": "L1",
+"name": "Hillel Konaté",
+"club": "TRO",
+"position": "G",
+"cote": 15,
+"avgNote": 6.0,
+"nbNotes": 7,
+"prevAvgNote": 5.67,
+"tituRate": 0.5,
+"goals": 0,
+"lastNotes": [
+"8",
+"4.5",
+"4",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-clinton-mata",
+"league": "L1",
+"name": "Clinton Mata",
+"club": "OL",
+"position": "DC",
+"cote": 5,
+"avgNote": 6.0,
+"nbNotes": 2,
+"prevAvgNote": 5.2,
+"tituRate": 0.14,
+"goals": 0,
+"lastNotes": [],
+"injury": "Musculaire (2 sem.)"
+},
+{
+"id": "L1-berke-ozer",
+"league": "L1",
+"name": "Berke Özer",
+"club": "LIL",
+"position": "G",
+"cote": 18,
+"avgNote": 5.92,
+"nbNotes": 13,
+"prevAvgNote": 5.48,
+"tituRate": 0.93,
+"goals": 0,
+"lastNotes": [
+"7",
+"5.5",
+"5",
+"6",
+"2.5"
+],
+"injury": null
+},
+{
+"id": "L1-panos-katseris",
+"league": "L1",
+"name": "Panos Katseris",
+"club": "FCL",
+"position": "DL",
+"cote": 5,
+"avgNote": 5.8,
+"nbNotes": 5,
+"prevAvgNote": 5.31,
+"tituRate": 0.21,
+"goals": 0,
+"lastNotes": [
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-yvon-mvogo",
+"league": "L1",
+"name": "Yvon Mvogo",
+"club": "FCL",
+"position": "G",
+"cote": 18,
+"avgNote": 5.79,
+"nbNotes": 14,
+"prevAvgNote": 5.5,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"6.5",
+"7",
+"7.5",
+"5",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-hugo-magnetti",
+"league": "L1",
+"name": "Hugo Magnetti",
+"club": "BRE",
+"position": "MD",
+"cote": 12,
+"avgNote": 5.73,
+"nbNotes": 13,
+"prevAvgNote": 5.53,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"5.5",
+"4.5",
+"6.5",
+"5.5",
+"8"
+],
+"injury": null
+},
+{
+"id": "L1-arthur-avom",
+"league": "L1",
+"name": "Arthur Avom",
+"club": "FCL",
+"position": "MO",
+"cote": 16,
+"avgNote": 5.71,
+"nbNotes": 14,
+"prevAvgNote": 5.38,
+"tituRate": 0.79,
+"goals": 0,
+"lastNotes": [
+"7",
+"6",
+"5.5",
+"6.5",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-matvey-safonov",
+"league": "L1",
+"name": "Matvey Safonov",
+"club": "PSG",
+"position": "G",
+"cote": 17,
+"avgNote": 5.71,
+"nbNotes": 14,
+"prevAvgNote": 5.7,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"6",
+"6",
+"6",
+"4.5",
+"8"
+],
+"injury": null
+},
+{
+"id": "L1-egil-selvik",
+"league": "L1",
+"name": "Egil Selvik",
+"club": "BRE",
+"position": "G",
+"cote": 17,
+"avgNote": 5.71,
+"nbNotes": 14,
+"prevAvgNote": null,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"5",
+"4",
+"8J",
+"8"
+],
+"injury": null
+},
+{
+"id": "L1-fabian-ruiz",
+"league": "L1",
+"name": "Fabián Ruiz",
+"club": "PSG",
+"position": "MD",
+"cote": 13,
+"avgNote": 5.7,
+"nbNotes": 10,
+"prevAvgNote": 5.74,
+"tituRate": 0.43,
+"goals": 0,
+"lastNotes": [
+"(5†)",
+"5.5",
+"(5.5)"
+],
+"injury": null
+},
+{
+"id": "L1-telli-siwe",
+"league": "L1",
+"name": "Telli Siwe",
+"club": "AJA",
+"position": "DC",
+"cote": 10,
+"avgNote": 5.7,
+"nbNotes": 5,
+"prevAvgNote": 5.75,
+"tituRate": 0.36,
+"goals": 0,
+"lastNotes": [
+"5",
+"7",
+"6†",
+"6†"
+],
+"injury": null
+},
+{
+"id": "L1-lamine-camara",
+"league": "L1",
+"name": "Lamine Camara",
+"club": "ASM",
+"position": "MD",
+"cote": 16,
+"avgNote": 5.68,
+"nbNotes": 14,
+"prevAvgNote": 5.58,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"4.5",
+"5",
+"6",
+"5†",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-alexsandro",
+"league": "L1",
+"name": "Alexsandro",
+"club": "LIL",
+"position": "DC",
+"cote": 14,
+"avgNote": 5.67,
+"nbNotes": 12,
+"prevAvgNote": 5.5,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"5.5J",
+"5.5",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-yehvann-diouf",
+"league": "L1",
+"name": "Yéhvann Diouf",
+"club": "NIC",
+"position": "G",
+"cote": 16,
+"avgNote": 5.64,
+"nbNotes": 14,
+"prevAvgNote": 5.42,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"5.5",
+"6",
+"5",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-joris-chotard",
+"league": "L1",
+"name": "Joris Chotard",
+"club": "BRE",
+"position": "MD",
+"cote": 15,
+"avgNote": 5.64,
+"nbNotes": 14,
+"prevAvgNote": 5.48,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"5J",
+"4",
+"7",
+"6.5",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-pierre-lees-melou",
+"league": "L1",
+"name": "Pierre Lees-Melou",
+"club": "PFC",
+"position": "MO",
+"cote": 16,
+"avgNote": 5.61,
+"nbNotes": 14,
+"prevAvgNote": 5.56,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"4.5",
+"5.5",
+"5J",
+"6.5",
+"7"
+],
+"injury": null
+},
+{
+"id": "L1-aleksandr-golovin",
+"league": "L1",
+"name": "Aleksandr Golovin",
+"club": "ASM",
+"position": "MO",
+"cote": 10,
+"avgNote": 5.6,
+"nbNotes": 10,
+"prevAvgNote": 5.58,
+"tituRate": 0.71,
+"goals": 0,
+"lastNotes": [
+"5"
+],
+"injury": "Mollet (2 sem.)"
+},
+{
+"id": "L1-kevin-trapp",
+"league": "L1",
+"name": "Kevin Trapp",
+"club": "PFC",
+"position": "G",
+"cote": 16,
+"avgNote": 5.58,
+"nbNotes": 13,
+"prevAvgNote": 5.53,
+"tituRate": 0.93,
+"goals": 0,
+"lastNotes": [
+"4.5",
+"5J",
+"5.5",
+"6",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-dominik-greif",
+"league": "L1",
+"name": "Dominik Greif",
+"club": "OL",
+"position": "G",
+"cote": 16,
+"avgNote": 5.58,
+"nbNotes": 12,
+"prevAvgNote": 5.6,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"4.5",
+"6",
+"4",
+"7.5"
+],
+"injury": null
+},
+{
+"id": "L1-lukas-hradecky",
+"league": "L1",
+"name": "Lukás Hrádecky",
+"club": "ASM",
+"position": "G",
+"cote": 15,
+"avgNote": 5.57,
+"nbNotes": 14,
+"prevAvgNote": 5.28,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"4.5",
+"5.5",
+"6",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-rassoul-ndiaye",
+"league": "L1",
+"name": "Rassoul Ndiaye",
+"club": "HAC",
+"position": "MD",
+"cote": 13,
+"avgNote": 5.55,
+"nbNotes": 11,
+"prevAvgNote": 5.72,
+"tituRate": 0.57,
+"goals": 0,
+"lastNotes": [
+"6.5",
+"6.5",
+"(5†)",
+"7*"
+],
+"injury": null
+},
+{
+"id": "L1-nabil-bentaleb",
+"league": "L1",
+"name": "Nabil Bentaleb",
+"club": "LIL",
+"position": "MD",
+"cote": 17,
+"avgNote": 5.54,
+"nbNotes": 14,
+"prevAvgNote": 5.52,
+"tituRate": 0.93,
+"goals": 0,
+"lastNotes": [
+"6",
+"6.5",
+"3.5J",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-guillaume-restes",
+"league": "L1",
+"name": "Guillaume Restes",
+"club": "TFC",
+"position": "G",
+"cote": 16,
+"avgNote": 5.5,
+"nbNotes": 13,
+"prevAvgNote": 5.4,
+"tituRate": 0.93,
+"goals": 0,
+"lastNotes": [
+"5",
+"5.5",
+"6",
+"7",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-willian-pacho",
+"league": "L1",
+"name": "Willian Pacho",
+"club": "PSG",
+"position": "DC",
+"cote": 14,
+"avgNote": 5.5,
+"nbNotes": 11,
+"prevAvgNote": 5.43,
+"tituRate": 0.64,
+"goals": 0,
+"lastNotes": [
+"6",
+"(5.5)",
+"6",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-warren-zaire-emery",
+"league": "L1",
+"name": "Warren Zaïre-Emery",
+"club": "PSG",
+"position": "MD",
+"cote": 16,
+"avgNote": 5.43,
+"nbNotes": 14,
+"prevAvgNote": 5.52,
+"tituRate": 0.93,
+"goals": 0,
+"lastNotes": [
+"5.5",
+"6",
+"7",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-nicolas-kocik",
+"league": "L1",
+"name": "Nicolas Kocik",
+"club": "LEM",
+"position": "G",
+"cote": 15,
+"avgNote": 5.42,
+"nbNotes": 12,
+"prevAvgNote": 5.35,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"4",
+"8.5",
+"5.5",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-kelyann-bezahaf",
+"league": "L1",
+"name": "Kelyann Bezahaf",
+"club": "OM",
+"position": "DL",
+"cote": 8,
+"avgNote": 5.42,
+"nbNotes": 6,
+"prevAvgNote": null,
+"tituRate": 0.07,
+"goals": 0,
+"lastNotes": [
+"(5)",
+"(5)",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-joao-neves",
+"league": "L1",
+"name": "João Neves",
+"club": "PSG",
+"position": "MD",
+"cote": 14,
+"avgNote": 5.41,
+"nbNotes": 11,
+"prevAvgNote": 5.39,
+"tituRate": 0.64,
+"goals": 0,
+"lastNotes": [
+"(5)",
+"7",
+"5",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-dro-fernandez",
+"league": "L1",
+"name": "Dro Fernández",
+"club": "PSG",
+"position": "MO",
+"cote": 8,
+"avgNote": 5.4,
+"nbNotes": 10,
+"prevAvgNote": 5.36,
+"tituRate": 0.36,
+"goals": 0,
+"lastNotes": [
+"5.5",
+"(5)",
+"7",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-hicham-boudaoui",
+"league": "L1",
+"name": "Hicham Boudaoui",
+"club": "NIC",
+"position": "MD",
+"cote": 9,
+"avgNote": 5.39,
+"nbNotes": 9,
+"prevAvgNote": 5.09,
+"tituRate": 0.5,
+"goals": 0,
+"lastNotes": [
+"4",
+"6.5",
+"4.5J"
+],
+"injury": "Mollet (2 sem.)"
+},
+{
+"id": "L1-robin-risser",
+"league": "L1",
+"name": "Robin Risser",
+"club": "RCL",
+"position": "G",
+"cote": 15,
+"avgNote": 5.39,
+"nbNotes": 14,
+"prevAvgNote": 5.22,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"5.5",
+"5",
+"5",
+"5.5",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-dembo-sylla",
+"league": "L1",
+"name": "Dembo Sylla",
+"club": "FCL",
+"position": "DL",
+"cote": 15,
+"avgNote": 5.39,
+"nbNotes": 14,
+"prevAvgNote": 5.07,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"6",
+"7",
+"5",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-anthony-lopes",
+"league": "L1",
+"name": "Anthony Lopes",
+"club": "SCO",
+"position": "G",
+"cote": 14,
+"avgNote": 5.36,
+"nbNotes": 14,
+"prevAvgNote": 5.26,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"7",
+"5",
+"2.5",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-mahdi-camara",
+"league": "L1",
+"name": "Mahdi Camara",
+"club": "REN",
+"position": "MD",
+"cote": 10,
+"avgNote": 5.35,
+"nbNotes": 10,
+"prevAvgNote": 5.29,
+"tituRate": 0.5,
+"goals": 0,
+"lastNotes": [
+"6"
+],
+"injury": "Cheville (2 sem.)"
+},
+{
+"id": "L1-alec-georgen",
+"league": "L1",
+"name": "Alec Georgen",
+"club": "FCL",
+"position": "DL",
+"cote": 6,
+"avgNote": 5.33,
+"nbNotes": 3,
+"prevAvgNote": 5.47,
+"tituRate": 0.07,
+"goals": 0,
+"lastNotes": [
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-nuno-mendes",
+"league": "L1",
+"name": "Nuno Mendes",
+"club": "PSG",
+"position": "DL",
+"cote": 12,
+"avgNote": 5.33,
+"nbNotes": 6,
+"prevAvgNote": 5.63,
+"tituRate": 0.29,
+"goals": 0,
+"lastNotes": [
+"(5)",
+"6.5†",
+"4.5†"
+],
+"injury": null
+},
+{
+"id": "L1-nayef-aguerd",
+"league": "L1",
+"name": "Nayef Aguerd",
+"club": "OM",
+"position": "DC",
+"cote": 15,
+"avgNote": 5.32,
+"nbNotes": 14,
+"prevAvgNote": 5.38,
+"tituRate": 0.79,
+"goals": 0,
+"lastNotes": [
+"5.5",
+"7",
+"6.5",
+"4",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-arsene-kouassi",
+"league": "L1",
+"name": "Arsène Kouassi",
+"club": "FCL",
+"position": "DL",
+"cote": 11,
+"avgNote": 5.31,
+"nbNotes": 13,
+"prevAvgNote": 5.28,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"(5)",
+"4.5",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-lucas-digne",
+"league": "L1",
+"name": "Lucas Digne",
+"club": "PSG",
+"position": "DL",
+"cote": 5,
+"avgNote": 5.3,
+"nbNotes": 5,
+"prevAvgNote": 5.11,
+"tituRate": 0.21,
+"goals": 0,
+"lastNotes": [
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-tanguy-nianzou",
+"league": "L1",
+"name": "Tanguy Nianzou",
+"club": "LIL",
+"position": "DC",
+"cote": 5,
+"avgNote": 5.3,
+"nbNotes": 5,
+"prevAvgNote": 5.0,
+"tituRate": 0.36,
+"goals": 0,
+"lastNotes": [
+"4.5†"
+],
+"injury": null
+},
+{
+"id": "L1-benjamin-andre",
+"league": "L1",
+"name": "Benjamin André",
+"club": "LIL",
+"position": "MD",
+"cote": 14,
+"avgNote": 5.29,
+"nbNotes": 12,
+"prevAvgNote": 5.46,
+"tituRate": 0.79,
+"goals": 0,
+"lastNotes": [
+"4",
+"7",
+"5J",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-denis-zakaria",
+"league": "L1",
+"name": "Denis Zakaria",
+"club": "ASM",
+"position": "MD",
+"cote": 12,
+"avgNote": 5.29,
+"nbNotes": 14,
+"prevAvgNote": 5.33,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"5.5",
+"5",
+"6",
+"5",
+"7"
+],
+"injury": null
+},
+{
+"id": "L1-sadibou-sane",
+"league": "L1",
+"name": "Sadibou Sané",
+"club": "ASM",
+"position": "DC",
+"cote": 13,
+"avgNote": 5.29,
+"nbNotes": 14,
+"prevAvgNote": 5.07,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"4J",
+"5",
+"6",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-pape-diop",
+"league": "L1",
+"name": "Pape Diop",
+"club": "STR",
+"position": "MD",
+"cote": 11,
+"avgNote": 5.29,
+"nbNotes": 14,
+"prevAvgNote": 5.47,
+"tituRate": 0.64,
+"goals": 0,
+"lastNotes": [
+"5.5",
+"4",
+"6.5",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-brice-samba",
+"league": "L1",
+"name": "Brice Samba",
+"club": "REN",
+"position": "G",
+"cote": 7,
+"avgNote": 5.28,
+"nbNotes": 9,
+"prevAvgNote": 5.32,
+"tituRate": 0.64,
+"goals": 0,
+"lastNotes": [
+"5"
+],
+"injury": "Hanche (5 sem.)"
+},
+{
+"id": "L1-lucas-hernandez",
+"league": "L1",
+"name": "Lucas Hernández",
+"club": "PSG",
+"position": "DL",
+"cote": 12,
+"avgNote": 5.27,
+"nbNotes": 11,
+"prevAvgNote": 5.28,
+"tituRate": 0.57,
+"goals": 0,
+"lastNotes": [
+"6",
+"(4.5)",
+"6",
+"5",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-tochukwu-nnadi",
+"league": "L1",
+"name": "Tochukwu Nnadi",
+"club": "OM",
+"position": "MD",
+"cote": 11,
+"avgNote": 5.27,
+"nbNotes": 11,
+"prevAvgNote": 5.05,
+"tituRate": 0.57,
+"goals": 0,
+"lastNotes": [
+"5.5",
+"5",
+"6.5",
+"3.5J"
+],
+"injury": null
+},
+{
+"id": "L1-gauthier-hein",
+"league": "L1",
+"name": "Gauthier Hein",
+"club": "NIC",
+"position": "MO",
+"cote": 12,
+"avgNote": 5.25,
+"nbNotes": 14,
+"prevAvgNote": 5.33,
+"tituRate": 0.64,
+"goals": 0,
+"lastNotes": [
+"5",
+"5.5",
+"(5.5)",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-niels-nkounkou",
+"league": "L1",
+"name": "Niels Nkounkou",
+"club": "NIC",
+"position": "DL",
+"cote": 14,
+"avgNote": 5.25,
+"nbNotes": 12,
+"prevAvgNote": 5.15,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"4",
+"5.5",
+"8",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-theo-le-bris",
+"league": "L1",
+"name": "Théo Le Bris",
+"club": "FCL",
+"position": "DL",
+"cote": 11,
+"avgNote": 5.25,
+"nbNotes": 10,
+"prevAvgNote": 5.19,
+"tituRate": 0.29,
+"goals": 0,
+"lastNotes": [
+"6",
+"5.5",
+"(5)",
+"(5)",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-axel-witsel",
+"league": "L1",
+"name": "Axel Witsel",
+"club": "NIC",
+"position": "DC",
+"cote": 12,
+"avgNote": 5.25,
+"nbNotes": 12,
+"prevAvgNote": 5.35,
+"tituRate": 0.79,
+"goals": 0,
+"lastNotes": [
+"5",
+"5.5",
+"5.5",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-moussa-niakhate",
+"league": "L1",
+"name": "Moussa Niakhaté",
+"club": "OL",
+"position": "DC",
+"cote": 15,
+"avgNote": 5.25,
+"nbNotes": 12,
+"prevAvgNote": 5.41,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"4.5",
+"5.5",
+"3.5",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-hugo-picard",
+"league": "L1",
+"name": "Hugo Picard",
+"club": "TRO",
+"position": "MO",
+"cote": 11,
+"avgNote": 5.25,
+"nbNotes": 12,
+"prevAvgNote": null,
+"tituRate": 0.36,
+"goals": 0,
+"lastNotes": [
+"6J",
+"(5)",
+"(5)",
+"(5.5)"
+],
+"injury": null
+},
+{
+"id": "L1-mousa-al-tamari",
+"league": "L1",
+"name": "Mousa Al Tamari",
+"club": "REN",
+"position": "A",
+"cote": 11,
+"avgNote": 5.25,
+"nbNotes": 12,
+"prevAvgNote": 5.38,
+"tituRate": 0.57,
+"goals": 0,
+"lastNotes": [
+"4.5",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-nathaniel-adjei",
+"league": "L1",
+"name": "Nathaniel Adjei",
+"club": "FCL",
+"position": "DC",
+"cote": 10,
+"avgNote": 5.25,
+"nbNotes": 12,
+"prevAvgNote": 4.96,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"4",
+"5.5"
+],
+"injury": "Pied (2 sem.)"
+},
+{
+"id": "L1-dermane-karim",
+"league": "L1",
+"name": "Dermane Karim",
+"club": "TRO",
+"position": "MO",
+"cote": 9,
+"avgNote": 5.23,
+"nbNotes": 13,
+"prevAvgNote": 5.27,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"5.5",
+"5.5J",
+"3.5",
+"5.5J"
+],
+"injury": null
+},
+{
+"id": "L1-kaito-mizuta",
+"league": "L1",
+"name": "Kaito Mizuta",
+"club": "HAC",
+"position": "MO",
+"cote": 10,
+"avgNote": 5.23,
+"nbNotes": 11,
+"prevAvgNote": null,
+"tituRate": 0.5,
+"goals": 0,
+"lastNotes": [
+"6.5†",
+"6",
+"4.5",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-yacine-titraoui",
+"league": "L1",
+"name": "Yacine Titraoui",
+"club": "RCL",
+"position": "MD",
+"cote": 13,
+"avgNote": 5.21,
+"nbNotes": 12,
+"prevAvgNote": null,
+"tituRate": 0.64,
+"goals": 0,
+"lastNotes": [
+"6",
+"6",
+"(5)",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-raphael-le-guen",
+"league": "L1",
+"name": "Raphaël Le Guen",
+"club": "BRE",
+"position": "DC",
+"cote": 3,
+"avgNote": 5.2,
+"nbNotes": 5,
+"prevAvgNote": 4.95,
+"tituRate": 0.36,
+"goals": 0,
+"lastNotes": [],
+"injury": "En reprise (2 sem.)"
+},
+{
+"id": "L1-paul-nardi",
+"league": "L1",
+"name": "Paul Nardi",
+"club": "AJA",
+"position": "G",
+"cote": 15,
+"avgNote": 5.19,
+"nbNotes": 8,
+"prevAvgNote": null,
+"tituRate": 0.57,
+"goals": 0,
+"lastNotes": [
+"6",
+"6",
+"4.5",
+"6J"
+],
+"injury": null
+},
+{
+"id": "L1-lucas-bretelle",
+"league": "L1",
+"name": "Lucas Bretelle",
+"club": "LEM",
+"position": "MD",
+"cote": 13,
+"avgNote": 5.19,
+"nbNotes": 13,
+"prevAvgNote": 5.38,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"3",
+"6",
+"5.5",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-emerson",
+"league": "L1",
+"name": "Emerson",
+"club": "OM",
+"position": "DL",
+"cote": 1,
+"avgNote": 5.17,
+"nbNotes": 9,
+"prevAvgNote": 5.12,
+"tituRate": 0.64,
+"goals": 0,
+"lastNotes": [
+"4.5"
+],
+"injury": "Genou (4 sem.)"
+},
+{
+"id": "L1-jordan-teze",
+"league": "L1",
+"name": "Jordan Teze",
+"club": "ASM",
+"position": "DL",
+"cote": 10,
+"avgNote": 5.17,
+"nbNotes": 9,
+"prevAvgNote": 5.18,
+"tituRate": 0.36,
+"goals": 0,
+"lastNotes": [
+"3",
+"5",
+"6",
+"6",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-arnaud-bodart",
+"league": "L1",
+"name": "Arnaud Bodart",
+"club": "HAC",
+"position": "G",
+"cote": 16,
+"avgNote": 5.17,
+"nbNotes": 6,
+"prevAvgNote": 5.21,
+"tituRate": 0.43,
+"goals": 0,
+"lastNotes": [
+"6.5",
+"7.5",
+"6.5",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-anis-ouzenadji",
+"league": "L1",
+"name": "Anis Ouzenadji",
+"club": "TRO",
+"position": "DL",
+"cote": 8,
+"avgNote": 5.17,
+"nbNotes": 9,
+"prevAvgNote": 5.03,
+"tituRate": 0.57,
+"goals": 0,
+"lastNotes": [
+"5.5",
+"(7)",
+"3",
+"7†"
+],
+"injury": null
+},
+{
+"id": "L1-srdjan-kuzmic",
+"league": "L1",
+"name": "Srdjan Kuzmic",
+"club": "FCL",
+"position": "DL",
+"cote": 11,
+"avgNote": 5.17,
+"nbNotes": 6,
+"prevAvgNote": null,
+"tituRate": 0.14,
+"goals": 0,
+"lastNotes": [
+"6",
+"5.5",
+"(5)",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-rayan-mandengue",
+"league": "L1",
+"name": "Rayan Mandengue",
+"club": "AJA",
+"position": "A",
+"cote": 10,
+"avgNote": 5.15,
+"nbNotes": 10,
+"prevAvgNote": null,
+"tituRate": 0.14,
+"goals": 0,
+"lastNotes": [
+"6.5",
+"5J",
+"(5J)"
+],
+"injury": null
+},
+{
+"id": "L1-bradley-locko",
+"league": "L1",
+"name": "Bradley Locko",
+"club": "BRE",
+"position": "DL",
+"cote": 13,
+"avgNote": 5.14,
+"nbNotes": 14,
+"prevAvgNote": null,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"3†J",
+"3.5†",
+"5.5",
+"6.5",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-merwan-ifnaoui",
+"league": "L1",
+"name": "Merwan Ifnaoui",
+"club": "TRO",
+"position": "MO",
+"cote": 9,
+"avgNote": 5.14,
+"nbNotes": 11,
+"prevAvgNote": 5.41,
+"tituRate": 0.79,
+"goals": 0,
+"lastNotes": [
+"5.5",
+"6",
+"4†",
+"5.5†"
+],
+"injury": null
+},
+{
+"id": "L1-niko-sigur",
+"league": "L1",
+"name": "Niko Sigur",
+"club": "TFC",
+"position": "MD",
+"cote": 8,
+"avgNote": 5.14,
+"nbNotes": 11,
+"prevAvgNote": null,
+"tituRate": 0.64,
+"goals": 0,
+"lastNotes": [
+"6",
+"4.5J",
+"5.5",
+"3.5J"
+],
+"injury": null
+},
+{
+"id": "L1-daouda-traore",
+"league": "L1",
+"name": "Daouda Traoré",
+"club": "LEM",
+"position": "MD",
+"cote": 8,
+"avgNote": 5.13,
+"nbNotes": 8,
+"prevAvgNote": null,
+"tituRate": 0.43,
+"goals": 0,
+"lastNotes": [
+"5",
+"4.5",
+"5.5",
+"5J"
+],
+"injury": null
+},
+{
+"id": "L1-maurits-kjrgaard",
+"league": "L1",
+"name": "Maurits Kjærgaard",
+"club": "LIL",
+"position": "MO",
+"cote": 10,
+"avgNote": 5.13,
+"nbNotes": 8,
+"prevAvgNote": null,
+"tituRate": 0.07,
+"goals": 0,
+"lastNotes": [
+"(5)",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-ngal-ayel-mukau",
+"league": "L1",
+"name": "Ngal'ayel Mukau",
+"club": "LIL",
+"position": "MD",
+"cote": 9,
+"avgNote": 5.12,
+"nbNotes": 13,
+"prevAvgNote": 5.05,
+"tituRate": 0.71,
+"goals": 0,
+"lastNotes": [
+"3.5R",
+"4J",
+"5",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-rudy-matondo",
+"league": "L1",
+"name": "Rudy Matondo",
+"club": "PFC",
+"position": "MD",
+"cote": 11,
+"avgNote": 5.12,
+"nbNotes": 13,
+"prevAvgNote": 5.11,
+"tituRate": 0.29,
+"goals": 0,
+"lastNotes": [
+"5",
+"(4)",
+"6.5",
+"3.5R"
+],
+"injury": null
+},
+{
+"id": "L1-djibril-coulibaly",
+"league": "L1",
+"name": "Djibril Coulibaly",
+"club": "NIC",
+"position": "MD",
+"cote": 9,
+"avgNote": 5.12,
+"nbNotes": 13,
+"prevAvgNote": 5.07,
+"tituRate": 0.64,
+"goals": 0,
+"lastNotes": [
+"5",
+"(4.5J)",
+"(5.5)",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-amir-richardson",
+"league": "L1",
+"name": "Amir Richardson",
+"club": "HAC",
+"position": "MD",
+"cote": 11,
+"avgNote": 5.11,
+"nbNotes": 14,
+"prevAvgNote": 5.07,
+"tituRate": 0.79,
+"goals": 0,
+"lastNotes": [
+"(5.5)",
+"(5)",
+"4",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-rasmus-nicolaisen",
+"league": "L1",
+"name": "Rasmus Nicolaisen",
+"club": "TFC",
+"position": "DC",
+"cote": 10,
+"avgNote": 5.11,
+"nbNotes": 9,
+"prevAvgNote": 5.06,
+"tituRate": 0.64,
+"goals": 0,
+"lastNotes": [
+"6†",
+"5",
+"5"
+],
+"injury": "Genou (4 sem.)"
+},
+{
+"id": "L1-mamady-diambou",
+"league": "L1",
+"name": "Mamady Diambou",
+"club": "BRE",
+"position": "MD",
+"cote": 8,
+"avgNote": 5.11,
+"nbNotes": 9,
+"prevAvgNote": null,
+"tituRate": 0.07,
+"goals": 0,
+"lastNotes": [
+"(5)",
+"(5)"
+],
+"injury": "Quadriceps (4 sem.)"
+},
+{
+"id": "L1-moses-simon",
+"league": "L1",
+"name": "Moses Simon",
+"club": "PFC",
+"position": "MO",
+"cote": 9,
+"avgNote": 5.1,
+"nbNotes": 10,
+"prevAvgNote": 5.33,
+"tituRate": 0.29,
+"goals": 0,
+"lastNotes": [
+"(4.5)",
+"5",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-jean-clair-todibo",
+"league": "L1",
+"name": "Jean-Clair Todibo",
+"club": "RCL",
+"position": "DC",
+"cote": 13,
+"avgNote": 5.1,
+"nbNotes": 10,
+"prevAvgNote": 4.93,
+"tituRate": 0.64,
+"goals": 0,
+"lastNotes": [
+"6†",
+"5J",
+"5",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-andrija-bulatovic",
+"league": "L1",
+"name": "Andrija Bulatovic",
+"club": "RCL",
+"position": "MO",
+"cote": 9,
+"avgNote": 5.1,
+"nbNotes": 10,
+"prevAvgNote": 5.23,
+"tituRate": 0.21,
+"goals": 0,
+"lastNotes": [
+"5",
+"(5†)",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-romain-perraud",
+"league": "L1",
+"name": "Romain Perraud",
+"club": "LIL",
+"position": "DL",
+"cote": 12,
+"avgNote": 5.08,
+"nbNotes": 13,
+"prevAvgNote": 5.22,
+"tituRate": 0.71,
+"goals": 0,
+"lastNotes": [
+"(5)",
+"5",
+"5",
+"3.5J"
+],
+"injury": null
+},
+{
+"id": "L1-niklas-schmidt",
+"league": "L1",
+"name": "Niklas Schmidt",
+"club": "TFC",
+"position": "MO",
+"cote": 5,
+"avgNote": 5.08,
+"nbNotes": 6,
+"prevAvgNote": null,
+"tituRate": 0.14,
+"goals": 0,
+"lastNotes": [],
+"injury": null
+},
+{
+"id": "L1-amadou-haidara",
+"league": "L1",
+"name": "Amadou Haidara",
+"club": "RCL",
+"position": "MD",
+"cote": 11,
+"avgNote": 5.08,
+"nbNotes": 13,
+"prevAvgNote": 5.23,
+"tituRate": 0.5,
+"goals": 0,
+"lastNotes": [
+"(5.5)",
+"5",
+"6J",
+"(5J)"
+],
+"injury": null
+},
+{
+"id": "L1-raul-torrente",
+"league": "L1",
+"name": "Raúl Torrente",
+"club": "LEM",
+"position": "DC",
+"cote": 7,
+"avgNote": 5.07,
+"nbNotes": 7,
+"prevAvgNote": null,
+"tituRate": 0.29,
+"goals": 0,
+"lastNotes": [
+"5.5",
+"(5)",
+"(5)"
+],
+"injury": "Genou (2 sem.)"
+},
+{
+"id": "L1-kyllian-antonio",
+"league": "L1",
+"name": "Kyllian Antonio",
+"club": "RCL",
+"position": "DC",
+"cote": 5,
+"avgNote": 5.07,
+"nbNotes": 7,
+"prevAvgNote": 5.32,
+"tituRate": 0.36,
+"goals": 0,
+"lastNotes": [
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-hamari-traore",
+"league": "L1",
+"name": "Hamari Traoré",
+"club": "PFC",
+"position": "DL",
+"cote": 10,
+"avgNote": 5.05,
+"nbNotes": 11,
+"prevAvgNote": 5.1,
+"tituRate": 0.71,
+"goals": 0,
+"lastNotes": [
+"4.5",
+"5",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-pierre-ekwah",
+"league": "L1",
+"name": "Pierre Ekwah",
+"club": "AJA",
+"position": "MD",
+"cote": 10,
+"avgNote": 5.05,
+"nbNotes": 10,
+"prevAvgNote": null,
+"tituRate": 0.36,
+"goals": 0,
+"lastNotes": [
+"5",
+"5.5J",
+"4.5",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-mohamed-abdelmonem",
+"league": "L1",
+"name": "Mohamed Abdelmonem",
+"club": "NIC",
+"position": "DC",
+"cote": 8,
+"avgNote": 5.04,
+"nbNotes": 13,
+"prevAvgNote": null,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"4.5",
+"5",
+"5†"
+],
+"injury": null
+},
+{
+"id": "L1-geoffrey-kondogbia",
+"league": "L1",
+"name": "Geoffrey Kondogbia",
+"club": "OM",
+"position": "MD",
+"cote": 6,
+"avgNote": 5.0,
+"nbNotes": 7,
+"prevAvgNote": 5.17,
+"tituRate": 0.29,
+"goals": 0,
+"lastNotes": [
+"4J"
+],
+"injury": null
+},
+{
+"id": "L1-jim-allevinah",
+"league": "L1",
+"name": "Jim Allevinah",
+"club": "SCO",
+"position": "A",
+"cote": 8,
+"avgNote": 5.0,
+"nbNotes": 13,
+"prevAvgNote": 5.07,
+"tituRate": 0.57,
+"goals": 0,
+"lastNotes": [
+"(5)",
+"(4.5)",
+"(4.5J)"
+],
+"injury": null
+},
+{
+"id": "L1-ansu-fati",
+"league": "L1",
+"name": "Ansu Fati",
+"club": "ASM",
+"position": "A",
+"cote": 3,
+"avgNote": 5.0,
+"nbNotes": 4,
+"prevAvgNote": 5.26,
+"tituRate": 0.14,
+"goals": 0,
+"lastNotes": [
+"(4.5†)"
+],
+"injury": null
+},
+{
+"id": "L1-sinaly-diomande",
+"league": "L1",
+"name": "Sinaly Diomandé",
+"club": "AJA",
+"position": "DC",
+"cote": 9,
+"avgNote": 5.0,
+"nbNotes": 7,
+"prevAvgNote": 5.15,
+"tituRate": 0.5,
+"goals": 0,
+"lastNotes": [
+"6",
+"6.5",
+"4.5",
+"6",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-ismael-doukoure",
+"league": "L1",
+"name": "Ismaël Doukouré",
+"club": "STR",
+"position": "DC",
+"cote": 8,
+"avgNote": 5.0,
+"nbNotes": 7,
+"prevAvgNote": 5.02,
+"tituRate": 0.5,
+"goals": 0,
+"lastNotes": [
+"4.5†J",
+"5",
+"5.5"
+],
+"injury": "Cheville (4 sem.)"
+},
+{
+"id": "L1-marvin-senaya",
+"league": "L1",
+"name": "Marvin Senaya",
+"club": "AJA",
+"position": "DL",
+"cote": 7,
+"avgNote": 5.0,
+"nbNotes": 6,
+"prevAvgNote": null,
+"tituRate": 0.36,
+"goals": 0,
+"lastNotes": [
+"5",
+"6",
+"4.5†J",
+"5.5",
+"6*J"
+],
+"injury": null
+},
+{
+"id": "L1-moustapha-mbow",
+"league": "L1",
+"name": "Moustapha Mbow",
+"club": "PFC",
+"position": "DC",
+"cote": 10,
+"avgNote": 5.0,
+"nbNotes": 9,
+"prevAvgNote": 5.24,
+"tituRate": 0.21,
+"goals": 0,
+"lastNotes": [
+"(5)",
+"(5)",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-joseph-nonge",
+"league": "L1",
+"name": "Joseph Nonge",
+"club": "BRE",
+"position": "MD",
+"cote": 8,
+"avgNote": 5.0,
+"nbNotes": 11,
+"prevAvgNote": null,
+"tituRate": 0.21,
+"goals": 0,
+"lastNotes": [
+"4.5",
+"(5)",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-djaoui-cisse",
+"league": "L1",
+"name": "Djaoui Cissé",
+"club": "REN",
+"position": "MD",
+"cote": 8,
+"avgNote": 5.0,
+"nbNotes": 8,
+"prevAvgNote": 4.89,
+"tituRate": 0.07,
+"goals": 0,
+"lastNotes": [
+"(5)",
+"(5†)",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-abdelhamid-ait-boudlal",
+"league": "L1",
+"name": "Abdelhamid Aït Boudlal",
+"club": "REN",
+"position": "DC",
+"cote": 8,
+"avgNote": 5.0,
+"nbNotes": 7,
+"prevAvgNote": 4.97,
+"tituRate": 0.5,
+"goals": 0,
+"lastNotes": [
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-otavio",
+"league": "L1",
+"name": "Otávio",
+"club": "PFC",
+"position": "DC",
+"cote": 11,
+"avgNote": 5.0,
+"nbNotes": 11,
+"prevAvgNote": 5.02,
+"tituRate": 0.5,
+"goals": 0,
+"lastNotes": [
+"4",
+"(5)",
+"(5)",
+"6",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-mateo-del-blanco",
+"league": "L1",
+"name": "Mateo del Blanco",
+"club": "STR",
+"position": "DL",
+"cote": 7,
+"avgNote": 5.0,
+"nbNotes": 5,
+"prevAvgNote": null,
+"tituRate": 0.21,
+"goals": 0,
+"lastNotes": [
+"4.5J",
+"4.5",
+"6.5"
+],
+"injury": null
+},
+{
+"id": "L1-hakim-dongopandji",
+"league": "L1",
+"name": "Hakim Dongopandji",
+"club": "HAC",
+"position": "A",
+"cote": 8,
+"avgNote": 5.0,
+"nbNotes": 8,
+"prevAvgNote": null,
+"tituRate": 0.21,
+"goals": 0,
+"lastNotes": [
+"6.5†J",
+"5†",
+"5",
+"(4)"
+],
+"injury": null
+},
+{
+"id": "L1-kevin-danois",
+"league": "L1",
+"name": "Kévin Danois",
+"club": "AJA",
+"position": "MD",
+"cote": 9,
+"avgNote": 4.96,
+"nbNotes": 12,
+"prevAvgNote": 5.29,
+"tituRate": 0.71,
+"goals": 0,
+"lastNotes": [
+"5.5†",
+"(5)",
+"5"
+],
+"injury": "Abdominaux (4 sem.)"
+},
+{
+"id": "L1-simon-ebonog",
+"league": "L1",
+"name": "Simon Ebonog",
+"club": "HAC",
+"position": "MO",
+"cote": 9,
+"avgNote": 4.96,
+"nbNotes": 12,
+"prevAvgNote": 4.93,
+"tituRate": 0.79,
+"goals": 0,
+"lastNotes": [
+"(5†)",
+"4.5",
+"4.5J"
+],
+"injury": null
+},
+{
+"id": "L1-issa-soumare",
+"league": "L1",
+"name": "Issa Soumaré",
+"club": "REN",
+"position": "A",
+"cote": 6,
+"avgNote": 4.95,
+"nbNotes": 10,
+"prevAvgNote": 5.19,
+"tituRate": 0.36,
+"goals": 0,
+"lastNotes": [
+"(4.5)",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-christ-makosso",
+"league": "L1",
+"name": "Christ Makosso",
+"club": "AJA",
+"position": "DC",
+"cote": 10,
+"avgNote": 4.95,
+"nbNotes": 10,
+"prevAvgNote": null,
+"tituRate": 0.5,
+"goals": 0,
+"lastNotes": [
+"(5)",
+"(5)",
+"(5†)"
+],
+"injury": null
+},
+{
+"id": "L1-ludovic-blas",
+"league": "L1",
+"name": "Ludovic Blas",
+"club": "REN",
+"position": "MO",
+"cote": 8,
+"avgNote": 4.94,
+"nbNotes": 9,
+"prevAvgNote": 5.22,
+"tituRate": 0.21,
+"goals": 0,
+"lastNotes": [],
+"injury": null
+},
+{
+"id": "L1-adrien-monfray",
+"league": "L1",
+"name": "Adrien Monfray",
+"club": "TRO",
+"position": "DC",
+"cote": 11,
+"avgNote": 4.93,
+"nbNotes": 14,
+"prevAvgNote": 5.1,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"5",
+"4",
+"3",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-tyler-morton",
+"league": "L1",
+"name": "Tyler Morton",
+"club": "OL",
+"position": "MD",
+"cote": 7,
+"avgNote": 4.93,
+"nbNotes": 7,
+"prevAvgNote": 5.28,
+"tituRate": 0.43,
+"goals": 0,
+"lastNotes": [],
+"injury": "Adducteur (7 sem.)"
+},
+{
+"id": "L1-calvin-verdonk",
+"league": "L1",
+"name": "Calvin Verdonk",
+"club": "LIL",
+"position": "DL",
+"cote": 10,
+"avgNote": 4.91,
+"nbNotes": 11,
+"prevAvgNote": 4.96,
+"tituRate": 0.29,
+"goals": 0,
+"lastNotes": [
+"5",
+"5",
+"(5)",
+"(5)",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-anthony-rouault",
+"league": "L1",
+"name": "Anthony Rouault",
+"club": "REN",
+"position": "DC",
+"cote": 9,
+"avgNote": 4.9,
+"nbNotes": 10,
+"prevAvgNote": null,
+"tituRate": 0.71,
+"goals": 0,
+"lastNotes": [
+"5",
+"4.5",
+"5",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-ulisses-garcia",
+"league": "L1",
+"name": "Ulisses Garcia",
+"club": "OM",
+"position": "DL",
+"cote": 11,
+"avgNote": 4.9,
+"nbNotes": 10,
+"prevAvgNote": 5.09,
+"tituRate": 0.36,
+"goals": 0,
+"lastNotes": [
+"5†",
+"5J",
+"5.5",
+"3"
+],
+"injury": "Adducteur (2 sem.)"
+},
+{
+"id": "L1-alidu-seidu",
+"league": "L1",
+"name": "Alidu Seidu",
+"club": "NIC",
+"position": "DC",
+"cote": 8,
+"avgNote": 4.88,
+"nbNotes": 8,
+"prevAvgNote": 4.87,
+"tituRate": 0.43,
+"goals": 0,
+"lastNotes": [
+"3.5J",
+"4.5J",
+"5.5",
+"4.5J"
+],
+"injury": null
+},
+{
+"id": "L1-rayan-bamba",
+"league": "L1",
+"name": "Rayan Bamba",
+"club": "LEM",
+"position": "DL",
+"cote": 11,
+"avgNote": 4.88,
+"nbNotes": 12,
+"prevAvgNote": 4.83,
+"tituRate": 0.71,
+"goals": 0,
+"lastNotes": [
+"4.5",
+"4.5J",
+"5J",
+"6J"
+],
+"injury": null
+},
+{
+"id": "L1-mezian-mesloub",
+"league": "L1",
+"name": "Mezian Mesloub",
+"club": "RCL",
+"position": "MO",
+"cote": 9,
+"avgNote": 4.88,
+"nbNotes": 8,
+"prevAvgNote": 5.0,
+"tituRate": 0.29,
+"goals": 0,
+"lastNotes": [
+"5",
+"5.5†",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-takumi-minamino",
+"league": "L1",
+"name": "Takumi Minamino",
+"club": "ASM",
+"position": "MO",
+"cote": 7,
+"avgNote": 4.86,
+"nbNotes": 7,
+"prevAvgNote": 4.81,
+"tituRate": 0.36,
+"goals": 0,
+"lastNotes": [
+"4",
+"4.5",
+"5.5",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-nicolas-tagliafico",
+"league": "L1",
+"name": "Nicolás Tagliafico",
+"club": "OL",
+"position": "DL",
+"cote": 8,
+"avgNote": 4.86,
+"nbNotes": 7,
+"prevAvgNote": 4.97,
+"tituRate": 0.21,
+"goals": 0,
+"lastNotes": [
+"4J",
+"(5.5)",
+"(5)",
+"(5†)"
+],
+"injury": null
+},
+{
+"id": "L1-ousmane-camara",
+"league": "L1",
+"name": "Ousmane Camara",
+"club": "SCO",
+"position": "DC",
+"cote": 11,
+"avgNote": 4.85,
+"nbNotes": 13,
+"prevAvgNote": 4.81,
+"tituRate": 0.93,
+"goals": 0,
+"lastNotes": [
+"6.5",
+"5.5J",
+"2",
+"3.5",
+"6"
+],
+"injury": null
+},
+{
+"id": "L1-abner-vinicius",
+"league": "L1",
+"name": "Abner Vinícius",
+"club": "OL",
+"position": "DL",
+"cote": 12,
+"avgNote": 4.85,
+"nbNotes": 13,
+"prevAvgNote": 5.05,
+"tituRate": 0.79,
+"goals": 0,
+"lastNotes": [
+"4.5",
+"4.5",
+"5",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-samuel-yohou",
+"league": "L1",
+"name": "Samuel Yohou",
+"club": "LEM",
+"position": "DC",
+"cote": 10,
+"avgNote": 4.83,
+"nbNotes": 12,
+"prevAvgNote": 5.09,
+"tituRate": 0.79,
+"goals": 0,
+"lastNotes": [
+"4",
+"5.5",
+"5",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-mamadou-diop",
+"league": "L1",
+"name": "Mamadou Diop",
+"club": "AJA",
+"position": "G",
+"cote": 7,
+"avgNote": 4.83,
+"nbNotes": 6,
+"prevAvgNote": 5.43,
+"tituRate": 0.43,
+"goals": 0,
+"lastNotes": [],
+"injury": null
+},
+{
+"id": "L1-adama-camara",
+"league": "L1",
+"name": "Adama Camara",
+"club": "PFC",
+"position": "MD",
+"cote": 9,
+"avgNote": 4.83,
+"nbNotes": 12,
+"prevAvgNote": 5.07,
+"tituRate": 0.79,
+"goals": 0,
+"lastNotes": [
+"4†",
+"5",
+"4",
+"(4.5†)",
+"4"
+],
+"injury": "Musculaire (2 sem.)"
+},
+{
+"id": "L1-kilian-belazzoug",
+"league": "L1",
+"name": "Kilian Belazzoug",
+"club": "REN",
+"position": "G",
+"cote": 13,
+"avgNote": 4.83,
+"nbNotes": 3,
+"prevAvgNote": null,
+"tituRate": 0.21,
+"goals": 0,
+"lastNotes": [
+"6.5",
+"4",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-filip-jorgensen",
+"league": "L1",
+"name": "Filip Jörgensen",
+"club": "STR",
+"position": "G",
+"cote": 13,
+"avgNote": 4.82,
+"nbNotes": 14,
+"prevAvgNote": 4.94,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"4.5",
+"4",
+"5",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-aboubakar-nagida",
+"league": "L1",
+"name": "Aboubakar Nagida",
+"club": "REN",
+"position": "DL",
+"cote": 11,
+"avgNote": 4.82,
+"nbNotes": 14,
+"prevAvgNote": 4.93,
+"tituRate": 0.71,
+"goals": 0,
+"lastNotes": [
+"8",
+"4.5",
+"3J",
+"4J"
+],
+"injury": null
+},
+{
+"id": "L1-morgan-sanson",
+"league": "L1",
+"name": "Morgan Sanson",
+"club": "NIC",
+"position": "MD",
+"cote": 7,
+"avgNote": 4.79,
+"nbNotes": 7,
+"prevAvgNote": 4.8,
+"tituRate": 0.0,
+"goals": 0,
+"lastNotes": [
+"(5)",
+"(4.5)",
+"(5)",
+"(5.5)",
+"7†"
+],
+"injury": null
+},
+{
+"id": "L1-charlie-cresswell",
+"league": "L1",
+"name": "Charlie Cresswell",
+"club": "REN",
+"position": "DC",
+"cote": 9,
+"avgNote": 4.79,
+"nbNotes": 12,
+"prevAvgNote": 4.82,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"4",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-elias-jelert",
+"league": "L1",
+"name": "Elias Jelert",
+"club": "HAC",
+"position": "DC",
+"cote": 7,
+"avgNote": 4.79,
+"nbNotes": 7,
+"prevAvgNote": null,
+"tituRate": 0.43,
+"goals": 0,
+"lastNotes": [
+"6",
+"5",
+"4.5"
+],
+"injury": null
+},
+{
+"id": "L1-rafik-messali",
+"league": "L1",
+"name": "Rafik Messali",
+"club": "TFC",
+"position": "MD",
+"cote": 7,
+"avgNote": 4.78,
+"nbNotes": 9,
+"prevAvgNote": 5.0,
+"tituRate": 0.43,
+"goals": 0,
+"lastNotes": [
+"(4.5†)",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-jeyland-mitchell",
+"league": "L1",
+"name": "Jeyland Mitchell",
+"club": "STR",
+"position": "DC",
+"cote": 7,
+"avgNote": 4.78,
+"nbNotes": 9,
+"prevAvgNote": null,
+"tituRate": 0.57,
+"goals": 0,
+"lastNotes": [
+"4.5J"
+],
+"injury": null
+},
+{
+"id": "L1-xavier-mandza",
+"league": "L1",
+"name": "Xavier Mandza",
+"club": "NIC",
+"position": "DC",
+"cote": 7,
+"avgNote": 4.77,
+"nbNotes": 11,
+"prevAvgNote": null,
+"tituRate": 0.64,
+"goals": 0,
+"lastNotes": [
+"(5)",
+"3"
+],
+"injury": null
+},
+{
+"id": "L1-lucas-buades",
+"league": "L1",
+"name": "Lucas Buadés",
+"club": "LEM",
+"position": "MO",
+"cote": 10,
+"avgNote": 4.75,
+"nbNotes": 10,
+"prevAvgNote": 5.38,
+"tituRate": 0.71,
+"goals": 0,
+"lastNotes": [
+"4†",
+"5†",
+"6",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-lucas-hgsberg",
+"league": "L1",
+"name": "Lucas Høgsberg",
+"club": "STR",
+"position": "DC",
+"cote": 8,
+"avgNote": 4.75,
+"nbNotes": 10,
+"prevAvgNote": 4.88,
+"tituRate": 0.57,
+"goals": 0,
+"lastNotes": [
+"5",
+"4",
+"5.5",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-joseph-kalulu",
+"league": "L1",
+"name": "Joseph Kalulu",
+"club": "SCO",
+"position": "DL",
+"cote": 10,
+"avgNote": 4.73,
+"nbNotes": 13,
+"prevAvgNote": 4.67,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"5†",
+"5",
+"2.5",
+"3"
+],
+"injury": null
+},
+{
+"id": "L1-arthur-piedfort",
+"league": "L1",
+"name": "Arthur Piedfort",
+"club": "AJA",
+"position": "MD",
+"cote": 10,
+"avgNote": 4.73,
+"nbNotes": 13,
+"prevAvgNote": null,
+"tituRate": 0.57,
+"goals": 0,
+"lastNotes": [
+"5†",
+"6",
+"(5)",
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-souleymane-faye",
+"league": "L1",
+"name": "Souleymane Faye",
+"club": "FCL",
+"position": "A",
+"cote": 9,
+"avgNote": 4.73,
+"nbNotes": 11,
+"prevAvgNote": null,
+"tituRate": 0.36,
+"goals": 0,
+"lastNotes": [
+"5",
+"6",
+"4",
+"(4.5J)"
+],
+"injury": null
+},
+{
+"id": "L1-axel-tuanzebe",
+"league": "L1",
+"name": "Axel Tuanzebe",
+"club": "AJA",
+"position": "DC",
+"cote": 8,
+"avgNote": 4.72,
+"nbNotes": 9,
+"prevAvgNote": 4.77,
+"tituRate": 0.64,
+"goals": 0,
+"lastNotes": [
+"2.5R",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-haris-belkebla",
+"league": "L1",
+"name": "Haris Belkebla",
+"club": "SCO",
+"position": "MD",
+"cote": 11,
+"avgNote": 4.72,
+"nbNotes": 9,
+"prevAvgNote": 4.83,
+"tituRate": 0.5,
+"goals": 0,
+"lastNotes": [
+"6",
+"4.5",
+"3.5J",
+"4"
+],
+"injury": null
+},
+{
+"id": "L1-junior-diaz",
+"league": "L1",
+"name": "Junior Diaz",
+"club": "TRO",
+"position": "DC",
+"cote": 10,
+"avgNote": 4.71,
+"nbNotes": 12,
+"prevAvgNote": 5.06,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"6J",
+"4.5"
+],
+"injury": "Suspendu (2 sem.)"
+},
+{
+"id": "L1-christian-mawissa",
+"league": "L1",
+"name": "Christian Mawissa",
+"club": "ASM",
+"position": "DC",
+"cote": 8,
+"avgNote": 4.71,
+"nbNotes": 7,
+"prevAvgNote": 4.63,
+"tituRate": 0.21,
+"goals": 0,
+"lastNotes": [
+"4",
+"5",
+"5†"
+],
+"injury": null
+},
+{
+"id": "L1-ayumu-seko",
+"league": "L1",
+"name": "Ayumu Seko",
+"club": "HAC",
+"position": "DC",
+"cote": 10,
+"avgNote": 4.71,
+"nbNotes": 12,
+"prevAvgNote": 4.91,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"6",
+"6",
+"4",
+"4",
+"3.5"
+],
+"injury": null
+},
+{
+"id": "L1-isaac-cossier",
+"league": "L1",
+"name": "Isaac Cossier",
+"club": "LIL",
+"position": "DC",
+"cote": 8,
+"avgNote": 4.7,
+"nbNotes": 5,
+"prevAvgNote": 5.08,
+"tituRate": 0.14,
+"goals": 0,
+"lastNotes": [
+"3.5J",
+"4.5J"
+],
+"injury": null
+},
+{
+"id": "L1-ruben-kluivert",
+"league": "L1",
+"name": "Ruben Kluivert",
+"club": "OL",
+"position": "DC",
+"cote": 8,
+"avgNote": 4.69,
+"nbNotes": 8,
+"prevAvgNote": 4.97,
+"tituRate": 0.21,
+"goals": 0,
+"lastNotes": [
+"(5.5)",
+"3",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-alexandre-lauray",
+"league": "L1",
+"name": "Alexandre Lauray",
+"club": "LEM",
+"position": "MD",
+"cote": 7,
+"avgNote": 4.67,
+"nbNotes": 9,
+"prevAvgNote": 4.94,
+"tituRate": 0.43,
+"goals": 0,
+"lastNotes": [
+"(4.5)"
+],
+"injury": null
+},
+{
+"id": "L1-seny-koumbassa",
+"league": "L1",
+"name": "Seny Koumbassa",
+"club": "TFC",
+"position": "DC",
+"cote": 8,
+"avgNote": 4.65,
+"nbNotes": 10,
+"prevAvgNote": 4.82,
+"tituRate": 0.36,
+"goals": 0,
+"lastNotes": [
+"5",
+"4",
+"(5.5)",
+"(5)"
+],
+"injury": null
+},
+{
+"id": "L1-enzo-koffi",
+"league": "L1",
+"name": "Enzo Koffi",
+"club": "HAC",
+"position": "DL",
+"cote": 6,
+"avgNote": 4.65,
+"nbNotes": 10,
+"prevAvgNote": 4.62,
+"tituRate": 0.21,
+"goals": 0,
+"lastNotes": [
+"4R",
+"4"
+],
+"injury": "Sursis (7 sem.)"
+},
+{
+"id": "L1-quentin-merlin",
+"league": "L1",
+"name": "Quentin Merlin",
+"club": "REN",
+"position": "DL",
+"cote": 8,
+"avgNote": 4.64,
+"nbNotes": 7,
+"prevAvgNote": 4.86,
+"tituRate": 0.29,
+"goals": 0,
+"lastNotes": [
+"4J",
+"(5)"
+],
+"injury": "Adducteurs (2 sem.)"
+},
+{
+"id": "L1-naouirou-ahamada",
+"league": "L1",
+"name": "Naouirou Ahamada",
+"club": "AJA",
+"position": "MD",
+"cote": 9,
+"avgNote": 4.64,
+"nbNotes": 14,
+"prevAvgNote": 5.05,
+"tituRate": 0.86,
+"goals": 0,
+"lastNotes": [
+"5.5",
+"3.5J",
+"5",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-kail-boudache",
+"league": "L1",
+"name": "Kaïl Boudache",
+"club": "OL",
+"position": "MO",
+"cote": 9,
+"avgNote": 4.64,
+"nbNotes": 14,
+"prevAvgNote": 4.59,
+"tituRate": 0.29,
+"goals": 0,
+"lastNotes": [
+"(5)",
+"(4.5)",
+"(4J)",
+"(4)"
+],
+"injury": null
+},
+{
+"id": "L1-ahmed-touba",
+"league": "L1",
+"name": "Ahmed Touba",
+"club": "HAC",
+"position": "DC",
+"cote": 11,
+"avgNote": 4.58,
+"nbNotes": 13,
+"prevAvgNote": null,
+"tituRate": 0.93,
+"goals": 0,
+"lastNotes": [
+"6J",
+"7",
+"4",
+"4J"
+],
+"injury": null
+},
+{
+"id": "L1-oso",
+"league": "L1",
+"name": "Oso",
+"club": "STR",
+"position": "MO",
+"cote": 8,
+"avgNote": 4.56,
+"nbNotes": 9,
+"prevAvgNote": 5.03,
+"tituRate": 0.57,
+"goals": 0,
+"lastNotes": [
+"(5J)"
+],
+"injury": null
+},
+{
+"id": "L1-yassin-belkhdim",
+"league": "L1",
+"name": "Yassin Belkhdim",
+"club": "SCO",
+"position": "MD",
+"cote": 8,
+"avgNote": 4.54,
+"nbNotes": 14,
+"prevAvgNote": 4.74,
+"tituRate": 1.0,
+"goals": 0,
+"lastNotes": [
+"5",
+"5",
+"3.5",
+"3.5",
+"7"
+],
+"injury": null
+},
+{
+"id": "L1-noa-boisse",
+"league": "L1",
+"name": "Noa Boissé",
+"club": "LEM",
+"position": "DL",
+"cote": 10,
+"avgNote": 4.54,
+"nbNotes": 12,
+"prevAvgNote": 4.91,
+"tituRate": 0.43,
+"goals": 0,
+"lastNotes": [
+"(5J)",
+"(5)",
+"(5)"
+],
+"injury": "Suspendu"
+},
+{
+"id": "L1-karim-coulibaly",
+"league": "L1",
+"name": "Karim Coulibaly",
+"club": "STR",
+"position": "DC",
+"cote": 8,
+"avgNote": 4.54,
+"nbNotes": 12,
+"prevAvgNote": null,
+"tituRate": 0.64,
+"goals": 0,
+"lastNotes": [
+"4.5†",
+"3.5",
+"6",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-fredrik-oppegard",
+"league": "L1",
+"name": "Fredrik Oppegård",
+"club": "AJA",
+"position": "DL",
+"cote": 9,
+"avgNote": 4.5,
+"nbNotes": 12,
+"prevAvgNote": 4.79,
+"tituRate": 0.64,
+"goals": 0,
+"lastNotes": [
+"(5)",
+"(5)",
+"5",
+"5†",
+"5"
+],
+"injury": null
+},
+{
+"id": "L1-harold-voyer",
+"league": "L1",
+"name": "Harold Voyer",
+"club": "LEM",
+"position": "DC",
+"cote": 7,
+"avgNote": 4.5,
+"nbNotes": 10,
+"prevAvgNote": 4.86,
+"tituRate": 0.71,
+"goals": 0,
+"lastNotes": [
+"4",
+"5.5J",
+"4J"
+],
+"injury": null
+},
+{
+"id": "L1-djibril-ouziad",
+"league": "L1",
+"name": "Djibril Ouziad",
+"club": "HAC",
+"position": "DL",
+"cote": 8,
+"avgNote": 4.5,
+"nbNotes": 13,
+"prevAvgNote": null,
+"tituRate": 0.79,
+"goals": 0,
+"lastNotes": [
+"5",
+"5",
+"4.5",
+"(4.5†)"
+],
+"injury": null
+},
+{
+"id": "L1-jordan-lefort",
+"league": "L1",
+"name": "Jordan Lefort",
+"club": "SCO",
+"position": "DL",
+"cote": 8,
+"avgNote": 4.45,
+"nbNotes": 11,
+"prevAvgNote": 4.57,
+"tituRate": 0.79,
+"goals": 0,
+"lastNotes": [
+"5†J",
+"3",
+"5.5"
+],
+"injury": null
+},
+{
+"id": "L1-gauthier-gallon",
+"league": "L1",
+"name": "Gauthier Gallon",
+"club": "HAC",
+"position": "G",
+"cote": 7,
+"avgNote": 4.42,
+"nbNotes": 6,
+"prevAvgNote": null,
+"tituRate": 0.36,
+"goals": 0,
+"lastNotes": [],
+"injury": null
+},
+{
+"id": "L1-patrick-beach",
+"league": "L1",
+"name": "Patrick Beach",
+"club": "TRO",
+"position": "G",
+"cote": 7,
+"avgNote": 4.36,
+"nbNotes": 7,
+"prevAvgNote": null,
+"tituRate": 0.5,
+"goals": 0,
+"lastNotes": [],
+"injury": null
+},
+{
+"id": "L1-nicolas-lemaitre",
+"league": "L1",
+"name": "Nicolas Lemaître",
+"club": "REN",
+"position": "G",
+"cote": 3,
+"avgNote": 4.25,
+"nbNotes": 2,
+"prevAvgNote": null,
+"tituRate": 0.14,
+"goals": 0,
+"lastNotes": [],
+"injury": null
+},
+{
+"id": "L1-mathys-niflore",
+"league": "L1",
+"name": "Mathys Niflore",
+"club": "TFC",
+"position": "G",
+"cote": 7,
+"avgNote": 4.0,
+"nbNotes": 2,
+"prevAvgNote": 5.17,
+"tituRate": 0.07,
+"goals": 0,
+"lastNotes": [],
+"injury": null
+},
+{
+"id": "L1-ewan-hatfout",
+"league": "L1",
+"name": "Ewan Hatfout",
+"club": "LEM",
+"position": "G",
+"cote": 7,
+"avgNote": 4.5,
+"nbNotes": 3,
+"prevAvgNote": 5.17,
+"tituRate": 0.14,
+"goals": 0,
+"lastNotes": [],
+"injury": null
+}
+]

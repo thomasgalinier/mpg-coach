@@ -1,0 +1,402 @@
+//! Optimiseurs : tournoi (sac à dos multi-contraintes en PLNE), enchères, compo.
+
+use crate::domain::*;
+use crate::scoring::lineup_score;
+use good_lp::{Expression, Solution, SolverModel, Variable, microlp, variable, variables};
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
+
+// ---------------------------------------------------------------- tournoi
+
+pub struct SquadInput<'a> {
+    pub pool: &'a [Scored],
+    pub budget: f64,
+    pub rules: &'a SquadRules,
+    /// coût de chaque joueur (cote en tournoi, prix estimé en enchères)
+    pub price: &'a dyn Fn(&Scored) -> f64,
+    pub locked: &'a [String],
+    pub excluded: &'a [String],
+    /// max de joueurs d'un même club (0 = libre)
+    pub max_per_club: u32,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Picked {
+    #[serde(flatten)]
+    pub s: Scored,
+    pub cost: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SquadResult {
+    pub feasible: bool,
+    pub players: Vec<Picked>,
+    pub total_cost: f64,
+    pub total_value: f64,
+    pub leftover: f64,
+    pub by_line: HashMap<Line, u32>,
+}
+
+/// Maximise la valeur sous budget, avec min/max par ligne et taille d'effectif.
+/// Un infime bonus par M€ départage les égalités au profit des joueurs plus sûrs.
+pub fn optimize_squad(inp: SquadInput) -> SquadResult {
+    let excluded: HashSet<&String> = inp.excluded.iter().collect();
+    let locked: HashSet<&String> = inp.locked.iter().collect();
+    let cands: Vec<&Scored> = inp
+        .pool
+        .iter()
+        .filter(|s| !excluded.contains(&s.p.id) && (s.available || locked.contains(&s.p.id)))
+        .collect();
+
+    let mut vars = variables!();
+    let xs: Vec<Variable> = cands
+        .iter()
+        .map(|_| vars.add(variable().binary()))
+        .collect();
+    let costs: Vec<f64> = cands.iter().map(|s| (inp.price)(s)).collect();
+
+    let objective: Expression = xs
+        .iter()
+        .zip(&cands)
+        .zip(&costs)
+        .map(|((x, s), c)| (s.season_value + c * 0.0005) * *x)
+        .sum();
+    let mut model = vars.maximise(objective).using(microlp);
+
+    let budget: Expression = xs.iter().zip(&costs).map(|(x, c)| *c * *x).sum();
+    model.add_constraint(budget.leq(inp.budget));
+    let size: Expression = xs.iter().map(|x| Expression::from(*x)).sum();
+    model.add_constraint(size.clone().geq(inp.rules.size_min as f64));
+    model.add_constraint(size.leq(inp.rules.size_max as f64));
+    for l in Line::ALL {
+        let e: Expression = xs
+            .iter()
+            .zip(&cands)
+            .filter(|(_, s)| s.line == l)
+            .map(|(x, _)| Expression::from(*x))
+            .sum();
+        model.add_constraint(e.clone().geq(inp.rules.min_of(l) as f64));
+        model.add_constraint(e.leq(inp.rules.max_of(l) as f64));
+    }
+    for (x, s) in xs.iter().zip(&cands) {
+        if locked.contains(&s.p.id) {
+            model.add_constraint(Expression::from(*x).eq(1.0));
+        }
+    }
+    if inp.max_per_club > 0 {
+        let mut by_club: HashMap<&str, Expression> = HashMap::new();
+        for (x, s) in xs.iter().zip(&cands) {
+            *by_club.entry(s.p.club.as_str()).or_default() += *x;
+        }
+        for (_, e) in by_club {
+            model.add_constraint(e.leq(inp.max_per_club as f64));
+        }
+    }
+
+    let mut out = SquadResult {
+        feasible: false,
+        players: vec![],
+        total_cost: 0.0,
+        total_value: 0.0,
+        leftover: inp.budget,
+        by_line: Line::ALL.iter().map(|l| (*l, 0)).collect(),
+    };
+    let Ok(sol) = model.solve() else { return out };
+    out.feasible = true;
+    for ((x, s), c) in xs.iter().zip(&cands).zip(&costs) {
+        if sol.value(*x) > 0.5 {
+            out.players.push(Picked {
+                s: (*s).clone(),
+                cost: *c,
+            });
+        }
+    }
+    out.players
+        .sort_by(|a, b| a.s.line.cmp(&b.s.line).then(b.cost.total_cmp(&a.cost)));
+    out.total_cost = out.players.iter().map(|p| p.cost).sum();
+    out.total_value = round2(out.players.iter().map(|p| p.s.season_value).sum());
+    out.leftover = inp.budget - out.total_cost;
+    for p in &out.players {
+        *out.by_line.entry(p.s.line).or_default() += 1;
+    }
+    out
+}
+
+// ---------------------------------------------------------------- enchères
+
+/// Draft à l'aveugle : chaque manager remet « joueur → mise », la plus haute
+/// mise gagne, et on enchaîne les tours jusqu'à ce que tout le monde soit complet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Style {
+    Prudent,
+    Equilibre,
+    Agressif,
+}
+
+impl Style {
+    fn alpha(self) -> f64 {
+        match self {
+            Self::Prudent => 0.35,
+            Self::Equilibre => 0.65,
+            Self::Agressif => 1.0,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
+pub struct PastSale {
+    pub cote: f64,
+    pub price: f64,
+}
+
+pub struct Market<'a> {
+    pub managers: u32,
+    pub budget: f64,
+    pub rules: &'a SquadRules,
+    pub style: Style,
+    pub history: &'a [PastSale],
+}
+
+const TIERS: [(f64, f64); 4] = [(0.0, 9.0), (10.0, 19.0), (20.0, 29.0), (30.0, 999.0)];
+
+/// (nombre de ventes, ratio médian prix/cote) par tranche de cote
+fn learned_ratios(history: &[PastSale]) -> Vec<(usize, Option<f64>)> {
+    TIERS
+        .iter()
+        .map(|(lo, hi)| {
+            let mut r: Vec<f64> = history
+                .iter()
+                .filter(|h| h.cote >= *lo && h.cote <= *hi && h.cote > 0.0)
+                .map(|h| h.price / h.cote)
+                .collect();
+            r.sort_by(f64::total_cmp);
+            (r.len(), r.get(r.len() / 2).copied())
+        })
+        .collect()
+}
+
+/// Prix de marché estimé. La prime vient de la concurrence : un joueur classé
+/// dans les N meilleurs de sa ligne (N = managers × besoin minimum) sera disputé.
+pub fn estimate_prices(pool: &[Scored], m: &Market) -> HashMap<String, f64> {
+    let scale = m.budget / 500.0;
+    let ratios = learned_ratios(m.history);
+    let mut out = HashMap::new();
+    for l in Line::ALL {
+        let mut list: Vec<&Scored> = pool.iter().filter(|s| s.line == l).collect();
+        list.sort_by(|a, b| b.season_value.total_cmp(&a.season_value));
+        let contested = (m.managers * m.rules.min_of(l)).max(1) as f64;
+        for (rank, s) in list.into_iter().enumerate() {
+            let heat = (1.0 - rank as f64 / contested).max(0.0);
+            let mut ratio = 1.0 + m.style.alpha() * heat.powf(1.5);
+            if let Some(t) = TIERS
+                .iter()
+                .position(|(lo, hi)| s.p.cote >= *lo && s.p.cote <= *hi)
+                && let (n, Some(med)) = ratios[t]
+                && n >= 3
+            {
+                let w = (n as f64 / 20.0).min(0.7);
+                ratio = ratio * (1.0 - w) + med * w;
+            }
+            out.insert(
+                s.p.id.clone(),
+                (s.p.cote * ratio * scale).round().max(s.p.cote),
+            );
+        }
+    }
+    out
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Bid {
+    pub player: Scored,
+    pub bid: f64,
+    pub market_price: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BidPlan {
+    pub feasible: bool,
+    pub bids: Vec<Bid>,
+    pub backups: HashMap<Line, Vec<Bid>>,
+    pub needs: HashMap<Line, u32>,
+    pub budget_left: f64,
+    pub reserve: f64,
+}
+
+pub fn plan_bids(
+    pool: &[Scored],
+    m: &Market,
+    budget_left: f64,
+    owned: &[Scored],
+    unavailable: &[String],
+) -> BidPlan {
+    let prices = estimate_prices(pool, m);
+    let price = |s: &Scored| *prices.get(&s.p.id).unwrap_or(&s.p.cote);
+    let needs: HashMap<Line, u32> = Line::ALL
+        .iter()
+        .map(|l| {
+            (
+                *l,
+                m.rules
+                    .min_of(*l)
+                    .saturating_sub(owned.iter().filter(|o| o.line == *l).count() as u32),
+            )
+        })
+        .collect();
+    let to_buy: u32 = needs.values().sum();
+    let rules = SquadRules {
+        min: needs.clone(),
+        max: needs.clone(),
+        size_min: to_buy,
+        size_max: to_buy,
+    };
+    let mut excluded: Vec<String> = unavailable.to_vec();
+    excluded.extend(owned.iter().map(|o| o.p.id.clone()));
+    let res = optimize_squad(SquadInput {
+        pool,
+        budget: budget_left,
+        rules: &rules,
+        price: &price,
+        locked: &[],
+        excluded: &excluded,
+        max_per_club: 0,
+    });
+
+    // Mise conseillée = prix estimé + une part du surplus, répartie selon la valeur ; 20 % gardés en réserve.
+    let surplus = (budget_left - res.total_cost).max(0.0);
+    let spread = surplus - (surplus * 0.2).round();
+    let total_val = res
+        .players
+        .iter()
+        .map(|p| p.s.season_value)
+        .sum::<f64>()
+        .max(1e-9);
+    let mut bids: Vec<Bid> = res
+        .players
+        .iter()
+        .map(|p| Bid {
+            player: p.s.clone(),
+            bid: p.cost + (spread * p.s.season_value / total_val).floor(),
+            market_price: p.cost,
+        })
+        .collect();
+    bids.sort_by(|a, b| b.player.season_value.total_cmp(&a.player.season_value));
+
+    // Plans B : meilleurs rapports valeur/prix non retenus, par ligne encore à compléter.
+    let chosen: HashSet<&str> = res.players.iter().map(|p| p.s.p.id.as_str()).collect();
+    let excl: HashSet<&str> = excluded.iter().map(String::as_str).collect();
+    let mut backups = HashMap::new();
+    for l in Line::ALL {
+        if needs[&l] == 0 {
+            continue;
+        }
+        let mut v: Vec<&Scored> = pool
+            .iter()
+            .filter(|s| {
+                s.line == l
+                    && s.available
+                    && !chosen.contains(s.p.id.as_str())
+                    && !excl.contains(s.p.id.as_str())
+            })
+            .collect();
+        v.sort_by(|a, b| (b.season_value / price(b)).total_cmp(&(a.season_value / price(a))));
+        backups.insert(
+            l,
+            v.into_iter()
+                .take(5)
+                .map(|s| Bid {
+                    player: s.clone(),
+                    bid: price(s),
+                    market_price: price(s),
+                })
+                .collect(),
+        );
+    }
+    let engaged: f64 = bids.iter().map(|b| b.bid).sum();
+    BidPlan {
+        feasible: res.feasible,
+        bids,
+        backups,
+        needs,
+        budget_left,
+        reserve: budget_left - engaged,
+    }
+}
+
+// ---------------------------------------------------------------- compo
+
+pub const FORMATIONS: [(&str, [u32; 3]); 7] = [
+    ("3-4-3", [3, 4, 3]),
+    ("3-5-2", [3, 5, 2]),
+    ("4-3-3", [4, 3, 3]),
+    ("4-4-2", [4, 4, 2]),
+    ("4-5-1", [4, 5, 1]),
+    ("5-3-2", [5, 3, 2]),
+    ("5-4-1", [5, 4, 1]),
+];
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Lineup {
+    pub formation: String,
+    pub xi: HashMap<Line, Vec<Scored>>,
+    pub bench: Vec<Scored>,
+    pub total: f64,
+    pub missing: u32,
+}
+
+/// Glouton par ligne : optimal ici puisque les lignes sont indépendantes.
+pub fn best_lineup(squad: &[Scored], formation: &str, bench_size: usize) -> Option<Lineup> {
+    let [d, m, a] = FORMATIONS.iter().find(|(f, _)| *f == formation)?.1;
+    let need = HashMap::from([(Line::G, 1), (Line::D, d), (Line::M, m), (Line::A, a)]);
+    let mut sorted: Vec<&Scored> = squad.iter().filter(|s| s.available).collect();
+    sorted.sort_by(|x, y| lineup_score(y).total_cmp(&lineup_score(x)));
+    let mut xi: HashMap<Line, Vec<Scored>> = Line::ALL.iter().map(|l| (*l, vec![])).collect();
+    let mut used = HashSet::new();
+    for s in &sorted {
+        let slot = xi.get_mut(&s.line).unwrap();
+        if (slot.len() as u32) < need[&s.line] {
+            slot.push((*s).clone());
+            used.insert(s.p.id.clone());
+        }
+    }
+    let rest: Vec<&Scored> = sorted
+        .iter()
+        .copied()
+        .filter(|s| !used.contains(&s.p.id))
+        .collect();
+    let mut bench: Vec<Scored> = rest
+        .iter()
+        .filter(|s| s.line == Line::G)
+        .take(1)
+        .map(|s| (*s).clone())
+        .collect();
+    bench.extend(
+        rest.iter()
+            .filter(|s| s.line != Line::G)
+            .take(bench_size.saturating_sub(1))
+            .map(|s| (*s).clone()),
+    );
+    let missing: u32 = Line::ALL.iter().map(|l| need[l] - xi[l].len() as u32).sum();
+    let total = xi.values().flatten().map(lineup_score).sum::<f64>() - missing as f64 * 5.0;
+    Some(Lineup {
+        formation: formation.into(),
+        xi,
+        bench,
+        total: round2(total),
+        missing,
+    })
+}
+
+pub fn best_formation(squad: &[Scored]) -> Lineup {
+    FORMATIONS
+        .iter()
+        .filter_map(|(f, _)| best_lineup(squad, f, 7))
+        .max_by(|a, b| a.total.total_cmp(&b.total))
+        .expect("au moins une formation")
+}
