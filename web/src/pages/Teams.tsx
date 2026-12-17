@@ -1,28 +1,46 @@
 import { useEffect, useState } from 'react';
-import { api, type League, type LineupRes, type Squad } from '@/lib/api';
+import { TriangleAlert } from 'lucide-react';
+import { api, type League, type LineupRes, type Player, type Squad } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { fmt } from '@/lib/utils';
 
 const NAMES: Record<League, string> = { L1: 'Ligue 1', PL: 'Premier League', LIGA: 'Liga' };
 
 /** Tableau de bord : toutes les équipes enregistrées, avec leur meilleure compo. Un clic ouvre le détail (page Compo). */
-export function Teams({ squads, open }: { squads: Squad[]; open: (league: League, id: string) => void }) {
+export function Teams({ squads, ready, open }: { squads: Squad[]; ready: boolean; open: (league: League, id: string) => void }) {
   const teams = squads.filter((s) => s.ids.length).map((squad) => ({ league: squad.league, squad }));
   const [res, setRes] = useState<Record<string, LineupRes>>({});
+  const [names, setNames] = useState<Record<string, Player>>({});
   useEffect(() => {
+    [...new Set(teams.map((t) => t.league))].forEach((l) =>
+      api.players(l).then((ps) => setNames((m) => ({ ...m, ...Object.fromEntries(ps.map((p) => [p.id, p])) }))).catch(() => {}),
+    );
     teams.forEach(({ league, squad }) =>
       api.lineup(league, { squad: squad.ids }).then((r) => setRes((m) => ({ ...m, [`${league}:${squad.id}`]: r }))).catch(() => {}),
     );
   }, [squads.map((s) => `${s.id}:${s.ids.join()}`).join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!teams.length) return <p className="text-muted-foreground">Aucune équipe pour l'instant. Crée un effectif depuis l'onglet Tournoi ou Joueurs, puis donne-lui un nom.</p>;
+  if (!ready) return null;
+  if (!teams.length)
+    return (
+      <div className="rounded-lg border border-dashed p-8 text-center">
+        <p className="font-medium">Aucune équipe pour l'instant</p>
+        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">Génère un effectif avec le Tournoi, ou choisis tes joueurs un par un.</p>
+        <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
+          <Button asChild><a href="#tournoi">Générer avec le Tournoi</a></Button>
+          <Button asChild variant="secondary"><a href="#joueurs">Choisir mes joueurs</a></Button>
+        </div>
+      </div>
+    );
 
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {teams.map(({ league, squad }) => {
         const r = res[`${league}:${squad.id}`];
         const all = r ? [...Object.values(r.xi).flat(), ...r.bench] : [];
+        const out = squad.ids.map((id) => names[id]).filter((p): p is Player => !!p && !p.available);
         return (
           <button key={`${league}:${squad.id}`} onClick={() => open(league, squad.id)} className="text-left">
             <Card className="h-full transition-colors hover:bg-accent/40">
@@ -41,6 +59,9 @@ export function Teams({ squads, open }: { squads: Squad[]; open: (league: League
                     <div className="space-y-0.5 text-[13px] text-muted-foreground">
                       {(['G', 'D', 'M', 'A'] as const).map((l) => <div key={l}><b className="text-foreground">{l}</b> {r.xi[l].map((p) => p.name).join(', ') || '–'}</div>)}
                     </div>
+                    {out.length > 0 && (
+                      <p className="flex items-start gap-1.5 text-[13px] font-medium text-destructive"><TriangleAlert className="mt-0.5 size-4 shrink-0" />{out.map((p) => p.name).join(', ')} : indisponible{out.length > 1 ? 's' : ''} (hors du onze)</p>
+                    )}
                     {r.missing > 0 && <p className="text-[13px] text-destructive">Il manque {r.missing} joueur{r.missing > 1 ? 's' : ''} pour un onze complet</p>}
                   </>
                 ) : <p className="text-sm text-muted-foreground">{squad.ids.length} joueurs · calcul de la compo…</p>}

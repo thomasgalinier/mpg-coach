@@ -61,11 +61,11 @@ export function Lineup({ league, players, squad, setSquad, fixtures }: {
             <div key={l} className="absolute inset-x-0 flex -translate-y-1/2 justify-evenly" style={{ top: `${y}%` }}>
               {res.xi[l].map((p) => (
                 <div key={p.id} className="flex w-[22%] max-w-28 flex-col items-center gap-1 text-center text-white">
-                  <span className={cn('grid size-11 place-items-center rounded-full text-[15px] font-bold tabular shadow-lg ring-2 ring-white/80', l === 'G' ? 'bg-[#5ac8fa] text-[#06344a]' : 'bg-white text-black')}>
+                  <span className={cn('grid size-11 place-items-center rounded-full text-[15px] font-bold tabular shadow-lg ring-2', p.available ? 'ring-white/80' : 'ring-destructive ring-4', l === 'G' ? 'bg-[#5ac8fa] text-[#06344a]' : 'bg-white text-black')}>
                     {fmt(p.nextIndex, 1)}
                   </span>
                   <span className="max-w-full truncate rounded-full bg-black/45 px-2 py-0.5 text-[12px] font-semibold backdrop-blur">{p.name.split(' ').slice(1).join(' ') || p.name}</span>
-                  <span className="text-[11px] text-white/80">{fixtures.get(p.club) ?? p.club} · {Math.round(p.playProb * 100)} %</span>
+                  <span className={cn('text-[11px]', p.available ? 'text-white/80' : 'rounded bg-destructive px-1 font-medium text-white')}>{p.available ? `${fixtures.get(p.club) ?? p.club} · ${Math.round(p.playProb * 100)} %` : (p.injury ?? p.newsFlag ?? 'indisponible')}</span>
                 </div>
               ))}
             </div>

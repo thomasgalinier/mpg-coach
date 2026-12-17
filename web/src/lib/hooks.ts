@@ -73,11 +73,12 @@ export function useSquads(league: League) {
     // pas d'effectif encore : le premier ajout crée « Mon équipe »
     setSquad: (ids: string[]) => (cur ? save({ ...cur, ids }) : create('Mon équipe', ids)),
     select: setCur,
-    rename: (name: string) => cur && save({ ...cur, name }),
+    rename: (name: string) => { if (cur) { save({ ...cur, name }); toast.success('Équipe renommée'); } },
     create,
     remove: () => {
       if (!cur) return;
       setAll((a) => a.filter((x) => x.id !== cur.id));
+      toast.success(`Équipe « ${cur.name} » supprimée`);
       api.deleteSquad(cur.id).catch((e) => { toast.error(e.message); reload(); });
     },
   };

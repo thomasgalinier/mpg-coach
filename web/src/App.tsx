@@ -91,7 +91,7 @@ export function App() {
           <h1 className="large-title mb-4 mt-4">{current.title}</h1>
           {['compo', 'joueurs', 'tournoi', 'encheres'].includes(tab) && <SquadPicker sq={sq} />}
           {players.error && <p className="mb-4 rounded-xl bg-destructive/10 p-4 text-destructive">API injoignable : {players.error}</p>}
-          {tab === 'equipes' && <Teams squads={sq.all} open={openTeam} />}
+          {tab === 'equipes' && <Teams squads={sq.all} ready={sq.ready} open={openTeam} />}
           {tab === 'compo' && <Lineup league={league} players={list} squad={squad} setSquad={setSquad} fixtures={fixtures} />}
           {tab === 'joueurs' && <Players players={list} squad={squad} toggle={toggle} />}
           {tab === 'tournoi' && <Tournament league={league} players={list} saveAs={(n, ids) => sq.create(n, ids)} />}
