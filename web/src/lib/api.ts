@@ -37,7 +37,7 @@ export const DEFAULT_RULES: Rules = {
   sizeMax: 24,
 };
 
-async function call<T>(path: string, body?: unknown, init: RequestInit = {}): Promise<T> {
+async function call<T>(path: string, body?: unknown, init: RequestInit = {}, retried = false): Promise<T> {
   let key = '';
   try {
     key = JSON.parse(localStorage.getItem('mpg-admin-key') ?? '""');
@@ -50,6 +50,14 @@ async function call<T>(path: string, body?: unknown, init: RequestInit = {}): Pr
     body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
     ...init,
   });
+  if (res.status === 401 && !retried) {
+    // écriture protégée : on demande la clé admin une fois, puis on réessaie
+    const k = window.prompt('Clé admin (ADMIN_KEY du serveur)')?.trim();
+    if (k) {
+      localStorage.setItem('mpg-admin-key', JSON.stringify(k));
+      return call<T>(path, body, init, true);
+    }
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error((data as any).message ?? `Erreur ${res.status}`);
   return data as T;
@@ -71,8 +79,19 @@ export const api = {
     fd.append('file', f);
     return call<any>(`${l}/import${dry ? '?dryRun=true' : ''}`, fd);
   },
+  squads: () => call<Squad[]>('squads'),
+  saveSquad: (s: Squad) => call<Squad>(`squads/${s.id}`, { league: s.league, name: s.name, ids: s.ids }, { method: 'PUT' }),
+  deleteSquad: (id: string) => call<{ ok: boolean }>(`squads/${id}`, undefined, { method: 'DELETE' }),
   refresh: (l: League) => call<any>(`${l}/refresh`, {}),
 };
+
+/** Effectif nommé, stocké en base. */
+export interface Squad {
+  id: string;
+  league: League;
+  name: string;
+  ids: string[];
+}
 
 export interface AuctionPlan {
   feasible: boolean;

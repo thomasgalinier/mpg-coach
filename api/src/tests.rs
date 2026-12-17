@@ -225,3 +225,12 @@ fn export_mpgstats_xlsx() {
         ("Vitinha", "PSG", 24.0, 6.13, 12, 0.71)
     );
 }
+
+#[test]
+fn effectif_valide_et_refuse() {
+    use crate::routes::check_squad;
+    assert!(check_squad("abc-1", "Tournoi", &["L1-x".into()]).is_ok());
+    assert!(check_squad("a b", "Tournoi", &[]).is_err()); // id invalide
+    assert!(check_squad("abc", "   ", &[]).is_err()); // nom vide
+    assert!(check_squad("abc", "ok", &vec!["x".to_string(); 81]).is_err()); // trop grand
+}

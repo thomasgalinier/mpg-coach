@@ -105,8 +105,19 @@ mod opt_date {
     }
 }
 
+/// Effectif nommé d'un championnat (plusieurs par championnat).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct SquadDoc {
+    pub id: String,
+    pub league: League,
+    pub name: String,
+    #[serde(default)]
+    pub ids: Vec<String>,
+}
+
 #[derive(Clone)]
 pub struct Db {
+    pub squads: Collection<SquadDoc>,
     pub players: Collection<PlayerDoc>,
     pub teams: Collection<TeamDoc>,
     pub matches: Collection<MatchDoc>,
@@ -121,6 +132,7 @@ impl Db {
             .default_database()
             .unwrap_or_else(|| client.database("mpg"));
         let me = Self {
+            squads: db.collection("squads"),
             players: db.collection("players"),
             teams: db.collection("teams"),
             matches: db.collection("matches"),
@@ -128,6 +140,14 @@ impl Db {
             sales: db.collection("sales"),
         };
         let unique = || IndexOptions::builder().unique(true).build();
+        me.squads
+            .create_index(
+                IndexModel::builder()
+                    .keys(doc! {"id": 1})
+                    .options(unique())
+                    .build(),
+            )
+            .await?;
         me.players
             .create_index(
                 IndexModel::builder()

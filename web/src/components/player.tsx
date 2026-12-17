@@ -64,12 +64,12 @@ export function PlayerRow({ p, right, sub }: { p: Player; right?: React.ReactNod
 export function Stepper({ value, onChange, min = 0, max = 9999, step = 1, label }: { value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; label: string }) {
   const set = (v: number) => onChange(Math.min(max, Math.max(min, v)));
   return (
-    <div className="flex items-center gap-2">
-      <span className="min-w-10 text-right font-semibold tabular" aria-live="polite">{value}</span>
+    <div className="flex items-center gap-1">
+      <span className="min-w-6 text-right font-semibold tabular" aria-live="polite">{value}</span>
       <div className="inline-flex overflow-hidden rounded-md bg-input">
-        <button aria-label={`Moins ${label}`} className="grid h-8 w-11 place-items-center active:bg-black/10" onClick={() => set(value - step)}><Minus className="size-4" /></button>
-        <span className="my-1.5 w-px bg-border" />
-        <button aria-label={`Plus ${label}`} className="grid h-8 w-11 place-items-center active:bg-black/10" onClick={() => set(value + step)}><Plus className="size-4" /></button>
+        <button aria-label={`Moins ${label}`} className="grid h-9 w-10 place-items-center active:bg-black/10" onClick={() => set(value - step)}><Minus className="size-4" /></button>
+        <span className="my-2 w-px bg-border" />
+        <button aria-label={`Plus ${label}`} className="grid h-9 w-10 place-items-center active:bg-black/10" onClick={() => set(value + step)}><Plus className="size-4" /></button>
       </div>
     </div>
   );

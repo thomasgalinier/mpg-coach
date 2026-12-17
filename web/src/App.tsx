@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Database, Gavel, LayoutGrid, Newspaper, Trophy, Users } from 'lucide-react';
+import { Database, Gavel, LayoutDashboard, Newspaper, Shirt, Trophy, Users } from 'lucide-react';
 import { api, type League } from '@/lib/api';
-import { useLoad, useStored } from '@/lib/hooks';
+import { useLoad, useSquads, useStored } from '@/lib/hooks';
+import { SquadPicker } from '@/components/squads';
 import { Segmented } from '@/components/ui/segmented';
 import { Players } from '@/pages/Players';
+import { Teams } from '@/pages/Teams';
 import { Tournament } from '@/pages/Tournament';
 import { Auction } from '@/pages/Auction';
 import { Lineup } from '@/pages/Lineup';
@@ -12,21 +14,23 @@ import { Data } from '@/pages/Data';
 import { cn } from '@/lib/utils';
 
 const TABS = [
-  { k: 'compo', title: 'Compo', icon: LayoutGrid },
+  { k: 'equipes', title: 'Équipes', icon: LayoutDashboard },
+  { k: 'compo', title: 'Compo', icon: Shirt },
   { k: 'joueurs', title: 'Joueurs', icon: Users },
   { k: 'tournoi', title: 'Tournoi', icon: Trophy },
   { k: 'encheres', title: 'Enchères', icon: Gavel },
-  { k: 'championnat', title: 'Championnat', icon: Newspaper },
+  { k: 'championnat', title: 'Ligue', icon: Newspaper },
   { k: 'donnees', title: 'Données', icon: Database },
 ] as const;
 type Tab = (typeof TABS)[number]['k'];
-const LEAGUES = [['L1', 'Ligue 1'], ['PL', 'Premier League'], ['LIGA', 'Liga']] as const;
-const fromHash = (): Tab => TABS.find((t) => `#${t.k}` === location.hash)?.k ?? 'compo';
+const LEAGUES = [['L1', 'L1'], ['PL', 'PL'], ['LIGA', 'Liga']] as const;
+const fromHash = (): Tab => TABS.find((t) => `#${t.k}` === location.hash)?.k ?? 'equipes';
 
 export function App() {
   const [league, setLeague] = useStored<League>('league', 'L1');
   const [tab, setTab] = useState<Tab>(fromHash);
-  const [squad, setSquad] = useStored<string[]>(`squad-${league}`, []);
+  const sq = useSquads(league);
+  const { squad, setSquad } = sq;
   const players = useLoad(() => api.players(league), [league]);
   const round = useLoad(() => api.nextRound(league), [league]);
 
@@ -47,6 +51,15 @@ export function App() {
 
   const list = players.data ?? [];
   const current = TABS.find((t) => t.k === tab)!;
+  // ouvre une équipe du tableau de bord : bascule de championnat si besoin, puis affiche sa compo
+  const openTeam = (l: League, id: string) => {
+    if (l === league) sq.select(id);
+    else {
+      try { localStorage.setItem(`squad-current-${l}`, JSON.stringify(id)); } catch { /* ignore */ }
+      setLeague(l);
+    }
+    location.hash = '#compo';
+  };
   const toggle = (id: string) => setSquad(squad.includes(id) ? squad.filter((x) => x !== id) : [...squad, id]);
 
   return (
@@ -76,10 +89,12 @@ export function App() {
 
         <main className="mx-auto max-w-6xl px-4 lg:px-8">
           <h1 className="large-title mb-4 mt-4">{current.title}</h1>
+          {['compo', 'joueurs', 'tournoi', 'encheres'].includes(tab) && <SquadPicker sq={sq} />}
           {players.error && <p className="mb-4 rounded-xl bg-destructive/10 p-4 text-destructive">API injoignable : {players.error}</p>}
+          {tab === 'equipes' && <Teams squads={sq.all} open={openTeam} />}
           {tab === 'compo' && <Lineup league={league} players={list} squad={squad} setSquad={setSquad} fixtures={fixtures} />}
           {tab === 'joueurs' && <Players players={list} squad={squad} toggle={toggle} />}
-          {tab === 'tournoi' && <Tournament league={league} players={list} setSquad={setSquad} />}
+          {tab === 'tournoi' && <Tournament league={league} players={list} saveAs={(n, ids) => sq.create(n, ids)} />}
           {tab === 'encheres' && <Auction league={league} players={list} setSquad={setSquad} />}
           {tab === 'championnat' && <LeaguePage league={league} />}
           {tab === 'donnees' && <Data league={league} onChange={() => { players.reload(); round.reload(); }} />}
@@ -87,7 +102,7 @@ export function App() {
       </div>
 
       {/* barre d'onglets (iPhone) */}
-      <nav className="material pb-safe fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t lg:hidden" aria-label="Sections">
+      <nav className="material pb-safe fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t lg:hidden" aria-label="Sections">
         {TABS.map(({ k, title, icon: Icon }) => (
           <a key={k} href={`#${k}`} aria-current={tab === k ? 'page' : undefined}
             className={cn('flex min-h-[50px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium', tab === k ? 'text-primary' : 'text-muted-foreground')}>

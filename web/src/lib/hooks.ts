@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { toast } from 'sonner';
+import { api, type League, type Squad } from '@/lib/api';
 
 /** État gardé dans le navigateur (localStorage), relu quand la clé change. */
 export function useStored<T>(key: string, init: T): [T, (v: T) => void] {
@@ -44,4 +46,39 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
     };
   }, [...deps, n]); // eslint-disable-line react-hooks/exhaustive-deps
   return { data, error, loading, reload: () => setN((x) => x + 1) };
+}
+
+/** Effectifs nommés, stockés en base (API). Seul l'effectif affiché par championnat est gardé dans le navigateur. */
+export function useSquads(league: League) {
+  const [all, setAll] = useState<Squad[]>([]);
+  const [ready, setReady] = useState(false);
+  const [curId, setCur] = useStored<string>(`squad-current-${league}`, '');
+  const reload = () => api.squads().then((v) => { setAll(v); setReady(true); }).catch((e) => toast.error(e.message));
+  useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const items = all.filter((s) => s.league === league);
+  const cur: Squad | undefined = items.find((s) => s.id === curId) ?? items[0];
+  const save = (s: Squad) => {
+    setAll((a) => (a.some((x) => x.id === s.id) ? a.map((x) => (x.id === s.id ? s : x)) : [...a, s]));
+    api.saveSquad(s).catch((e) => { toast.error(e.message); reload(); });
+  };
+  const create = (name: string, ids: string[] = []) => {
+    const s: Squad = { id: Date.now().toString(36), league, name, ids };
+    save(s);
+    setCur(s.id);
+  };
+  return {
+    all, items, current: cur, ready,
+    squad: cur?.ids ?? [],
+    // pas d'effectif encore : le premier ajout crée « Mon équipe »
+    setSquad: (ids: string[]) => (cur ? save({ ...cur, ids }) : create('Mon équipe', ids)),
+    select: setCur,
+    rename: (name: string) => cur && save({ ...cur, name }),
+    create,
+    remove: () => {
+      if (!cur) return;
+      setAll((a) => a.filter((x) => x.id !== cur.id));
+      api.deleteSquad(cur.id).catch((e) => { toast.error(e.message); reload(); });
+    },
+  };
 }

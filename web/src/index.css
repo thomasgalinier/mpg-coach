@@ -25,7 +25,7 @@
   --border: #dde1ec;
   --input: #eef0f6; /* fond des champs et contrôles */
   --ring: #1d4ed8;
-  --material: rgba(246, 247, 251, 0.85);
+  --material: rgba(246, 247, 251, 0.96);
   --pitch: #1f7a45;
   --pitch-2: #23874d;
 }
@@ -52,7 +52,7 @@
     --border: #243059;
     --input: #16214a;
     --ring: #60a5fa;
-    --material: rgba(10, 17, 40, 0.85);
+    --material: rgba(10, 17, 40, 0.96);
     --pitch: #155c33;
     --pitch-2: #19663a;
   }

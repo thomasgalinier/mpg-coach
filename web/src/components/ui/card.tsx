@@ -23,7 +23,7 @@ export function Row({ className, children, ...p }: React.HTMLAttributes<HTMLDivE
   return (
     <div
       className={cn(
-        'flex min-h-11 items-center gap-3 border-b px-4 py-2.5 last:border-b-0',
+        'flex min-h-11 min-w-0 items-center gap-3 border-b px-4 py-2.5 last:border-b-0',
         className,
       )}
       {...p}

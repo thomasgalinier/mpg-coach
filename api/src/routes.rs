@@ -1,6 +1,6 @@
 //! Routes HTTP (axum). Écritures protégées par l'en-tête x-admin-key si ADMIN_KEY est défini.
 
-use crate::db::{Db, SaleDoc};
+use crate::db::{Db, SaleDoc, SquadDoc};
 use crate::domain::*;
 use crate::football::{self, FootballData};
 use crate::optimizer::*;
@@ -9,9 +9,10 @@ use crate::{ingest, news};
 use axum::extract::{Multipart, Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use bson::doc;
+use futures::TryStreamExt;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
@@ -73,6 +74,49 @@ fn iso<T: serde::Serialize>(v: &T) -> Result<Value, ApiError> {
 fn league(s: &str) -> Result<League, ApiError> {
     League::parse(s).ok_or_else(|| bad(format!("Championnat inconnu : {s} (L1, PL, LIGA)")))
 }
+/// Valide un effectif reçu du front (taille et caractères).
+pub(crate) fn check_squad(id: &str, name: &str, ids: &[String]) -> Result<(), ApiError> {
+    let bad = |m: &str| Err(ApiError(StatusCode::BAD_REQUEST, m.into()));
+    if id.is_empty() || id.len() > 40 || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+        return bad("identifiant d'effectif invalide");
+    }
+    if name.trim().is_empty() || name.chars().count() > 60 {
+        return bad("le nom doit faire 1 à 60 caractères");
+    }
+    if ids.len() > 80 || ids.iter().any(|i| i.len() > 80) {
+        return bad("effectif trop grand");
+    }
+    Ok(())
+}
+
+async fn squads_list(State(st): S) -> R {
+    let v: Vec<SquadDoc> = st.db.squads.find(doc! {}).await?.try_collect().await?;
+    Ok(Json(json!(v)))
+}
+
+#[derive(Deserialize)]
+struct SquadBody {
+    league: League,
+    name: String,
+    #[serde(default)]
+    ids: Vec<String>,
+}
+
+async fn squad_put(State(st): S, h: HeaderMap, Path(id): Path<String>, Json(b): Json<SquadBody>) -> R {
+    admin(&st, &h)?;
+    let name = b.name.trim().to_string();
+    check_squad(&id, &name, &b.ids)?;
+    let d = SquadDoc { id: id.clone(), league: b.league, name, ids: b.ids };
+    st.db.squads.replace_one(doc! {"id": &id}, &d).upsert(true).await?;
+    Ok(Json(json!(d)))
+}
+
+async fn squad_delete(State(st): S, h: HeaderMap, Path(id): Path<String>) -> R {
+    admin(&st, &h)?;
+    st.db.squads.delete_one(doc! {"id": id}).await?;
+    Ok(Json(json!({"ok": true})))
+}
+
 fn admin(st: &AppState, h: &HeaderMap) -> Result<(), ApiError> {
     if st.admin_key.is_empty()
         || h.get("x-admin-key").and_then(|v| v.to_str().ok()) == Some(st.admin_key.as_str())
@@ -112,6 +156,8 @@ pub fn router(state: Arc<AppState>) -> Router {
                 Json(League::ALL.map(|l| json!({"code": l.code(), "name": l.name()})))
             }),
         )
+        .route("/api/squads", get(squads_list))
+        .route("/api/squads/{id}", put(squad_put).delete(squad_delete))
         .route("/api/{league}/players", get(players))
         .route("/api/{league}/players/{id}/history", get(history))
         .route("/api/{league}/tournament", post(tournament))
