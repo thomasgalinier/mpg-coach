@@ -10,7 +10,7 @@ export const SelectTrigger = React.forwardRef<React.ElementRef<typeof SelectPrim
   ({ className, children, ...props }, ref) => (
     <SelectPrimitive.Trigger
       ref={ref}
-      className={cn('flex h-11 items-center justify-between gap-1 rounded-[10px] px-2 text-[17px] text-muted-foreground outline-none hover:bg-input focus-visible:ring-4 focus-visible:ring-ring/40 [&>span]:truncate', className)}
+      className={cn('flex h-10 items-center justify-between gap-1 rounded-md border bg-background px-3 text-sm text-foreground hover:bg-accent [&>span]:truncate', className)}
       {...props}
     >
       {children}
@@ -29,7 +29,7 @@ export const SelectContent = React.forwardRef<React.ElementRef<typeof SelectPrim
         ref={ref}
         position={position}
         sideOffset={6}
-        className={cn('material z-50 max-h-[60vh] min-w-[12rem] overflow-hidden rounded-[13px] shadow-[0_10px_40px_rgba(0,0,0,0.2)] ring-1 ring-border', className)}
+        className={cn('z-50 max-h-[60vh] min-w-[12rem] overflow-hidden rounded-md border bg-popover text-popover-foreground shadow-md', className)}
         {...props}
       >
         <SelectPrimitive.Viewport className="p-1.5">{children}</SelectPrimitive.Viewport>
@@ -43,7 +43,7 @@ export const SelectItem = React.forwardRef<React.ElementRef<typeof SelectPrimiti
   ({ className, children, ...props }, ref) => (
     <SelectPrimitive.Item
       ref={ref}
-      className={cn('relative flex min-h-10 cursor-default select-none items-center rounded-[8px] py-2 pl-8 pr-3 text-[17px] outline-none data-[highlighted]:bg-link data-[highlighted]:text-white', className)}
+      className={cn('relative flex min-h-10 cursor-default select-none items-center rounded-sm py-2 pl-8 pr-3 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground', className)}
       {...props}
     >
       <span className="absolute left-2 flex size-4 items-center justify-center">

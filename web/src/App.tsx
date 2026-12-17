@@ -27,16 +27,13 @@ export function App() {
   const [league, setLeague] = useStored<League>('league', 'L1');
   const [tab, setTab] = useState<Tab>(fromHash);
   const [squad, setSquad] = useStored<string[]>(`squad-${league}`, []);
-  const [scrolled, setScrolled] = useState(false);
   const players = useLoad(() => api.players(league), [league]);
   const round = useLoad(() => api.nextRound(league), [league]);
 
   useEffect(() => {
     const onHash = () => { setTab(fromHash()); window.scrollTo(0, 0); };
-    const onScroll = () => setScrolled(window.scrollY > 40);
     addEventListener('hashchange', onHash);
-    addEventListener('scroll', onScroll, { passive: true });
-    return () => { removeEventListener('hashchange', onHash); removeEventListener('scroll', onScroll); };
+    return () => { removeEventListener('hashchange', onHash); };
   }, []);
 
   const fixtures = useMemo(() => {
@@ -57,28 +54,28 @@ export function App() {
       {/* barre latérale (iPad / Mac) */}
       <aside className="sticky top-0 hidden h-dvh flex-col gap-1 border-r bg-card/60 p-3 lg:flex">
         <div className="px-3 pb-4 pt-3">
-          <div className="text-[22px] font-bold tracking-tight">MPG coach</div>
+          <div className="text-xl font-bold tracking-tight">MPG coach</div>
           <div className="text-[13px] text-muted-foreground">{list.length} joueurs · {round.data?.matchday ? `J${round.data.matchday}` : 'calendrier à charger'}</div>
         </div>
         {TABS.map(({ k, title, icon: Icon }) => (
           <a key={k} href={`#${k}`} aria-current={tab === k ? 'page' : undefined}
-            className={cn('flex min-h-11 items-center gap-3 rounded-[10px] px-3 text-[17px]', tab === k ? 'bg-primary text-primary-foreground' : 'hover:bg-input')}>
-            <Icon className={cn('size-5', tab === k ? '' : 'text-primary')} />{title}
+            className={cn('flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium', tab === k ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground')}>
+            <Icon className="size-4" />{title}
           </a>
         ))}
       </aside>
 
       <div className="pb-24 lg:pb-10">
         {/* barre de navigation translucide */}
-        <header className={cn('material sticky top-0 z-30 border-b transition-colors', scrolled ? 'border-border' : 'border-transparent bg-transparent backdrop-blur-none')}>
+        <header className={cn('material sticky top-0 z-30 border-b')}>
           <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 lg:px-8">
-            <span className={cn('text-[17px] font-semibold transition-opacity', scrolled ? 'opacity-100' : 'opacity-0')}>{current.title}</span>
+            <span className="text-base font-semibold lg:hidden">MPG coach</span><span className="hidden lg:block" />
             <Segmented label="Championnat" value={league} onChange={setLeague} options={LEAGUES} />
           </div>
         </header>
 
         <main className="mx-auto max-w-6xl px-4 lg:px-8">
-          <h1 className="large-title mb-4 mt-1">{current.title}</h1>
+          <h1 className="large-title mb-4 mt-4">{current.title}</h1>
           {players.error && <p className="mb-4 rounded-xl bg-destructive/10 p-4 text-destructive">API injoignable : {players.error}</p>}
           {tab === 'compo' && <Lineup league={league} players={list} squad={squad} setSquad={setSquad} fixtures={fixtures} />}
           {tab === 'joueurs' && <Players players={list} squad={squad} toggle={toggle} />}
@@ -93,7 +90,7 @@ export function App() {
       <nav className="material pb-safe fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t lg:hidden" aria-label="Sections">
         {TABS.map(({ k, title, icon: Icon }) => (
           <a key={k} href={`#${k}`} aria-current={tab === k ? 'page' : undefined}
-            className={cn('flex min-h-[50px] flex-col items-center justify-center gap-0.5 text-[10px] font-medium', tab === k ? 'text-primary' : 'text-muted-foreground')}>
+            className={cn('flex min-h-[50px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium', tab === k ? 'text-primary' : 'text-muted-foreground')}>
             <Icon className="size-6" strokeWidth={tab === k ? 2.4 : 1.8} />{title}
           </a>
         ))}

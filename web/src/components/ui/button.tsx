@@ -4,22 +4,22 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[10px] text-[17px] font-semibold transition-[opacity,transform,background] active:scale-[0.98] active:opacity-80 disabled:pointer-events-none disabled:opacity-40 [&_svg]:size-[18px] [&_svg]:shrink-0',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-colors disabled:pointer-events-none disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground',
-        tinted: 'bg-accent text-accent-foreground',
-        secondary: 'bg-input text-foreground',
-        destructive: 'bg-destructive text-white',
-        plain: 'text-link px-0 hover:opacity-70',
-        ghost: 'hover:bg-input text-foreground',
+        default: 'bg-primary text-primary-foreground shadow-sm hover:bg-primary/90',
+        tinted: 'bg-accent text-accent-foreground hover:bg-accent/70',
+        secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
+        destructive: 'bg-destructive text-white shadow-sm hover:bg-destructive/90',
+        plain: 'text-link underline-offset-4 hover:underline',
+        ghost: 'text-foreground hover:bg-accent hover:text-accent-foreground',
       },
       size: {
-        default: 'h-11 px-5',
-        sm: 'h-9 px-3 text-[15px] rounded-[8px]',
-        lg: 'h-[50px] px-6 rounded-[12px]',
-        icon: 'size-11',
+        default: 'h-10 px-4',
+        sm: 'h-9 px-3',
+        lg: 'h-11 px-8',
+        icon: 'size-10',
       },
     },
     defaultVariants: { variant: 'default', size: 'default' },

@@ -12,7 +12,7 @@ export const Pos = ({ p }: { p: Pick<Player, 'line' | 'position'> }) => (
 );
 
 const noteTone = (v: number) =>
-  v >= 6.5 ? 'bg-[#34c759] text-white' : v >= 6 ? 'bg-[#34c759]/25 text-[#1b7a35] dark:text-[#30d158]' : v >= 5 ? 'bg-input' : v >= 4.5 ? 'bg-[#ff9500]/20 text-[#a35f00] dark:text-[#ff9f0a]' : 'bg-[#ff3b30]/20 text-[#c4271e] dark:text-[#ff6961]';
+  v >= 6.5 ? 'bg-green-600 text-white' : v >= 6 ? 'bg-green-500/20 text-green-700 dark:text-green-300' : v >= 5 ? 'bg-input' : v >= 4.5 ? 'bg-orange-500/20 text-orange-700 dark:text-orange-300' : 'bg-red-500/20 text-red-700 dark:text-red-300';
 
 /** Dernières notes : contour pointillé = entré en jeu, ★ = but. */
 export function Form({ notes }: { notes: string[] }) {
@@ -23,7 +23,7 @@ export function Form({ notes }: { notes: string[] }) {
         const goals = (n.match(/\*/g) ?? []).length;
         const sub = n.startsWith('(');
         return (
-          <span key={i} title={n} className={cn('min-w-8 rounded-[6px] px-1 text-center text-[12px] font-semibold leading-5 tabular', sub ? 'border border-dashed border-muted-foreground/60' : noteTone(v))}>
+          <span key={i} title={n} className={cn('min-w-8 rounded-md px-1 text-center text-[12px] font-semibold leading-5 tabular', sub ? 'border border-dashed border-muted-foreground/60' : noteTone(v))}>
             {isNaN(v) ? '–' : String(v).replace('.', ',')}
             {goals > 0 && <span className="ml-px">{'★'.repeat(Math.min(goals, 3))}</span>}
           </span>
@@ -60,13 +60,13 @@ export function PlayerRow({ p, right, sub }: { p: Player; right?: React.ReactNod
   );
 }
 
-/** Champ numérique avec stepper − / + façon iOS. */
+/** Champ numérique avec stepper − / + . */
 export function Stepper({ value, onChange, min = 0, max = 9999, step = 1, label }: { value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; label: string }) {
   const set = (v: number) => onChange(Math.min(max, Math.max(min, v)));
   return (
     <div className="flex items-center gap-2">
       <span className="min-w-10 text-right font-semibold tabular" aria-live="polite">{value}</span>
-      <div className="inline-flex overflow-hidden rounded-[8px] bg-input">
+      <div className="inline-flex overflow-hidden rounded-md bg-input">
         <button aria-label={`Moins ${label}`} className="grid h-8 w-11 place-items-center active:bg-black/10" onClick={() => set(value - step)}><Minus className="size-4" /></button>
         <span className="my-1.5 w-px bg-border" />
         <button aria-label={`Plus ${label}`} className="grid h-8 w-11 place-items-center active:bg-black/10" onClick={() => set(value + step)}><Plus className="size-4" /></button>

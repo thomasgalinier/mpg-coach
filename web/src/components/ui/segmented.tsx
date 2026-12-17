@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-/** Contrôle segmenté iOS : pastille blanche sur fond gris. */
+/** Sélecteur segmenté (style Tabs shadcn). */
 export function Segmented<T extends string>({ value, onChange, options, className, label }: {
   value: T;
   onChange: (v: T) => void;
@@ -9,7 +9,7 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
   label: string;
 }) {
   return (
-    <div role="radiogroup" aria-label={label} className={cn('inline-flex rounded-[9px] bg-input p-[2px]', className)}>
+    <div role="radiogroup" aria-label={label} className={cn('inline-flex rounded-md bg-muted p-1', className)}>
       {options.map(([k, text]) => (
         <button
           key={k}
@@ -17,8 +17,8 @@ export function Segmented<T extends string>({ value, onChange, options, classNam
           aria-checked={value === k}
           onClick={() => onChange(k)}
           className={cn(
-            'min-h-8 flex-1 whitespace-nowrap rounded-[7px] px-3 text-[13px] font-medium transition-all',
-            value === k ? 'bg-card font-semibold shadow-[0_3px_8px_rgba(0,0,0,0.12),0_3px_1px_rgba(0,0,0,0.04)] dark:bg-[#636366]' : 'text-foreground/80',
+            'min-h-8 flex-1 whitespace-nowrap rounded-sm px-3 text-sm font-medium text-muted-foreground transition-all',
+            value === k && 'bg-background text-foreground shadow-sm',
           )}
         >
           {text}

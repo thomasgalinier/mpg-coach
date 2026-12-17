@@ -1,66 +1,65 @@
 @import 'tailwindcss';
 
-/* Thème inspiré des Human Interface Guidelines d'Apple :
-   fonds « grouped », cartes « inset grouped », séparateurs fins, vert système en teinte. */
+/* Thème shadcn aux couleurs MPG : bleu marine / bleu, terrain vert. */
 @custom-variant dark (@media (prefers-color-scheme: dark));
 
 :root {
-  --radius: 0.75rem;
-  --background: #f2f2f7; /* systemGroupedBackground */
-  --foreground: #000000;
-  --card: #ffffff; /* secondarySystemGroupedBackground */
-  --card-foreground: #000000;
+  --radius: 0.5rem;
+  --background: #f6f7fb;
+  --foreground: #0b1533;
+  --card: #ffffff;
+  --card-foreground: #0b1533;
   --popover: #ffffff;
-  --popover-foreground: #000000;
-  --primary: #34c759; /* systemGreen */
+  --popover-foreground: #0b1533;
+  --primary: #1d4ed8; /* bleu MPG */
   --primary-foreground: #ffffff;
-  --secondary: #e5e5ea; /* systemGray5 */
-  --secondary-foreground: #000000;
-  --muted: #eeeef0;
-  --muted-foreground: #8a8a8e; /* secondaryLabel */
-  --accent: #e9f8ed;
-  --accent-foreground: #1b7a35;
-  --destructive: #ff3b30; /* systemRed */
-  --warning: #ff9500; /* systemOrange */
-  --link: #007aff; /* systemBlue */
-  --border: rgba(60, 60, 67, 0.18); /* separator */
-  --input: rgba(118, 118, 128, 0.12); /* fill tertiary */
-  --ring: #34c759;
-  --material: rgba(249, 249, 249, 0.78); /* barres translucides */
+  --secondary: #e8ebf3;
+  --secondary-foreground: #0b1533;
+  --muted: #eef0f6;
+  --muted-foreground: #5b6478;
+  --accent: #e3eafc;
+  --accent-foreground: #1e3a8a;
+  --destructive: #dc2626;
+  --warning: #b45309;
+  --link: #1d4ed8;
+  --border: #dde1ec;
+  --input: #eef0f6; /* fond des champs et contrôles */
+  --ring: #1d4ed8;
+  --material: rgba(246, 247, 251, 0.85);
   --pitch: #1f7a45;
   --pitch-2: #23874d;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #000000;
-    --foreground: #ffffff;
-    --card: #1c1c1e;
-    --card-foreground: #ffffff;
-    --popover: #2c2c2e;
-    --popover-foreground: #ffffff;
-    --primary: #30d158;
-    --primary-foreground: #000000;
-    --secondary: #2c2c2e;
-    --secondary-foreground: #ffffff;
-    --muted: #2c2c2e;
-    --muted-foreground: #98989f;
-    --accent: #12331d;
-    --accent-foreground: #30d158;
-    --destructive: #ff453a;
-    --warning: #ff9f0a;
-    --link: #0a84ff;
-    --border: rgba(84, 84, 88, 0.6);
-    --input: rgba(118, 118, 128, 0.24);
-    --ring: #30d158;
-    --material: rgba(22, 22, 24, 0.78);
+    --background: #0a1128;
+    --foreground: #f1f4fc;
+    --card: #111a3a;
+    --card-foreground: #f1f4fc;
+    --popover: #111a3a;
+    --popover-foreground: #f1f4fc;
+    --primary: #60a5fa;
+    --primary-foreground: #0a1128;
+    --secondary: #1b2750;
+    --secondary-foreground: #f1f4fc;
+    --muted: #16214a;
+    --muted-foreground: #9aa6c4;
+    --accent: #1b2a5c;
+    --accent-foreground: #bfdbfe;
+    --destructive: #f87171;
+    --warning: #fbbf24;
+    --link: #60a5fa;
+    --border: #243059;
+    --input: #16214a;
+    --ring: #60a5fa;
+    --material: rgba(10, 17, 40, 0.85);
     --pitch: #155c33;
     --pitch-2: #19663a;
   }
 }
 
 @theme inline {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Helvetica Neue', Inter, system-ui, sans-serif;
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -99,28 +98,27 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-background text-foreground font-sans text-[17px] leading-[1.35];
-    letter-spacing: -0.01em;
+    @apply bg-background text-foreground font-sans text-[15px] leading-normal;
   }
   :focus-visible {
-    @apply outline-none ring-4 ring-ring/40;
+    @apply outline-none ring-2 ring-ring ring-offset-2 ring-offset-background;
   }
 }
 
 @layer utilities {
-  /* Titre large iOS */
+  /* Titre de page */
   .large-title {
-    @apply text-[34px] font-bold leading-[1.1] tracking-[-0.02em];
+    @apply text-2xl font-bold tracking-tight;
   }
   /* En-tête de section de liste groupée */
   .section-header {
-    @apply px-4 pb-1.5 pt-6 text-[13px] uppercase tracking-[0.02em] text-muted-foreground;
+    @apply px-1 pb-2 pt-6 text-sm font-medium text-muted-foreground;
   }
   .section-footer {
-    @apply px-4 pt-1.5 text-[13px] leading-snug text-muted-foreground;
+    @apply px-1 pt-2 text-[13px] leading-snug text-muted-foreground;
   }
   .material {
-    @apply bg-material backdrop-blur-xl backdrop-saturate-[1.8];
+    @apply bg-material backdrop-blur;
   }
   .tabular {
     font-variant-numeric: tabular-nums;
@@ -128,6 +126,10 @@
   .pb-safe {
     padding-bottom: max(env(safe-area-inset-bottom), 0px);
   }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .material { background: var(--card); backdrop-filter: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

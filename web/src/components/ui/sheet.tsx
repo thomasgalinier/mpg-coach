@@ -2,7 +2,7 @@ import * as React from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { cn } from '@/lib/utils';
 
-/** Feuille modale iOS (monte du bas sur mobile, centrée sur grand écran). */
+/** Boîte de dialogue shadcn (du bas sur mobile, centrée sur grand écran). */
 export function Sheet({ open, onOpenChange, title, children, action }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -16,14 +16,13 @@ export function Sheet({ open, onOpenChange, title, children, action }: {
         <Dialog.Overlay className="fixed inset-0 z-40 bg-black/40" />
         <Dialog.Content
           className={cn(
-            'fixed z-50 flex max-h-[88vh] w-full flex-col overflow-hidden bg-background shadow-2xl outline-none',
-            'inset-x-0 bottom-0 rounded-t-[14px] sm:inset-auto sm:left-1/2 sm:top-1/2 sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[14px]',
+            'fixed z-50 flex max-h-[88vh] w-full flex-col overflow-hidden border bg-background shadow-lg outline-none',
+            'inset-x-0 bottom-0 rounded-t-lg sm:inset-auto sm:left-1/2 sm:top-1/2 sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-lg',
           )}
         >
-          <div className="mx-auto mt-2 h-[5px] w-9 rounded-full bg-muted-foreground/40 sm:hidden" />
           <div className="flex items-center justify-between px-4 py-3">
-            <Dialog.Close className="min-h-11 text-[17px] text-link">Fermer</Dialog.Close>
-            <Dialog.Title className="text-[17px] font-semibold">{title}</Dialog.Title>
+            <Dialog.Close className="min-h-10 text-sm text-link">Fermer</Dialog.Close>
+            <Dialog.Title className="text-base font-semibold">{title}</Dialog.Title>
             <div className="min-w-14 text-right">{action}</div>
           </div>
           <Dialog.Description className="sr-only">{title}</Dialog.Description>
