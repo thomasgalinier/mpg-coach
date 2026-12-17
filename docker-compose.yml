@@ -8,7 +8,18 @@ services:
   api:
     build: ./api
     restart: unless-stopped
-    env_file: .env
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      MONGO_URL: mongodb://mongo:27017/mpg
+    depends_on:
+      - mongo
+
+  seed:  # import initial des joueurs L1 (upsert, idempotent), puis s'arrête
+    build: ./api
+    restart: on-failure  # si mongo n'est pas encore prêt
+    command: ["mpg-coach", "seed", "L1", "seed/l1-2026-12-17.json"]
     environment:
       MONGO_URL: mongodb://mongo:27017/mpg
     depends_on:
