@@ -624,7 +624,8 @@ fn simulation() {
         ("naïf (moyenne saison)", Box::new(naive)),
     ];
     if mode == Mode::Tournoi {
-        variants.truncate(3);
+        // les variantes par simulation sont lentes : en tournoi on ne garde que les réglages rapides
+        variants.retain(|(n, _)| !n.contains("simulation") && !n.starts_with("naïf"));
     }
     const TEAMS: usize = 10;
     const DRAFTS: usize = 30;
@@ -810,4 +811,112 @@ fn compo_par_simulation() {
     let low = crate::sim::expected_points(&l.compo(), &weak, 2000, 7, crate::sim::Mode::Ligue);
     assert!(strong > low + 0.3, "{strong} contre {low}");
     assert!((0.5..2.8).contains(&strong), "points attendus plausibles : {strong}");
+}
+
+/// Effectif de tournoi (250 M€, 18 joueurs, 3 par club) construit de plusieurs façons à la journée d,
+/// puis matchs à élimination sur les journées d..d+ROUNDS avec les vraies notes, contre l'effectif actuel.
+/// BACKTEST_DIR=/dossier cargo test --release effectif_tournoi -- --ignored --nocapture
+#[test]
+#[ignore]
+fn effectif_tournoi() {
+    use crate::mpgstats::{Sample, backtest_samples_season};
+    use crate::sim::*;
+    use std::collections::HashMap;
+    let dir = std::env::var("BACKTEST_DIR").expect("BACKTEST_DIR");
+    const ROUNDS: i64 = 4;
+    // valeur utilisée par le sac à dos, à partir du joueur noté à la journée d
+    type Val = fn(&Scored) -> f64;
+    let court = |s: &Scored| (s.next_index - 4.5 + s.p.goals as f64 / s.p.nb_notes.max(1) as f64).max(0.0) * s.play_prob;
+    let variants: Vec<(&str, Val)> = vec![
+        ("valeur saison (actuel)", |s| s.season_value),
+        ("court terme (indice × proba de jouer)", court),
+        ("court terme au carré (stars)", |s| {
+            let v = (s.next_index - 4.5 + s.p.goals as f64 / s.p.nb_notes.max(1) as f64).max(0.0) * s.play_prob;
+            v * v
+        }),
+        ("court terme, proba de jouer au carré", |s| {
+            (s.next_index - 4.5 + s.p.goals as f64 / s.p.nb_notes.max(1) as f64).max(0.0) * s.play_prob * s.play_prob
+        }),
+        ("court terme, sans les buts", |s| (s.next_index - 4.5).max(0.0) * s.play_prob),
+    ];
+    let rules = SquadRules { size_max: 18, ..Default::default() };
+    // [variante] -> (qualifs, matchs, écarts de note du XI final à l'effectif actuel,
+    //               écarts de qualification contre 500 adversaires types)
+    let mut acc = vec![(0.0, 0u32, Vec::<f64>::new(), Vec::<f64>::new()); variants.len()];
+    let mut rng = Rng(0x2545_F491_4F6C_DD1D);
+    let mut common = vec![0.0; variants.len()];
+    let leagues = [("Ligue-1", League::L1), ("Premier-League", League::PL), ("Liga", League::LIGA), ("Serie-A", League::SA)];
+    for ((f, l), back) in leagues.iter().flat_map(|x| [(x, 0), (x, 1)]) {
+        let (f, l) = (*f, *l);
+        let Ok(bytes) = std::fs::read(format!("{dir}/{f}.json")) else { continue };
+        let all = backtest_samples_season(&bytes, l, 5, back).unwrap();
+        if all.is_empty() { continue }
+        let last = all.iter().map(|s| s.day).max().unwrap();
+        let by: HashMap<(&str, i64), &Sample> = all.iter().map(|s| ((s.stats.id.as_str(), s.day), s)).collect();
+        for d in 5..=last - ROUNDS + 1 {
+            let pool: Vec<Scored> = all
+                .iter()
+                .filter(|s| s.day == d)
+                .map(|s| score(s.stats.clone(), s.fx, &DEFAULT_WEIGHTS))
+                .collect();
+            // saison passée de Serie A quasi vide dans le JSON
+            if pool.len() < 200 {
+                continue;
+            }
+            let squads: Vec<Vec<String>> = variants
+                .iter()
+                .map(|(_, v)| {
+                    let p: Vec<Scored> = pool.iter().cloned().map(|mut s| { s.season_value = v(&s); s }).collect();
+                    let r = optimize_squad(SquadInput { pool: &p, budget: 250.0, rules: &rules, price: &|s| s.p.cote, locked: &[], excluded: &[], max_per_club: 3 });
+                    assert!(r.feasible, "{f} J{d} {} joueurs, {} dispo, cote moy {:.1}", p.len(), p.iter().filter(|s| s.available).count(), p.iter().map(|s| s.p.cote).sum::<f64>() / p.len() as f64);
+                    r.players.into_iter().map(|x| x.s.p.id).collect()
+                })
+                .collect();
+            for (v, sq) in squads.iter().enumerate() {
+                common[v] += sq.iter().filter(|id| squads[0].contains(id)).count() as f64;
+            }
+            for day in d..d + ROUNDS {
+                let perf = |id: &str| {
+                    let s = by.get(&(id, day))?;
+                    Some(Played { note: s.note?, goals: s.goals, csc: s.csc })
+                };
+                let finals: Vec<Vec<Slot>> = squads
+                    .iter()
+                    .map(|sq| {
+                        let team: Vec<Scored> = sq
+                            .iter()
+                            .filter_map(|id| by.get(&(id.as_str(), day)))
+                            .map(|s| score(s.stats.clone(), s.fx, &DEFAULT_WEIGHTS))
+                            .collect();
+                        resolve(&best_formation_sim(&team, 200, Mode::Tournoi).compo(), &perf)
+                    })
+                    .collect();
+                let xi = |v: usize| finals[v].iter().map(|s| s.note).sum::<f64>();
+                let opps: Vec<Vec<Slot>> = (0..500).map(|_| opponent(&mut rng)).collect();
+                let typ = |v: usize| opps.iter().map(|o| result(&finals[v], o, true, Mode::Tournoi)).sum::<f64>() / 500.0;
+                for (v, e) in acc.iter_mut().enumerate() {
+                    e.3.push(typ(v) - typ(0));
+                    e.0 += result(&finals[v], &finals[0], true, Mode::Tournoi);
+                    e.1 += 1;
+                    e.2.push(xi(v) - xi(0));
+                }
+            }
+        }
+    }
+    println!("{} matchs par variante", acc[0].1);
+    let k = acc[0].1 as f64 / ROUNDS as f64;
+    for ((name, _), c) in variants.iter().zip(&common) {
+        println!("  {name:<40} {:.1} joueurs sur 18 en commun avec l'actuel", c / k);
+    }
+    println!("{:<40} {:>14} {:>16} {:>18}", "contre l'effectif actuel", "qualif %", "note du XI", "qualif vs type");
+    let ms = |d: &[f64]| {
+        let n = d.len() as f64;
+        let m = d.iter().sum::<f64>() / n;
+        (m, 2.0 * (d.iter().map(|x| (x - m).powi(2)).sum::<f64>() / n).sqrt() / n.sqrt())
+    };
+    for ((name, _), (q, n, diff, typ)) in variants.iter().zip(&acc) {
+        let (p, n) = (q / *n as f64, *n as f64);
+        let ((m, e), (mt, et)) = (ms(diff), ms(typ));
+        println!("{name:<40} {:>5.1} ± {:>4.1} {:>+8.2} ± {:.2} {:>+7.1} ± {:.1} %", 100.0 * p, 200.0 * (p * (1.0 - p) / n).sqrt(), m, e, 100.0 * mt, 100.0 * et);
+    }
 }

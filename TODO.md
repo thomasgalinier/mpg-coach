@@ -15,6 +15,8 @@ Compo choisie par simulation (18/12/2026) : pour chaque dispositif, 1 000 matchs
 
 Mode tournoi (18/12/2026, `SIM_MODE=tournoi`) : égalités de duel à l'attaque, nul départagé à la moyenne sans bonus défense (§10). En élimination directe, le dispositif par simulation qualifie **51,7 %** des fois contre 50 % pour le choix par somme. Optimiser pour le tournoi plutôt que pour la ligue ne change rien de mesurable (51,6 %) contre un adversaire type : l'effet favori / outsider demande de connaître l'adversaire réel du tour.
 
+Effectif de tournoi (18/12/2026, test `effectif_tournoi`, 608 matchs à élimination sur la saison en cours et la saison passée de L1, PL et Liga) : construire les 18 joueurs sur l'indice du prochain match × la probabilité de jouer, plutôt que sur la valeur saison, change 6 joueurs sur 18 mais ne qualifie pas plus souvent (+0,1 ± 1,0 %). Miser sur les stars (valeur au carré) non plus. On garde la valeur saison. En tournoi, les seuils de changements tactiques et la pénalité de risque actuels restent les meilleurs. Sans changements tactiques, on perd 7 points de qualification.
+
 Reste à régler avec la simulation :
 - jouer contre le vrai adversaire : en Tournoi, il est connu 1 h avant le tour (`/tournament/{id}/coach`, à relever avec un jeton pendant un tour) ; en ligue, via la synchro des ligues ;
 - l'écart type des notes propre à chaque joueur (régularité), au lieu de celui de sa ligne ;

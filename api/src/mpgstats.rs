@@ -474,10 +474,29 @@ pub struct Sample {
 /// Backtest : pour chaque journée à partir de `first_day`, reconstruit les stats de chaque
 /// joueur avec les seuls matchs d'avant (pas de blessures connues), comme le ferait l'import.
 pub fn backtest_samples(bytes: &[u8], l: League, first_day: i64) -> Result<Vec<Sample>> {
+    backtest_samples_season(bytes, l, first_day, 0)
+}
+
+/// Pareil sur la saison `back` saisons avant la saison en cours. Seuls les joueurs encore
+/// dans le championnat sont dans le JSON, et leur cote est celle d'aujourd'hui.
+pub fn backtest_samples_season(bytes: &[u8], l: League, first_day: i64, back: i64) -> Result<Vec<Sample>> {
     let d: Dump = serde_json::from_slice(bytes).context("JSON MPG Stats illisible")?;
-    let season = d.meta.season.i;
-    let last = d.meta.season.current.as_ref().map_or(0, |c| c.d);
+    // les ids de saison ne se suivent pas : on remonte de `back` saisons complètes (≥ 300 matchs)
+    let mut full: Vec<i64> = {
+        let mut n: HashMap<i64, u32> = HashMap::new();
+        for e in &d.e {
+            *n.entry(e.s).or_default() += 1;
+        }
+        n.into_iter().filter(|(s, c)| *c >= 300 && *s < d.meta.season.i).map(|(s, _)| s).collect()
+    };
+    full.sort_unstable_by(|a, b| b.cmp(a));
+    let season = if back == 0 { d.meta.season.i } else { full.get(back as usize - 1).copied().unwrap_or(0) };
     let events: HashMap<i64, &Event> = d.e.iter().filter(|e| e.s == season).map(|e| (e.i, e)).collect();
+    let last = if back == 0 {
+        d.meta.season.current.as_ref().map_or(0, |c| c.d)
+    } else {
+        events.values().filter(|e| e.t1s.is_some()).map(|e| e.d).max().unwrap_or(0)
+    };
     // probabilité de victoire comme en prod sans cotes : modèle maison sur le classement d'avant la journée
     let form = |club: i64, day: i64| {
         let (mut n, mut pts, mut gd) = (0.0, 0.0, 0.0);
@@ -524,7 +543,7 @@ pub fn backtest_samples(bytes: &[u8], l: League, first_day: i64) -> Result<Vec<S
                 id: i.to_string(),
                 league: l,
                 name: p.n.clone(),
-                club: String::new(),
+                club: p.c.to_string(),
                 club_logo: None,
                 position,
                 cote: p.r.unwrap_or(0.0),

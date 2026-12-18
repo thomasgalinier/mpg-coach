@@ -217,7 +217,7 @@ pub fn draw(r: &mut Rng, s: &Scored) -> Option<Played> {
 }
 
 /// Adversaire type : 4-4-2 complet, bonus défense compris.
-fn opponent(r: &mut Rng) -> Vec<Slot> {
+pub(crate) fn opponent(r: &mut Rng) -> Vec<Slot> {
     [(Line::G, 1), (Line::D, 4), (Line::M, 4), (Line::A, 2)]
         .into_iter()
         .flat_map(|(line, n)| std::iter::repeat_n(line, n))
