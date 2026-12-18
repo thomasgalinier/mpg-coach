@@ -1,6 +1,6 @@
 # MPG coach
 
-Assistant Mon Petit Gazon pour la Ligue 1, la Premier League et la Liga.
+Assistant Mon Petit Gazon pour les 7 championnats MPG : Ligue 1, Premier League, Liga, Ligue 2, Serie A, Ligue des Champions et Ligue Super.
 
 - **Compo** : la meilleure formation et le meilleur onze pour la prochaine journée, avec un banc de 7 (dont 1 gardien).
 - **Joueurs** : les meilleurs joueurs selon ton budget et le poste. Filtres par cote max, titularisation, club et disponibilité, tri par valeur, valeur par M€ ou indice du prochain match.
@@ -8,16 +8,13 @@ Assistant Mon Petit Gazon pour la Ligue 1, la Premier League et la Liga.
 - **Enchères (draft)** : tours à l'aveugle où la plus haute mise gagne. L'algo estime le prix de marché, propose une liste de mises qui tient dans le budget restant et des plans B, puis apprend des prix réels à chaque tour.
 - **Championnat** : la prochaine journée avec ses probabilités, le classement et des actus filtrables (blessures, suspensions, retours, compos).
 
-**Stack** : API en Rust (axum, MongoDB, solveur linéaire `good_lp` + `microlp`, pur Rust) et front React avec shadcn/ui (Radix + Tailwind v4), dans un style inspiré des Human Interface Guidelines d'Apple.
+**Stack** : API en Rust (axum, MongoDB, solveur linéaire `good_lp` + `microlp`, pur Rust) et front React avec shadcn/ui (Radix + Tailwind v4), aux couleurs de MPG.
 
 ## Lancer sur le VPS
 
 ```bash
-cp .env.example .env              # FOOTBALL_DATA_TOKEN et ADMIN_KEY
-docker compose up -d --build
-# données Ligue 1 de départ (relevées le 17/12/2026, après la J14)
-docker compose exec api mpg-coach seed L1 seed/l1-2026-12-17.json
-curl -X POST -H "x-admin-key: $ADMIN_KEY" http://localhost:8080/api/L1/refresh
+cp .env.example .env              # ADMIN_KEY
+docker compose up -d --build      # l'API charge les 7 championnats depuis MPG Stats au démarrage
 ```
 
 L'app est ensuite sur `http://<vps>:8080`. Pour le HTTPS, mets ton reverse proxy (Caddy, Traefik…) devant le port 8080. Le premier build Rust prend quelques minutes, les suivants réutilisent le cache des dépendances.
@@ -26,9 +23,8 @@ L'app est ensuite sur `http://<vps>:8080`. Pour le HTTPS, mets ton reverse proxy
 
 ```bash
 docker run -d --name mpg-mongo -p 27017:27017 mongo:7
-cd api && cargo test                                   # 10 tests : optimiseurs, scoring, imports CSV/XLSX
-MONGO_URL=mongodb://localhost:27017/mpg cargo run      # API sur :3000
-MONGO_URL=mongodb://localhost:27017/mpg cargo run -- seed L1 seed/l1-2026-12-17.json
+cd api && cargo test                                   # optimiseurs, scoring, imports, lecture MPG Stats
+MONGO_URL=mongodb://localhost:27017/mpg cargo run      # API sur :3000, données MPG Stats chargées au démarrage
 cd web && npm i && npm run dev                         # front sur :5173, proxy /api -> :3000
 ```
 
@@ -36,25 +32,27 @@ cd web && npm i && npm run dev                         # front sur :5173, proxy 
 
 | Quoi | Source | Rafraîchissement |
 |---|---|---|
-| Cotes, notes, titularisations, buts, blessures MPG | Export du tableau joueurs de [MPG Stats](https://www.mpgstats.fr) (bouton « Télécharger »), importé dans l'onglet **Données** | à la main, après chaque journée |
-| Calendrier, classement | [football-data.org](https://www.football-data.org) (jeton gratuit, 10 requêtes/min) | `CRON_FIXTURES` |
+| Joueurs, cotes, notes, titularisations, buts, blessures et suspensions, prix moyens aux enchères MPG, clubs, classement, calendrier et probabilités des bookmakers | JSON public de [MPG Stats](https://www.mpgstats.fr) : `https://backend.mpgstats.fr/leagues/{Ligue-1,Premier-League,Liga,Ligue-2,Serie-A,Ligue-des-Champions,Ligue-Super}.json`, une requête par championnat (`api/src/mpgstats.rs`) | au démarrage et `CRON_MPG` (5 h et 17 h UTC) |
 | Actus | Recherches Google Actualités en RSS par club, plus tes flux dans `NEWS_FEEDS` | `CRON_NEWS` |
 
-- L'import accepte le xlsx, le csv ou le json. Les colonnes sont reconnues automatiquement, y compris les cellules composées de MPG Stats (`6.32/11(6.88/4){5.95/29}`). Fais un **Aperçu** avant d'écrire en base. Quand une cote change, l'ancienne valeur est gardée (`coteHistory`).
+- Quand une cote change, l'ancienne valeur est gardée (`coteHistory`). Un joueur qui quitte le championnat est retiré de la base.
+- Une blessure, une suspension ou un « hors groupe » prévus par MPG Stats pour le prochain match rendent le joueur indisponible ; « en reprise » ou « dans le groupe » le rendent incertain.
+- L'import manuel (onglet **Données**) reste possible : xlsx, csv ou json, colonnes reconnues automatiquement, y compris les cellules composées de MPG Stats (`6.32/11(6.88/4){5.95/29}`).
+- L'API officielle MPG (`api.mpg.football/api/data/championship-players-pool/{1..7}`) donne aussi les joueurs sans connexion ; elle n'est pas utilisée car MPG Stats contient en plus les blessures, le calendrier et les prix d'enchères.
 - Quand une actu dont le titre cite un seul joueur contient un mot-clé (blessé, suspendu, incertain…), un signal est posé sur ce joueur pendant 7 jours. Le scoring en tient compte, et un « retour » efface le signal.
-- **Premier League et Liga** : les codes clubs MPG doivent être reliés aux équipes de football-data. L'onglet Données liste ce qui manque. Complète `aliases()` dans `api/src/football.rs`, ou appelle `POST /api/PL/teams/{fdId}/code {"mpgCode":"MCI"}`.
-- Vérifie les conditions d'utilisation de MPG Stats et de Google Actualités pour ton usage. L'app ne scrape rien toute seule.
+- MPG Stats et Google Actualités n'ont pas d'API publique documentée : vérifie leurs conditions d'utilisation pour ton usage. L'app se limite à deux appels par jour et par championnat pour MPG Stats.
 
 ## Les algos (`api/src/scoring.rs`, `api/src/optimizer.rs`)
 
-- **Indice du prochain match** = 60 % de la moyenne saison (lissée vers la saison passée quand il y a peu de matchs) + 40 % des dernières notes + un bonus ou malus selon la probabilité de victoire. Ces probabilités viennent d'un modèle logistique sur les points et la différence de buts par match, avec un avantage à domicile.
+- **Indice du prochain match** = 60 % de la moyenne saison (lissée vers la saison passée quand il y a peu de matchs) + 40 % des dernières notes + un bonus ou malus selon la probabilité de victoire. Ces probabilités sont celles des bookmakers fournies par MPG Stats ; à défaut (Ligue des Champions), un modèle logistique sur les points et la différence de buts par match, avec un avantage à domicile.
 - **Valeur saison** = (note lissée − 4,5 + buts par match) × taux de titularisation, ×0,6 si le joueur est indisponible.
 - **Tournoi** : un sac à dos multi-contraintes en programmation linéaire en nombres entiers. Environ 3 ms pour 330 joueurs.
 - **Enchères** :
   - Prix estimé = cote × (1 + α × chaleur^1,5).
   - La chaleur vaut 1 pour le meilleur joueur d'une ligne et tombe à 0 au-delà de « managers × besoin minimum ».
   - α dépend du style : prudent 0,35, équilibré 0,65, agressif 1.
-  - Ce prix est mélangé avec le ratio médian prix/cote observé par tranche de cote.
+  - Quand MPG Stats connaît le prix moyen réellement payé aux enchères MPG, il compte pour 70 % du ratio prix/cote.
+  - Ce prix est mélangé avec le ratio médian prix/cote observé dans tes propres tours, par tranche de cote.
   - Le même sac à dos est ensuite résolu sur les besoins restants. Le surplus est réparti sur les cibles, et 20 % sont gardés en réserve.
 - **Compo** : un tri par `indice − (1 − proba de jouer) × 2,2` pour chaque ligne, sur les 7 formations MPG.
 
@@ -64,6 +62,7 @@ Les poids sont dans `DEFAULT_WEIGHTS` (scoring) et dans `Style::alpha` (enchère
 
 - `GET /api/{league}/players`, `/standings`, `/next-round`, `/news?tag=&club=&player=`, `/players/{id}/history`
 - `POST /api/{league}/tournament`, `/auction/plan`, `/auction/sales`, `/lineup`
-- Admin (en-tête `x-admin-key`) : `POST /api/{league}/import` (multipart `file`, `?dryRun=true`), `/refresh`, `/teams/{fdId}/code`
+- `GET /api/leagues`, `GET /api/squads`, `PUT|DELETE /api/squads/{id}`
+- Admin (en-tête `x-admin-key`) : `POST /api/{league}/import` (multipart `file`, `?dryRun=true`), `/refresh`
 
-`{league}` vaut `L1`, `PL` ou `LIGA`.
+`{league}` vaut `L1`, `PL`, `LIGA`, `L2`, `SA`, `LDC` ou `LS`.

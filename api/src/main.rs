@@ -1,12 +1,12 @@
 //! MPG coach : API Rust (axum + MongoDB).
 //!
 //! `mpg-coach serve`                       lance l'API (défaut)
-//! `mpg-coach seed <L1|PL|LIGA> <fichier>` importe un fichier de joueurs
+//! `mpg-coach seed <L1|PL|LIGA|L2|SA|LDC|LS> <fichier>` importe un fichier de joueurs
 
 mod db;
 mod domain;
-mod football;
 mod ingest;
+mod mpgstats;
 mod news;
 mod optimizer;
 mod routes;
@@ -38,7 +38,7 @@ async fn main() -> Result<()> {
     if args.first().map(String::as_str) == Some("seed") {
         let (Some(l), Some(path)) = (args.get(1).and_then(|s| League::parse(s)), args.get(2))
         else {
-            bail!("usage : mpg-coach seed <L1|PL|LIGA> <fichier>");
+            bail!("usage : mpg-coach seed <L1|PL|LIGA|L2|SA|LDC|LS> <fichier>");
         };
         let rep = ingest::load(&std::fs::read(path)?, path, l)?;
         println!(
@@ -55,7 +55,6 @@ async fn main() -> Result<()> {
 
     let state = Arc::new(AppState {
         db,
-        fd: football::FootballData::new(env("FOOTBALL_DATA_TOKEN", "")),
         admin_key: env("ADMIN_KEY", ""),
         extra_feeds: env("NEWS_FEEDS", "")
             .split(',')
@@ -80,29 +79,31 @@ async fn main() -> Result<()> {
     Ok(())
 }
 
-/// Tâches planifiées (cron à 6 champs, secondes en tête, heure UTC).
+/// MPG Stats pour tous les championnats, l'un après l'autre.
+async fn refresh_mpg(st: &AppState) {
+    for l in League::ALL {
+        if let Err(e) = mpgstats::refresh(&st.db, l).await {
+            tracing::error!("MPG Stats {} : {e:#}", l.code());
+        }
+    }
+}
+
+/// Tâches planifiées (cron à 6 champs, secondes en tête, heure UTC). Les données
+/// MPG Stats sont aussi chargées au démarrage.
 async fn schedule(st: Arc<AppState>) -> Result<()> {
+    let s = st.clone();
+    tokio::spawn(async move { refresh_mpg(&s).await });
     let sched = JobScheduler::new().await?;
     let s = st.clone();
-    if !env("FOOTBALL_DATA_TOKEN", "").is_empty() {
-        sched
-            .add(Job::new_async(
-                env("CRON_FIXTURES", "0 0 5 * * *").as_str(),
-                move |_, _| {
-                    let s = s.clone();
-                    Box::pin(async move {
-                        for l in League::ALL {
-                            if let Err(e) = football::refresh(&s.db, &s.fd, l).await {
-                                tracing::error!("calendrier {} : {e:#}", l.code());
-                            }
-                        }
-                    })
-                },
-            )?)
-            .await?;
-    } else {
-        tracing::warn!("pas de FOOTBALL_DATA_TOKEN : calendrier et classements désactivés");
-    }
+    sched
+        .add(Job::new_async(
+            env("CRON_MPG", "0 0 5,17 * * *").as_str(),
+            move |_, _| {
+                let s = s.clone();
+                Box::pin(async move { refresh_mpg(&s).await })
+            },
+        )?)
+        .await?;
     let s = st.clone();
     sched
         .add(Job::new_async(

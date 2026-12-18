@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { TriangleAlert } from 'lucide-react';
-import { api, type League, type LineupRes, type Player, type Squad } from '@/lib/api';
+import { api, LEAGUE_NAMES, type League, type LineupRes, type Player, type Squad } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { fmt } from '@/lib/utils';
 
-const NAMES: Record<League, string> = { L1: 'Ligue 1', PL: 'Premier League', LIGA: 'Liga' };
 
 /** Tableau de bord : toutes les équipes enregistrées, avec leur meilleure compo. Un clic ouvre le détail (page Compo). */
 export function Teams({ squads, ready, open }: { squads: Squad[]; ready: boolean; open: (league: League, id: string) => void }) {
@@ -47,7 +46,7 @@ export function Teams({ squads, ready, open }: { squads: Squad[]; ready: boolean
               <CardContent className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div className="text-lg font-semibold leading-tight">{squad.name}</div>
-                  <Badge>{NAMES[league]}</Badge>
+                  <Badge>{LEAGUE_NAMES[league]}</Badge>
                 </div>
                 {r ? (
                   <>

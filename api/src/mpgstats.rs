@@ -1,0 +1,422 @@
+//! MPG Stats (https://backend.mpgstats.fr/leagues/{slug}.json, public) : joueurs, cotes,
+//! blessures, prix d'enchères, clubs, classement et calendrier des 7 championnats MPG.
+//! Le JSON a des clés abrégées, décodées ci-dessous. Une seule requête par championnat.
+
+use crate::db::{Db, MatchDoc, TeamDoc};
+use crate::domain::*;
+use crate::ingest::player_id;
+use crate::scoring::{TeamForm, win_probabilities};
+use anyhow::{Context, Result, bail};
+use bson::doc;
+use chrono::{DateTime, Duration, Utc};
+use futures::TryStreamExt;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
+
+#[derive(Deserialize)]
+struct Dump {
+    #[serde(rename = "mL")]
+    meta: Meta,
+    c: Vec<Club>,
+    p: Vec<Player>,
+    e: Vec<Event>,
+}
+#[derive(Deserialize)]
+struct Meta {
+    #[serde(rename = "aS")]
+    season: Season,
+}
+#[derive(Deserialize)]
+struct Season {
+    i: i64,
+    /// clubs de la saison
+    #[serde(default)]
+    c: Vec<i64>,
+    #[serde(rename = "cD")]
+    current: Option<CurrentDay>,
+}
+#[derive(Deserialize)]
+struct CurrentDay {
+    /// dernière journée jouée
+    d: i64,
+}
+#[derive(Deserialize)]
+struct Club {
+    i: i64,
+    n: String,
+    /// code MPG (OM, PSG…)
+    a: String,
+    #[serde(default)]
+    s: ClubStats,
+}
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct ClubStats {
+    pl: i64,
+    p: i64,
+    #[serde(rename = "GA")]
+    goal_diff: i64,
+    #[serde(rename = "GS")]
+    goals_for: i64,
+}
+#[derive(Deserialize)]
+struct Event {
+    i: i64,
+    d: i64,
+    #[serde(default)]
+    s: i64,
+    #[serde(rename = "dB")]
+    date: i64,
+    t1: i64,
+    t2: i64,
+    t1s: Option<i64>,
+    t2s: Option<i64>,
+    o: Option<Odds>,
+}
+#[derive(Deserialize)]
+struct Odds {
+    hc: Option<f64>,
+    dc: Option<f64>,
+    ac: Option<f64>,
+}
+#[derive(Deserialize)]
+struct Player {
+    n: String,
+    f: Option<String>,
+    fp: String,
+    c: i64,
+    /// cote MPG
+    r: Option<f64>,
+    #[serde(default)]
+    s: Stats,
+    #[serde(default)]
+    p: Vec<Perf>,
+    #[serde(default)]
+    fo: Vec<Absence>,
+    a: Option<Auction>,
+}
+/// Saison en cours ; préfixe O = saison passée, S = série récente.
+#[derive(Deserialize, Default)]
+#[serde(default)]
+struct Stats {
+    a: f64,
+    n: u32,
+    g: u32,
+    /// titularisations / matchs du club
+    tn: f64,
+    #[serde(rename = "Oa")]
+    prev_avg: Option<f64>,
+    #[serde(rename = "On")]
+    prev_n: u32,
+}
+#[derive(Deserialize)]
+struct Perf {
+    /// absente quand le joueur n'a pas été noté
+    n: Option<f64>,
+    e: i64,
+    #[serde(rename = "D")]
+    day: i64,
+    /// 1 = entré en jeu
+    #[serde(default)]
+    s: u8,
+    #[serde(default)]
+    g: u32,
+}
+/// Absence prévue sur un match : I blessé, S suspendu, H hors groupe.
+#[derive(Deserialize)]
+struct Absence {
+    t: String,
+    #[serde(default)]
+    d: String,
+    #[serde(rename = "dE")]
+    until: Option<i64>,
+    e: i64,
+}
+#[derive(Deserialize)]
+struct Auction {
+    /// prix moyen payé
+    a: Option<f64>,
+}
+
+pub struct Parsed {
+    pub players: Vec<PlayerStats>,
+    pub teams: Vec<TeamDoc>,
+    pub matches: Vec<MatchDoc>,
+}
+
+fn ts(s: i64) -> DateTime<Utc> {
+    DateTime::from_timestamp(s, 0).unwrap_or_default()
+}
+
+/// "7.5" + une étoile par but, entre parenthèses si entré en jeu (format du front).
+fn note_str(p: &Perf, note: f64) -> String {
+    let n = format!("{note}{}", "*".repeat(p.g as usize));
+    if p.s == 1 { format!("({n})") } else { n }
+}
+
+fn injury_str(a: &Absence, now: DateTime<Utc>) -> Option<String> {
+    let d = a.d.trim();
+    match a.t.as_str() {
+        "S" => Some("Suspendu".into()),
+        "H" => Some(if d.is_empty() || d == "Hors groupe" { "Hors groupe".into() } else { format!("Hors groupe ({d})") }),
+        "I" => {
+            let low = d.to_lowercase();
+            if low.contains("reprise") || low.contains("dans le groupe") {
+                return Some(format!("Incertain ({d})"));
+            }
+            // la durée restante fait passer le joueur indisponible (motif « sem. » du scoring)
+            let weeks = a.until.map_or(1, |u| ((ts(u) - now).num_days() + 6).div_euclid(7).max(1));
+            let what = if d.len() < 3 { "Blessure" } else { d };
+            Some(format!("{what} ({weeks} sem.)"))
+        }
+        _ => None,
+    }
+}
+
+pub fn parse(bytes: &[u8], l: League, now: DateTime<Utc>) -> Result<Parsed> {
+    let d: Dump = serde_json::from_slice(bytes).context("JSON MPG Stats illisible")?;
+    let season = &d.meta.season;
+    let clubs: HashMap<i64, &Club> = d.c.iter().map(|c| (c.i, c)).collect();
+    let ids: Vec<i64> = if season.c.is_empty() {
+        d.p.iter().map(|p| p.c).collect::<HashSet<_>>().into_iter().collect()
+    } else {
+        season.c.clone()
+    };
+    // codes club uniques dans le championnat (la Ligue Super mélange BRE Brest et BRE Brentford)
+    let mut codes: HashMap<i64, String> = HashMap::new();
+    let mut taken = HashSet::new();
+    for id in &ids {
+        let Some(c) = clubs.get(id) else { continue };
+        let mut code = c.a.clone();
+        let mut k = 2;
+        while !taken.insert(code.clone()) {
+            code = format!("{}{k}", c.a);
+            k += 1;
+        }
+        codes.insert(*id, code);
+    }
+
+    let mut teams: Vec<TeamDoc> = ids
+        .iter()
+        .filter_map(|id| {
+            let c = clubs.get(id)?;
+            Some(TeamDoc {
+                league: l,
+                club_id: c.i,
+                name: c.n.clone(),
+                short_name: c.n.clone(),
+                mpg_code: codes[id].clone(),
+                position: 0,
+                played: c.s.pl,
+                points: c.s.p,
+                goal_diff: c.s.goal_diff,
+                goals_for: c.s.goals_for,
+            })
+        })
+        .collect();
+    teams.sort_by_key(|t| (-t.points, -t.goal_diff, -t.goals_for));
+    for (i, t) in teams.iter_mut().enumerate() {
+        t.position = i as i64 + 1;
+    }
+
+    let name = |id: i64| clubs.get(&id).map_or(String::new(), |c| c.n.clone());
+    let matches: Vec<MatchDoc> = d
+        .e
+        .iter()
+        .filter(|e| e.s == season.i)
+        .map(|e| MatchDoc {
+            id: e.i,
+            league: l,
+            matchday: e.d,
+            utc_date: ts(e.date),
+            status: if e.t1s.is_some() { "FINISHED" } else { "SCHEDULED" }.into(),
+            home_club_id: e.t1,
+            away_club_id: e.t2,
+            home_name: name(e.t1),
+            away_name: name(e.t2),
+            home_goals: e.t1s,
+            away_goals: e.t2s,
+            odds: e.o.as_ref().and_then(|o| Some([o.hc?, o.dc?, o.ac?])),
+        })
+        .collect();
+
+    // prochain match de chaque club : c'est sur lui que portent les absences
+    let mut next: HashMap<i64, (DateTime<Utc>, i64)> = HashMap::new();
+    for m in matches.iter().filter(|m| m.status == "SCHEDULED" && m.utc_date > now - Duration::hours(3)) {
+        for club in [m.home_club_id, m.away_club_id] {
+            let e = next.entry(club).or_insert((m.utc_date, m.id));
+            if m.utc_date < e.0 {
+                *e = (m.utc_date, m.id);
+            }
+        }
+    }
+    let season_events: HashSet<i64> = matches.iter().map(|m| m.id).collect();
+    let last_day = season.current.as_ref().map_or(0, |c| c.d);
+
+    let mut seen = HashSet::new();
+    let players = d
+        .p
+        .iter()
+        .filter_map(|p| {
+            let cote = p.r?;
+            let position = Position::parse(&p.fp)?;
+            let club = codes.get(&p.c)?.clone();
+            let name = format!("{} {}", p.f.as_deref().unwrap_or(""), p.n).trim().to_string();
+            let id = player_id(l, &name);
+            if !seen.insert(id.clone()) {
+                return None;
+            }
+            let mut recent: Vec<&Perf> = p
+                .p
+                .iter()
+                .filter(|x| season_events.contains(&x.e) && x.day > last_day - 5)
+                .collect();
+            recent.sort_by_key(|x| -x.day);
+            let next_match = next.get(&p.c).map(|n| n.1);
+            let injury = p
+                .fo
+                .iter()
+                .filter(|a| Some(a.e) == next_match)
+                .find_map(|a| injury_str(a, now));
+            Some(PlayerStats {
+                id,
+                league: l,
+                name,
+                club,
+                position,
+                cote,
+                avg_note: p.s.a,
+                nb_notes: p.s.n,
+                prev_avg_note: p.s.prev_avg.filter(|_| p.s.prev_n > 0),
+                titu_rate: p.s.tn.clamp(0.0, 1.0),
+                goals: p.s.g,
+                last_notes: recent.into_iter().filter_map(|x| Some(note_str(x, x.n?))).collect(),
+                injury,
+                news_flag: None,
+                auction_avg: p.a.as_ref().and_then(|a| a.a).filter(|x| *x > 0.0),
+            })
+        })
+        .collect();
+    Ok(Parsed { players, teams, matches })
+}
+
+/// Télécharge le championnat et remplace joueurs, clubs et calendrier en base.
+pub async fn refresh(db: &Db, l: League) -> Result<serde_json::Value> {
+    let http = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(60))
+        .user_agent("mpg-coach/1.0")
+        .build()?;
+    let url = format!("https://backend.mpgstats.fr/leagues/{}.json", l.mpgstats_slug());
+    let bytes = http.get(&url).send().await?.error_for_status()?.bytes().await?;
+    let d = parse(&bytes, l, Utc::now())?;
+    if d.players.is_empty() || d.teams.is_empty() {
+        bail!("MPG Stats {} : fichier sans joueurs ni clubs, base inchangée", l.code());
+    }
+    let ids: Vec<String> = d.players.iter().map(|p| p.id.clone()).collect();
+    let (created, updated, cote_changes) = db.upsert_players(d.players, "mpgstats").await?;
+    // joueurs partis du championnat
+    let removed = db
+        .players
+        .delete_many(doc! {"league": l.code(), "id": {"$nin": &ids}})
+        .await?
+        .deleted_count;
+    let (teams, matches) = (d.teams.len(), d.matches.len());
+    db.teams.delete_many(doc! {"league": l.code()}).await?;
+    db.teams.insert_many(d.teams).await?;
+    db.matches.delete_many(doc! {"league": l.code()}).await?;
+    if matches > 0 {
+        db.matches.insert_many(d.matches).await?;
+    }
+    tracing::info!("{} : {} joueurs, {teams} clubs, {matches} matchs", l.code(), ids.len());
+    Ok(serde_json::json!({
+        "players": ids.len(), "created": created, "updated": updated, "coteChanges": cote_changes,
+        "removed": removed, "teams": teams, "matches": matches,
+    }))
+}
+
+#[derive(Debug, Serialize)]
+pub struct Probs {
+    pub home: f64,
+    pub draw: f64,
+    pub away: f64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RoundMatch {
+    #[serde(flatten)]
+    pub m: MatchDoc,
+    pub home_code: Option<String>,
+    pub away_code: Option<String>,
+    pub probs: Probs,
+}
+
+#[derive(Debug, Serialize)]
+pub struct NextRound {
+    pub matchday: Option<i64>,
+    pub matches: Vec<RoundMatch>,
+}
+
+pub async fn standings(db: &Db, l: League) -> Result<Vec<TeamDoc>> {
+    let mut v: Vec<TeamDoc> = db.teams.find(doc! {"league": l.code()}).await?.try_collect().await?;
+    v.sort_by_key(|t| t.position);
+    Ok(v)
+}
+
+/// Prochaine journée : celle du premier match pas encore joué. Probabilités des
+/// bookmakers quand elles existent, sinon modèle maison (points et différence de buts).
+pub async fn next_round(db: &Db, l: League) -> Result<NextRound> {
+    let since = bson::DateTime::from_chrono(Utc::now() - Duration::hours(3));
+    let next = db
+        .matches
+        .find_one(doc! {"league": l.code(), "status": "SCHEDULED", "utcDate": {"$gte": since}})
+        .sort(doc! {"utcDate": 1})
+        .await?;
+    let Some(next) = next else {
+        return Ok(NextRound { matchday: None, matches: vec![] });
+    };
+    let list: Vec<MatchDoc> = db
+        .matches
+        .find(doc! {"league": l.code(), "matchday": next.matchday})
+        .sort(doc! {"utcDate": 1})
+        .await?
+        .try_collect()
+        .await?;
+    let teams: HashMap<i64, TeamDoc> = standings(db, l).await?.into_iter().map(|t| (t.club_id, t)).collect();
+    let form = |id: i64| {
+        teams.get(&id).filter(|t| t.played > 0).map_or(TeamForm { ppg: 1.35, gdpg: 0.0 }, |t| TeamForm {
+            ppg: t.points as f64 / t.played as f64,
+            gdpg: t.goal_diff as f64 / t.played as f64,
+        })
+    };
+    let matches = list
+        .into_iter()
+        .map(|m| {
+            let (home, draw, away) = match m.odds {
+                Some([h, d, a]) => (round2(h), round2(d), round2(a)),
+                None => win_probabilities(form(m.home_club_id), form(m.away_club_id), 0.35),
+            };
+            RoundMatch {
+                home_code: teams.get(&m.home_club_id).map(|t| t.mpg_code.clone()),
+                away_code: teams.get(&m.away_club_id).map(|t| t.mpg_code.clone()),
+                probs: Probs { home, draw, away },
+                m,
+            }
+        })
+        .collect();
+    Ok(NextRound { matchday: Some(next.matchday), matches })
+}
+
+/// Contexte de match par code club MPG, utilisé par le scoring.
+pub async fn fixture_contexts(db: &Db, l: League) -> Result<HashMap<String, FixtureContext>> {
+    let mut out = HashMap::new();
+    for m in next_round(db, l).await?.matches {
+        if let Some(c) = &m.home_code {
+            out.insert(c.clone(), FixtureContext { win_prob: m.probs.home, home: true });
+        }
+        if let Some(c) = &m.away_code {
+            out.insert(c.clone(), FixtureContext { win_prob: m.probs.away, home: false });
+        }
+    }
+    Ok(out)
+}

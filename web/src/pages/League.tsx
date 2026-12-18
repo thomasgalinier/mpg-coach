@@ -21,11 +21,11 @@ export function League({ league }: { league: L }) {
   return (
     <div>
       <h2 className="text-[22px] font-bold tracking-tight">Journée {round.data?.matchday ?? '–'}</h2>
-      <p className="text-[15px] text-muted-foreground">Probabilités estimées à partir des points et de la différence de buts par match, avantage du terrain compris.</p>
-      {round.data && !round.data.matches.length && <div className="mt-3"><Empty>Calendrier non chargé : lance un rafraîchissement dans Données.</Empty></div>}
+      <p className="text-[15px] text-muted-foreground">Probabilités tirées des cotes des bookmakers (via MPG Stats). À défaut, estimées à partir des points et de la différence de buts par match.</p>
+      {round.data && !round.data.matches.length && <div className="mt-3"><Empty>Calendrier non chargé : lance un rafraîchissement dans Données, ou pas de match à venir.</Empty></div>}
       <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {round.data?.matches.map((m) => (
-          <Card key={m.fdId} className="p-4">
+          <Card key={m.id} className="p-4">
             <div className="flex justify-between gap-3 text-[15px] font-semibold"><span>{m.homeName}</span><span className="text-right">{m.awayName}</span></div>
             <div className="mt-2.5 flex h-2 gap-0.5 overflow-hidden rounded-full">
               <i className="bg-primary" style={{ width: pct(m.probs.home) }} /><i className="bg-input" style={{ width: pct(m.probs.draw) }} /><i className="bg-link" style={{ width: pct(m.probs.away) }} />
@@ -42,7 +42,7 @@ export function League({ league }: { league: L }) {
       <div className="mt-2 grid gap-6 lg:grid-cols-2">
         <Section title="Classement" footer="Touche un club pour filtrer ses actus.">
           {table.data?.map((t) => (
-            <Row key={t.fdId} className="cursor-pointer tabular" onClick={() => setClub(t.mpgCode)}>
+            <Row key={t.clubId} className="cursor-pointer tabular" onClick={() => setClub(t.mpgCode)}>
               <span className="w-6 text-right text-muted-foreground">{t.position}</span>
               <span className="flex-1 truncate">{t.shortName || t.name}</span>
               <span className="w-12 text-right text-[13px] text-muted-foreground">{t.goalDiff > 0 ? '+' : ''}{t.goalDiff}</span>

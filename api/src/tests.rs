@@ -184,17 +184,18 @@ Sans Poste;X;3;5;0;0%;;OM;\n";
 #[test]
 fn dates_bson_en_json() {
     let m = crate::db::MatchDoc {
-        fd_id: 1,
+        id: 1,
         league: League::L1,
         matchday: 15,
         utc_date: chrono::DateTime::from_timestamp(1_799_000_000, 0).unwrap(),
-        status: "TIMED".into(),
-        home_fd_id: 1,
-        away_fd_id: 2,
+        status: "SCHEDULED".into(),
+        home_club_id: 1,
+        away_club_id: 2,
         home_name: "A".into(),
         away_name: "B".into(),
         home_goals: None,
         away_goals: None,
+        odds: None,
     };
     // en BSON : vraie date ; en JSON d'API : chaîne ISO
     assert!(matches!(
@@ -233,4 +234,69 @@ fn effectif_valide_et_refuse() {
     assert!(check_squad("a b", "Tournoi", &[]).is_err()); // id invalide
     assert!(check_squad("abc", "   ", &[]).is_err()); // nom vide
     assert!(check_squad("abc", "ok", &vec!["x".to_string(); 81]).is_err()); // trop grand
+}
+
+/// Extrait au format de backend.mpgstats.fr (clés abrégées), deux clubs au même code.
+const MPGSTATS: &str = r#"{
+  "mL": {"aS": {"i": 55, "c": [1, 2, 3], "cD": {"d": 14}}},
+  "c": [
+    {"i": 1, "n": "Rennes", "a": "REN", "s": {"pl": 14, "p": 30, "GA": 12, "GS": 25}},
+    {"i": 2, "n": "Brest", "a": "BRE", "s": {"pl": 14, "p": 30, "GA": 3, "GS": 20}},
+    {"i": 3, "n": "Brentford", "a": "BRE", "s": {"pl": 14, "p": 10, "GA": -9, "GS": 11}}
+  ],
+  "e": [
+    {"i": 99, "d": 13, "s": 55, "dB": 1796000000, "t1": 3, "t2": 1, "t1s": 0, "t2s": 3},
+    {"i": 100, "d": 14, "s": 55, "dB": 1797000000, "t1": 1, "t2": 2, "t1s": 2, "t2s": 0},
+    {"i": 101, "d": 15, "s": 55, "dB": 1799000000, "t1": 2, "t2": 1, "o": {"hc": 0.3, "dc": 0.25, "ac": 0.45}},
+    {"i": 90, "d": 15, "s": 51, "dB": 1700000000, "t1": 2, "t2": 1, "t1s": 1, "t2s": 1}
+  ],
+  "p": [
+    {"n": "Lepaul", "f": "Estéban", "fp": "A", "c": 1, "r": 42,
+     "s": {"a": 6.32, "n": 11, "g": 12, "tn": 0.64, "Oa": 5.95, "On": 29},
+     "p": [{"n": 5, "e": 100, "D": 14, "s": 1}, {"e": 101, "D": 15}, {"n": 8, "e": 99, "D": 13, "g": 2}, {"n": 7, "e": 90, "D": 15}],
+     "fo": [{"t": "I", "d": "Ischio", "dE": 1800000000, "e": 101}, {"t": "S", "e": 100}],
+     "a": {"a": 61.5}},
+    {"n": "Sans cote", "fp": "G", "c": 2},
+    {"n": "Doué", "f": "Désiré", "fp": "MO", "c": 2, "r": 30, "fo": [{"t": "I", "d": "En reprise", "e": 101}]}
+  ]
+}"#;
+
+#[test]
+fn mpgstats_json() {
+    let now = chrono::DateTime::from_timestamp(1_798_000_000, 0).unwrap();
+    let d = crate::mpgstats::parse(MPGSTATS.as_bytes(), League::L1, now).unwrap();
+    assert_eq!(d.players.len(), 2, "le joueur sans cote est ignoré");
+    let p = &d.players[0];
+    assert_eq!(p.id, "L1-esteban-lepaul", "mêmes ids que l'import fichier");
+    assert_eq!((p.club.as_str(), p.position, p.cote), ("REN", Position::A, 42.0));
+    assert_eq!((p.avg_note, p.nb_notes, p.goals, p.titu_rate), (6.32, 11, 12, 0.64));
+    assert_eq!(p.prev_avg_note, Some(5.95));
+    assert_eq!(p.last_notes, ["(5)", "8**"], "saison en cours seulement, la plus récente d'abord");
+    assert_eq!(p.injury.as_deref(), Some("Ischio (4 sem.)"), "seule l'absence du prochain match compte");
+    assert!(!availability(p).0);
+    assert_eq!(p.auction_avg, Some(61.5));
+    // codes uniques dans le championnat, et incertain = disponible à moitié
+    assert_eq!(d.players[1].club, "BRE");
+    assert_eq!(availability(&d.players[1]), (true, 0.5));
+    // classement : à points égaux, la différence de buts départage
+    let order: Vec<&str> = d.teams.iter().map(|t| t.mpg_code.as_str()).collect();
+    assert_eq!(order, ["REN", "BRE", "BRE2"]);
+    assert_eq!(d.teams[0].position, 1);
+    // calendrier : saison en cours seulement, cotes des bookmakers gardées
+    assert_eq!(d.matches.len(), 3);
+    assert_eq!(d.matches[0].status, "FINISHED");
+    assert_eq!(d.matches[2].odds, Some([0.3, 0.25, 0.45]));
+}
+
+#[test]
+fn encheres_prix_reels_mpg() {
+    let mut pool = pool();
+    let rules = SquadRules::default();
+    let m = Market { managers: 8, budget: 500.0, rules: &rules, style: Style::Equilibre, history: &[] };
+    let id = "L1-florian-thauvin";
+    let before = estimate_prices(&pool, &m)[id];
+    let s = pool.iter_mut().find(|s| s.p.id == id).unwrap();
+    s.p.auction_avg = Some(s.p.cote * 3.0);
+    let after = estimate_prices(&pool, &m)[id];
+    assert!(after > before, "un joueur payé cher sur MPG doit coûter plus : {before} -> {after}");
 }

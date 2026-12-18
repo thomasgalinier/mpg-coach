@@ -4,29 +4,41 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[allow(clippy::upper_case_acronyms)] // codes affichés tels quels (L1, PL, LIGA)
+#[allow(clippy::upper_case_acronyms)] // codes affichés tels quels (L1, PL, LIGA…)
 pub enum League {
     L1,
     PL,
     LIGA,
+    L2,
+    SA,
+    LDC,
+    LS,
 }
 
 impl League {
-    pub const ALL: [League; 3] = [League::L1, League::PL, League::LIGA];
+    pub const ALL: [League; 7] = [
+        League::L1,
+        League::PL,
+        League::LIGA,
+        League::L2,
+        League::SA,
+        League::LDC,
+        League::LS,
+    ];
 
     pub fn parse(s: &str) -> Option<Self> {
-        match s.to_uppercase().as_str() {
-            "L1" => Some(Self::L1),
-            "PL" => Some(Self::PL),
-            "LIGA" => Some(Self::LIGA),
-            _ => None,
-        }
+        let up = s.to_uppercase();
+        Self::ALL.into_iter().find(|l| l.code() == up)
     }
     pub fn code(self) -> &'static str {
         match self {
             Self::L1 => "L1",
             Self::PL => "PL",
             Self::LIGA => "LIGA",
+            Self::L2 => "L2",
+            Self::SA => "SA",
+            Self::LDC => "LDC",
+            Self::LS => "LS",
         }
     }
     pub fn name(self) -> &'static str {
@@ -34,22 +46,31 @@ impl League {
             Self::L1 => "Ligue 1",
             Self::PL => "Premier League",
             Self::LIGA => "Liga",
+            Self::L2 => "Ligue 2",
+            Self::SA => "Serie A",
+            Self::LDC => "Ligue des Champions",
+            Self::LS => "Ligue Super",
         }
     }
-    /// Code football-data.org (plan gratuit).
-    pub fn fd_code(self) -> &'static str {
+    /// Nom du fichier MPG Stats (backend.mpgstats.fr/leagues/{slug}.json).
+    pub fn mpgstats_slug(self) -> &'static str {
         match self {
-            Self::L1 => "FL1",
-            Self::PL => "PL",
-            Self::LIGA => "PD",
+            Self::L1 => "Ligue-1",
+            Self::PL => "Premier-League",
+            Self::LIGA => "Liga",
+            Self::L2 => "Ligue-2",
+            Self::SA => "Serie-A",
+            Self::LDC => "Ligue-des-Champions",
+            Self::LS => "Ligue-Super",
         }
     }
     /// (langue, pays) pour les recherches Google Actualités.
     pub fn locale(self) -> (&'static str, &'static str) {
         match self {
-            Self::L1 => ("fr", "FR"),
             Self::PL => ("en", "GB"),
             Self::LIGA => ("es", "ES"),
+            Self::SA => ("it", "IT"),
+            _ => ("fr", "FR"),
         }
     }
 }
@@ -131,6 +152,9 @@ pub struct PlayerStats {
     pub injury: Option<String>,
     #[serde(default)]
     pub news_flag: Option<NewsFlag>,
+    /// prix moyen payé aux enchères MPG (toutes ligues confondues, budget 500)
+    #[serde(default)]
+    pub auction_avg: Option<f64>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]

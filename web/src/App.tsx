@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Database, Gavel, LayoutDashboard, Newspaper, Shirt, Trophy, Users } from 'lucide-react';
-import { api, type League } from '@/lib/api';
+import { api, LEAGUE_NAMES, type League } from '@/lib/api';
 import { useLoad, useSquads, useStored } from '@/lib/hooks';
 import { SquadPicker } from '@/components/squads';
-import { Segmented } from '@/components/ui/segmented';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Players } from '@/pages/Players';
 import { Teams } from '@/pages/Teams';
 import { Tournament } from '@/pages/Tournament';
@@ -23,7 +23,6 @@ const TABS = [
   { k: 'donnees', title: 'Données', icon: Database },
 ] as const;
 type Tab = (typeof TABS)[number]['k'];
-const LEAGUES = [['L1', 'L1'], ['PL', 'PL'], ['LIGA', 'Liga']] as const;
 const fromHash = (): Tab => TABS.find((t) => `#${t.k}` === location.hash)?.k ?? 'equipes';
 
 export function App() {
@@ -83,7 +82,12 @@ export function App() {
         <header className={cn('material sticky top-0 z-30 border-b')}>
           <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 lg:px-8">
             <span className="text-base font-semibold lg:hidden">MPG coach</span><span className="hidden lg:block" />
-            <Segmented label="Championnat" value={league} onChange={setLeague} options={LEAGUES} />
+            <Select value={league} onValueChange={(v) => setLeague(v as League)}>
+              <SelectTrigger aria-label="Championnat" className="min-w-40"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {Object.entries(LEAGUE_NAMES).map(([k, n]) => <SelectItem key={k} value={k}>{n}</SelectItem>)}
+              </SelectContent>
+            </Select>
           </div>
         </header>
 

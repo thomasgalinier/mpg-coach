@@ -191,6 +191,10 @@ pub fn estimate_prices(pool: &[Scored], m: &Market) -> HashMap<String, f64> {
         for (rank, s) in list.into_iter().enumerate() {
             let heat = (1.0 - rank as f64 / contested).max(0.0);
             let mut ratio = 1.0 + m.style.alpha() * heat.powf(1.5);
+            // prix moyen réellement payé sur MPG : il pèse plus que l'heuristique, le style garde la main sur le reste
+            if let Some(avg) = s.p.auction_avg.filter(|_| s.p.cote > 0.0) {
+                ratio = 0.3 * ratio + 0.7 * avg / s.p.cote;
+            }
             if let Some(t) = TIERS
                 .iter()
                 .position(|(lo, hi)| s.p.cote >= *lo && s.p.cote <= *hi)

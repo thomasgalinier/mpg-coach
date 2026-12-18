@@ -31,42 +31,44 @@ pub struct CotePoint {
     pub cote: f64,
 }
 
+/// Club et sa ligne au classement (source MPG Stats).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TeamDoc {
     pub league: League,
-    pub fd_id: i64,
+    /// id club MPG Stats
+    pub club_id: i64,
     pub name: String,
     pub short_name: String,
-    pub tla: String,
-    /// code club MPG relié (ex. OM)
+    /// code club MPG (ex. OM), le même que celui des joueurs
     pub mpg_code: String,
-    /// fixé à la main : n'est plus recalculé
-    #[serde(default)]
-    pub mpg_code_locked: bool,
     pub position: i64,
     pub played: i64,
     pub points: i64,
     pub goal_diff: i64,
-    #[serde(default)]
-    pub form: String,
+    pub goals_for: i64,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MatchDoc {
-    pub fd_id: i64,
+    /// id match MPG Stats
+    pub id: i64,
     pub league: League,
     pub matchday: i64,
     #[serde(with = "chrono_datetime_as_bson_datetime")]
     pub utc_date: DateTime<Utc>,
+    /// SCHEDULED ou FINISHED
     pub status: String,
-    pub home_fd_id: i64,
-    pub away_fd_id: i64,
+    pub home_club_id: i64,
+    pub away_club_id: i64,
     pub home_name: String,
     pub away_name: String,
     pub home_goals: Option<i64>,
     pub away_goals: Option<i64>,
+    /// probabilités (dom, nul, ext) tirées des cotes des bookmakers, quand MPG Stats les a
+    #[serde(default)]
+    pub odds: Option<[f64; 3]>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -134,11 +136,15 @@ impl Db {
         let me = Self {
             squads: db.collection("squads"),
             players: db.collection("players"),
-            teams: db.collection("teams"),
-            matches: db.collection("matches"),
+            teams: db.collection("clubs"),
+            matches: db.collection("fixtures"),
             news: db.collection("news"),
             sales: db.collection("sales"),
         };
+        // anciennes collections football-data (index uniques sur fdId), remplacées par clubs et fixtures
+        for old in ["teams", "matches"] {
+            db.collection::<bson::Document>(old).drop().await?;
+        }
         let unique = || IndexOptions::builder().unique(true).build();
         me.squads
             .create_index(
@@ -166,7 +172,7 @@ impl Db {
         me.teams
             .create_index(
                 IndexModel::builder()
-                    .keys(doc! {"league": 1, "fdId": 1})
+                    .keys(doc! {"league": 1, "clubId": 1})
                     .options(unique())
                     .build(),
             )
@@ -174,7 +180,7 @@ impl Db {
         me.matches
             .create_index(
                 IndexModel::builder()
-                    .keys(doc! {"fdId": 1})
+                    .keys(doc! {"league": 1, "id": 1})
                     .options(unique())
                     .build(),
             )

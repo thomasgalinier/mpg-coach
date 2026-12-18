@@ -2,10 +2,9 @@
 
 use crate::db::{Db, SaleDoc, SquadDoc};
 use crate::domain::*;
-use crate::football::{self, FootballData};
 use crate::optimizer::*;
 use crate::scoring::{DEFAULT_WEIGHTS, score};
-use crate::{ingest, news};
+use crate::{ingest, mpgstats, news};
 use axum::extract::{Multipart, Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -20,7 +19,6 @@ use std::sync::Arc;
 
 pub struct AppState {
     pub db: Db,
-    pub fd: FootballData,
     pub admin_key: String,
     pub extra_feeds: Vec<String>,
 }
@@ -72,7 +70,7 @@ fn iso<T: serde::Serialize>(v: &T) -> Result<Value, ApiError> {
 }
 
 fn league(s: &str) -> Result<League, ApiError> {
-    League::parse(s).ok_or_else(|| bad(format!("Championnat inconnu : {s} (L1, PL, LIGA)")))
+    League::parse(s).ok_or_else(|| bad(format!("Championnat inconnu : {s} (L1, PL, LIGA, L2, SA, LDC, LS)")))
 }
 /// Valide un effectif reçu du front (taille et caractères).
 pub(crate) fn check_squad(id: &str, name: &str, ids: &[String]) -> Result<(), ApiError> {
@@ -132,7 +130,7 @@ fn admin(st: &AppState, h: &HeaderMap) -> Result<(), ApiError> {
 
 /// Joueurs notés avec le contexte de la prochaine journée.
 async fn scored(st: &AppState, l: League) -> Result<Vec<Scored>, ApiError> {
-    let fx = football::fixture_contexts(&st.db, l)
+    let fx = mpgstats::fixture_contexts(&st.db, l)
         .await
         .unwrap_or_default();
     Ok(st
@@ -167,8 +165,6 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/{league}/standings", get(standings))
         .route("/api/{league}/next-round", get(next_round))
         .route("/api/{league}/news", get(news_list))
-        .route("/api/{league}/teams/unmapped", get(unmapped))
-        .route("/api/{league}/teams/{fd_id}/code", post(set_code))
         .route("/api/{league}/import", post(import))
         .route("/api/{league}/refresh", post(refresh))
         .with_state(state)
@@ -344,12 +340,12 @@ async fn lineup(State(st): S, Path(l): Path<String>, Json(b): Json<LineupBody>) 
 }
 
 async fn standings(State(st): S, Path(l): Path<String>) -> R {
-    Ok(Json(iso(&football::standings(&st.db, league(&l)?).await?)?))
+    Ok(Json(iso(&mpgstats::standings(&st.db, league(&l)?).await?)?))
 }
 
 async fn next_round(State(st): S, Path(l): Path<String>) -> R {
     Ok(Json(
-        iso(&football::next_round(&st.db, league(&l)?).await?)?,
+        iso(&mpgstats::next_round(&st.db, league(&l)?).await?)?,
     ))
 }
 
@@ -370,49 +366,6 @@ async fn news_list(State(st): S, Path(l): Path<String>, Query(q): Query<NewsQ>) 
         e(q.tag),
     )
     .await?)?))
-}
-
-async fn unmapped(State(st): S, Path(l): Path<String>) -> R {
-    let l = league(&l)?;
-    let clubs: HashSet<String> = st
-        .db
-        .players_of(l)
-        .await?
-        .into_iter()
-        .map(|p| p.club)
-        .collect();
-    let teams = football::standings(&st.db, l).await?;
-    let mapped: HashSet<&String> = teams.iter().map(|t| &t.mpg_code).collect();
-    let mut without: Vec<&String> = clubs.iter().filter(|c| !mapped.contains(c)).collect();
-    without.sort();
-    Ok(Json(json!({
-        "clubsWithoutTeam": without,
-        "teamsWithoutPlayers": teams.iter().filter(|t| !clubs.contains(&t.mpg_code)).map(|t| json!({"fdId": t.fd_id, "name": t.name, "tla": t.tla, "mpgCode": t.mpg_code})).collect::<Vec<_>>(),
-    })))
-}
-
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct CodeBody {
-    mpg_code: String,
-}
-
-async fn set_code(
-    State(st): S,
-    h: HeaderMap,
-    Path((l, fd_id)): Path<(String, i64)>,
-    Json(b): Json<CodeBody>,
-) -> R {
-    admin(&st, &h)?;
-    let l = league(&l)?;
-    st.db
-        .teams
-        .update_one(
-            doc! {"league": l.code(), "fdId": fd_id},
-            doc! {"$set": {"mpgCode": b.mpg_code.to_uppercase(), "mpgCodeLocked": true}},
-        )
-        .await?;
-    Ok(Json(json!({"ok": true})))
 }
 
 #[derive(Deserialize)]
@@ -464,14 +417,12 @@ async fn import(
 async fn refresh(State(st): S, h: HeaderMap, Path(l): Path<String>) -> R {
     admin(&st, &h)?;
     let l = league(&l)?;
-    let fb = football::refresh(&st.db, &st.fd, l)
-        .await
-        .map_err(|e| e.to_string());
+    let fb = mpgstats::refresh(&st.db, l).await.map_err(|e| e.to_string());
     let nw = news::refresh(&st.db, l, &st.extra_feeds)
         .await
         .map_err(|e| e.to_string());
     Ok(Json(
-        json!({"football": fb.unwrap_or_else(|e| json!({"error": e})), "news": nw.unwrap_or_else(|e| json!({"error": e}))}),
+        json!({"mpgstats": fb.unwrap_or_else(|e| json!({"error": e})), "news": nw.unwrap_or_else(|e| json!({"error": e}))}),
     ))
 }
 

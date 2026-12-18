@@ -1,5 +1,16 @@
 export type Line = 'G' | 'D' | 'M' | 'A';
-export type League = 'L1' | 'PL' | 'LIGA';
+export type League = 'L1' | 'PL' | 'LIGA' | 'L2' | 'SA' | 'LDC' | 'LS';
+
+/** Les 7 championnats MPG, dans l'ordre de l'API (/api/leagues). */
+export const LEAGUE_NAMES: Record<League, string> = {
+  L1: 'Ligue 1',
+  PL: 'Premier League',
+  LIGA: 'Liga',
+  L2: 'Ligue 2',
+  SA: 'Serie A',
+  LDC: 'Ligue des Champions',
+  LS: 'Ligue Super',
+};
 
 export interface Player {
   id: string;
@@ -73,7 +84,6 @@ export const api = {
   standings: (l: League) => call<any[]>(`${l}/standings`),
   nextRound: (l: League) => call<{ matchday: number | null; matches: any[] }>(`${l}/next-round`),
   news: (l: League, q = '') => call<any[]>(`${l}/news${q}`),
-  unmapped: (l: League) => call<{ clubsWithoutTeam: string[]; teamsWithoutPlayers: { name: string; tla: string; mpgCode: string }[] }>(`${l}/teams/unmapped`),
   importFile: (l: League, f: File, dry: boolean) => {
     const fd = new FormData();
     fd.append('file', f);

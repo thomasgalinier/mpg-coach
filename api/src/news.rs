@@ -3,7 +3,7 @@
 
 use crate::db::{Db, NewsDoc};
 use crate::domain::*;
-use crate::football::standings;
+use crate::mpgstats::standings;
 use crate::ingest::norm;
 use anyhow::Result;
 use bson::doc;
