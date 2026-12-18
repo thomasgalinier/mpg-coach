@@ -115,6 +115,9 @@ fn encheres_tour_2() {
     assert!(plan.feasible);
     assert_eq!(plan.needs[&Line::G], 1);
     assert_eq!(plan.needs[&Line::A], 3);
+    // minimum légal + 1 D et 1 M de remplaçants : 1 G et 1 A déjà achetés, 18 à prendre
+    assert_eq!((plan.needs[&Line::D], plan.needs[&Line::M]), (7, 7));
+    assert_eq!(plan.bids.len(), 18);
     assert!(spent <= 400.0);
     assert!(
         !plan
@@ -849,11 +852,13 @@ fn effectif_tournoi() {
     for ((f, l), back) in leagues.iter().flat_map(|x| [(x, 0), (x, 1)]) {
         let (f, l) = (*f, *l);
         let Ok(bytes) = std::fs::read(format!("{dir}/{f}.json")) else { continue };
-        let all = backtest_samples_season(&bytes, l, 5, back).unwrap();
+        // le JSON ne garde la saison passée qu'à partir de la J17 environ
+        let first = if back == 0 { 5 } else { 20 };
+        let all = backtest_samples_season(&bytes, l, first, back).unwrap();
         if all.is_empty() { continue }
         let last = all.iter().map(|s| s.day).max().unwrap();
         let by: HashMap<(&str, i64), &Sample> = all.iter().map(|s| ((s.stats.id.as_str(), s.day), s)).collect();
-        for d in 5..=last - ROUNDS + 1 {
+        for d in first..=last - ROUNDS + 1 {
             let pool: Vec<Scored> = all
                 .iter()
                 .filter(|s| s.day == d)
@@ -927,4 +932,124 @@ fn jeton_mpg_expiration() {
     let t = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4IiwiZXhwIjoxODAwMTE2NjI4fQ.sig";
     assert_eq!(crate::mpg::token_exp(t), Some(1800116628));
     assert_eq!(crate::mpg::token_exp("pas-un-jeton"), None);
+}
+
+/// Taille d'effectif en ligue : 18 joueurs (2/6/6/4) achetés au mercato, plus des remplaçants pris
+/// dans les joueurs restants une fois que toutes les équipes ont leurs 18, comme aux derniers tours.
+/// BACKTEST_DIR=/dossier cargo test --release taille_effectif -- --ignored --nocapture
+#[test]
+#[ignore]
+fn taille_effectif() {
+    use crate::mpgstats::{Sample, backtest_samples_season};
+    use crate::sim::*;
+    use std::collections::HashMap;
+    let dir = std::env::var("BACKTEST_DIR").expect("BACKTEST_DIR");
+    let mut seed = 0x9E37_79B9_7F4A_7C15u64;
+    let mut rnd = move || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        (seed >> 11) as f64 / (1u64 << 53) as f64
+    };
+    // remplaçants en plus des 18, par ligne G/D/M/A
+    let sizes: [(&str, [usize; 4]); 5] = [
+        ("18 (2/6/6/4, référence)", [0, 0, 0, 0]),
+        ("20 (+1 D, +1 M)", [0, 1, 1, 0]),
+        ("22 (+2 D, +2 M)", [0, 2, 2, 0]),
+        ("23 (+2 D, +2 M, +1 A)", [0, 2, 2, 1]),
+        ("24 (+1 G, +2 D, +2 M, +1 A)", [1, 2, 2, 1]),
+    ];
+    const TEAMS: usize = 10;
+    const DRAFTS: usize = 30;
+    // [taille] -> (écarts de points à la référence, Rotaldos, équipes-journées)
+    let mut acc = vec![(Vec::<f64>::new(), 0u32, 0u32); sizes.len()];
+    let leagues = [("Ligue-1", League::L1), ("Premier-League", League::PL), ("Liga", League::LIGA), ("Serie-A", League::SA)];
+    for ((f, l), back) in leagues.iter().flat_map(|x| [(x, 0), (x, 1)]) {
+        let Ok(bytes) = std::fs::read(format!("{dir}/{f}.json")) else { continue };
+        // le JSON ne garde la saison passée qu'à partir de la J17 environ
+        let first = if back == 0 { 5 } else { 20 };
+        let all = backtest_samples_season(&bytes, *l, first, back).unwrap();
+        let pool: Vec<&Sample> = all.iter().filter(|s| s.day == first).collect();
+        if pool.len() < 300 {
+            println!("{f} saison -{back} : {} joueurs à la J{first}, ignorée ({} échantillons, journées {:?})", pool.len(), all.len(), all.iter().map(|s| s.day).min());
+            continue;
+        }
+        let last = all.iter().map(|s| s.day).max().unwrap();
+        let by: HashMap<(&str, i64), &Sample> = all.iter().map(|s| ((s.stats.id.as_str(), s.day), s)).collect();
+        let r0 = acc[0].1;
+        let n0 = acc[0].2;
+        let played = all.iter().filter(|s| s.note.is_some()).count();
+        println!("{f} saison -{back} : J{first}..J{last}, {} joueurs, {} échantillons dont {played} notés", pool.len(), all.len());
+        for _ in 0..DRAFTS {
+            // base[t] : les 18 ; extra[t][ligne] : remplaçants dans l'ordre du serpentin
+            let mut base: Vec<Vec<&str>> = vec![vec![]; TEAMS];
+            let mut extra: Vec<[Vec<&str>; 4]> = vec![Default::default(); TEAMS];
+            for (li, (line, n)) in [(Line::G, 2), (Line::D, 6), (Line::M, 6), (Line::A, 4)].into_iter().enumerate() {
+                let mut p: Vec<(f64, &str)> = pool
+                    .iter()
+                    .filter(|s| s.stats.position.line() == line)
+                    .map(|s| (s.stats.cote * (0.5 + rnd()), s.stats.id.as_str()))
+                    .collect();
+                p.sort_by(|a, b| b.0.total_cmp(&a.0));
+                let more = sizes.iter().map(|s| s.1[li]).max().unwrap();
+                for (i, (_, id)) in p.iter().take((n + more) * TEAMS).enumerate() {
+                    let r = i / TEAMS;
+                    let t = if r % 2 == 0 { i % TEAMS } else { TEAMS - 1 - i % TEAMS };
+                    if r < n { base[t].push(id) } else { extra[t][li].push(id) }
+                }
+            }
+            let squad = |t: usize, k: usize| -> Vec<&str> {
+                let mut s = base[t].clone();
+                for li in 0..4 {
+                    s.extend(extra[t][li].iter().take(sizes[k].1[li]));
+                }
+                s
+            };
+            for day in first..=last {
+                let perf = |id: &str| {
+                    let s = by.get(&(id, day))?;
+                    Some(Played { note: s.note?, goals: s.goals, csc: s.csc })
+                };
+                let finals: Vec<Vec<Vec<Slot>>> = (0..sizes.len())
+                    .map(|k| {
+                        (0..TEAMS)
+                            .map(|t| {
+                                let team: Vec<Scored> = squad(t, k)
+                                    .iter()
+                                    .filter_map(|id| by.get(&(*id, day)))
+                                    .map(|s| score(s.stats.clone(), s.fx, &DEFAULT_WEIGHTS))
+                                    .collect();
+                                resolve(&best_formation(&team).compo(), &perf)
+                            })
+                            .collect()
+                    })
+                    .collect();
+                let r = (day - first) as usize;
+                let mut order: Vec<usize> = (1..TEAMS).collect();
+                order.rotate_left(r % (TEAMS - 1));
+                order.insert(0, 0);
+                for (k, e) in acc.iter_mut().enumerate() {
+                    for t in &finals[k] {
+                        e.1 += t.iter().filter(|s| s.rotaldo).count() as u32;
+                        e.2 += 1;
+                    }
+                    for i in 0..TEAMS / 2 {
+                        let (h, a) = (order[i], order[TEAMS - 1 - i]);
+                        let base = result(&finals[0][h], &finals[0][a], true, Mode::Ligue);
+                        e.0.push(result(&finals[k][h], &finals[0][a], true, Mode::Ligue) - base);
+                        let base = result(&finals[0][a], &finals[0][h], false, Mode::Ligue);
+                        e.0.push(result(&finals[k][a], &finals[0][h], false, Mode::Ligue) - base);
+                    }
+                }
+            }
+        }
+        println!("  Rotaldos/journée (18) : {:.2}", (acc[0].1 - r0) as f64 / (acc[0].2 - n0) as f64);
+    }
+    println!("{} matchs par taille", acc[0].0.len());
+    println!("{:<30} {:>16} {:>18}", "effectif", "pts/m (± 2 σ)", "Rotaldos/journée");
+    for ((name, _), (d, r, n)) in sizes.iter().zip(&acc) {
+        let m = d.iter().sum::<f64>() / d.len() as f64;
+        let sd = (d.iter().map(|x| (x - m).powi(2)).sum::<f64>() / d.len() as f64).sqrt();
+        println!("{name:<30} {:>+7.3} ± {:.3} {:>18.2}", m, 2.0 * sd / (d.len() as f64).sqrt(), *r as f64 / *n as f64);
+    }
 }

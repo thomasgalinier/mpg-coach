@@ -481,7 +481,14 @@ pub fn backtest_samples(bytes: &[u8], l: League, first_day: i64) -> Result<Vec<S
 /// Pareil sur la saison `back` saisons avant la saison en cours. Seuls les joueurs encore
 /// dans le championnat sont dans le JSON, et leur cote est celle d'aujourd'hui.
 pub fn backtest_samples_season(bytes: &[u8], l: League, first_day: i64, back: i64) -> Result<Vec<Sample>> {
-    let d: Dump = serde_json::from_slice(bytes).context("JSON MPG Stats illisible")?;
+    let mut d: Dump = serde_json::from_slice(bytes).context("JSON MPG Stats illisible")?;
+    // les matchs des saisons passées ont une journée négative (`D: -36` pour la J36)
+    // ponytail: le club du joueur est celui d'aujourd'hui, faux pour les transférés de la saison passée
+    for p in &mut d.p {
+        for x in &mut p.p {
+            x.day = x.day.abs();
+        }
+    }
     // les ids de saison ne se suivent pas : on remonte de `back` saisons complètes (≥ 300 matchs)
     let mut full: Vec<i64> = {
         let mut n: HashMap<i64, u32> = HashMap::new();
@@ -496,7 +503,7 @@ pub fn backtest_samples_season(bytes: &[u8], l: League, first_day: i64, back: i6
     let last = if back == 0 {
         d.meta.season.current.as_ref().map_or(0, |c| c.d)
     } else {
-        events.values().filter(|e| e.t1s.is_some()).map(|e| e.d).max().unwrap_or(0)
+        events.values().map(|e| e.d).max().unwrap_or(0)
     };
     // probabilité de victoire comme en prod sans cotes : modèle maison sur le classement d'avant la journée
     let form = |club: i64, day: i64| {

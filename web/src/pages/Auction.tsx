@@ -148,6 +148,7 @@ export function Auction({ league, players, setSquad }: { league: League; players
             </Section>
           </>
         )}
+        <p className="mt-3 px-4 text-[13px] text-muted-foreground">Le plan vise le minimum plus 1 défenseur et 1 milieu, choisis comme les autres pour leur valeur au prix estimé. En simulation, ces 2 remplaçants rapportent 0,02 point par match et évitent un quart des Rotaldos ; au-delà de 20 joueurs, plus de gain mesurable.</p>
       </div>
     </div>
   );

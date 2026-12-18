@@ -232,6 +232,12 @@ pub struct BidPlan {
     pub reserve: f64,
 }
 
+/// Remplaçants en plus du minimum légal, par ligne : avec 1 D et 1 M de plus, +0,017 pt par match
+/// et un quart de Rotaldos en moins ; au-delà de 20 joueurs, plus de gain (test `taille_effectif`).
+fn bench_extra(l: Line) -> u32 {
+    matches!(l, Line::D | Line::M) as u32
+}
+
 pub fn plan_bids(
     pool: &[Scored],
     m: &Market,
@@ -246,8 +252,8 @@ pub fn plan_bids(
         .map(|l| {
             (
                 *l,
-                m.rules
-                    .min_of(*l)
+                (m.rules.min_of(*l) + bench_extra(*l))
+                    .min(m.rules.max_of(*l))
                     .saturating_sub(owned.iter().filter(|o| o.line == *l).count() as u32),
             )
         })
