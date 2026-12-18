@@ -32,9 +32,48 @@ pub struct Slot {
     pub goals: u32,
     pub csc: u32,
     pub rotaldo: bool,
+    /// bonus défense compris dans `note` (le départage du Tournoi l'enlève, §10)
+    pub def_bonus: f64,
 }
 
-const ROTALDO: Slot = Slot { line: Line::G, note: 2.5, goals: 0, csc: 0, rotaldo: true };
+const ROTALDO: Slot = Slot { line: Line::G, note: 2.5, goals: 0, csc: 0, rotaldo: true, def_bonus: 0.0 };
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Mode {
+    /// 3 / 1 / 0, égalités de duel à l'équipe à domicile (§5.2)
+    Ligue,
+    /// élimination directe : égalités de duel à l'attaque, nul départagé à la moyenne (§10)
+    Tournoi,
+}
+
+/// Ce que rapporte le match à `a` : 3 / 1 / 0 en ligue, 1 si qualifié en tournoi (0,5 au tirage au sort).
+pub fn result(a: &[Slot], b: &[Slot], a_home: bool, mode: Mode) -> f64 {
+    let ties = |home: bool| mode == Mode::Tournoi || home;
+    let (ga, gb) = (goals(a, b, ties(a_home)), goals(b, a, ties(!a_home)));
+    match (ga.cmp(&gb), mode) {
+        (std::cmp::Ordering::Greater, Mode::Ligue) => 3.0,
+        (std::cmp::Ordering::Greater, Mode::Tournoi) => 1.0,
+        (std::cmp::Ordering::Less, _) => 0.0,
+        (std::cmp::Ordering::Equal, Mode::Ligue) => 1.0,
+        (std::cmp::Ordering::Equal, Mode::Tournoi) => tiebreak(a, b),
+    }
+}
+
+/// Départage du Tournoi (§10) : moyenne des 11 sans bonus défense (capitaine compris),
+/// puis moyenne de l'attaque, du milieu, de la défense, du gardien, puis tirage au sort.
+fn tiebreak(a: &[Slot], b: &[Slot]) -> f64 {
+    let avg = |t: &[Slot], l: Option<Line>| {
+        let v: Vec<f64> = t.iter().filter(|s| l.is_none_or(|l| s.line == l)).map(|s| s.note - s.def_bonus).collect();
+        v.iter().sum::<f64>() / v.len().max(1) as f64
+    };
+    for l in [None, Some(Line::A), Some(Line::M), Some(Line::D), Some(Line::G)] {
+        let (x, y) = (avg(a, l), avg(b, l));
+        if (x - y).abs() > 1e-9 {
+            return if x > y { 1.0 } else { 0.0 };
+        }
+    }
+    0.5
+}
 
 /// Compo finale : changements tactiques, puis automatiques, puis Rotaldos (§4.1), avec les bonus.
 pub fn resolve(c: &Compo, perf: &dyn Fn(&str) -> Option<Played>) -> Vec<Slot> {
@@ -87,13 +126,12 @@ pub fn resolve(c: &Compo, perf: &dyn Fn(&str) -> Option<Played>) -> Vec<Slot> {
             };
             let Some(p) = perf(id) else { return Slot { line: *line, ..ROTALDO } };
             let mut note = p.note - malus;
-            if starter && *line == Line::D {
-                note += c.def_bonus;
-            }
+            let def_bonus = if starter && *line == Line::D { c.def_bonus } else { 0.0 };
+            note += def_bonus;
             if starter && c.captain.as_deref() == Some(id) {
                 note += 0.5;
             }
-            Slot { line: *line, note, goals: p.goals, csc: p.csc, rotaldo: false }
+            Slot { line: *line, note, goals: p.goals, csc: p.csc, rotaldo: false, def_bonus }
         })
         .collect()
 }
@@ -188,14 +226,15 @@ fn opponent(r: &mut Rng) -> Vec<Slot> {
             let goal = r.f() < GOAL_RATE[l];
             let bonus = if line == Line::D { 0.5 } else { 0.0 };
             let note = half(OPP_NOTE[l] + if goal { 1.0 } else { 0.0 } + NOTE_SD[l] * r.normal()) + bonus;
-            Slot { line, note, goals: goal as u32, csc: 0, rotaldo: false }
+            Slot { line, note, goals: goal as u32, csc: 0, rotaldo: false, def_bonus: bonus }
         })
         .collect()
 }
 
-/// Points attendus par match (3 / 1 / 0) d'une compo contre l'adversaire type, sur `n` matchs tirés,
-/// moitié à domicile. Même graine = mêmes tirages : les compos d'un même effectif se comparent à armes égales.
-pub fn expected_points(c: &Compo, squad: &[Scored], n: usize, seed: u64) -> f64 {
+/// Ce que rapporte en moyenne une compo contre l'adversaire type (`result` : points en ligue,
+/// probabilité de qualification en tournoi), sur `n` matchs tirés, moitié à domicile.
+/// Même graine = mêmes tirages : les compos d'un même effectif se comparent à armes égales.
+pub fn expected_points(c: &Compo, squad: &[Scored], n: usize, seed: u64, mode: Mode) -> f64 {
     let mut squad: Vec<&Scored> = squad.iter().collect();
     squad.sort_by(|a, b| a.p.id.cmp(&b.p.id));
     let index: std::collections::HashMap<&str, usize> = squad.iter().enumerate().map(|(i, s)| (s.p.id.as_str(), i)).collect();
@@ -205,13 +244,7 @@ pub fn expected_points(c: &Compo, squad: &[Scored], n: usize, seed: u64) -> f64 
         let day: Vec<Option<Played>> = squad.iter().map(|s| draw(&mut r, s)).collect();
         let me = resolve(c, &|id: &str| index.get(id).and_then(|&k| day[k]));
         let opp = opponent(&mut r);
-        let home = i % 2 == 0;
-        let (gf, ga) = (goals(&me, &opp, home), goals(&opp, &me, !home));
-        pts += match gf.cmp(&ga) {
-            std::cmp::Ordering::Greater => 3.0,
-            std::cmp::Ordering::Equal => 1.0,
-            std::cmp::Ordering::Less => 0.0,
-        };
+        pts += result(&me, &opp, i % 2 == 0, mode);
     }
     pts / n as f64
 }

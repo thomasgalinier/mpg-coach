@@ -62,8 +62,8 @@ export function useSquads(league: League) {
     setAll((a) => (a.some((x) => x.id === s.id) ? a.map((x) => (x.id === s.id ? s : x)) : [...a, s]));
     api.saveSquad(s).catch((e) => { toast.error(e.message); reload(); });
   };
-  const create = (name: string, ids: string[] = []) => {
-    const s: Squad = { id: Date.now().toString(36), league, name, ids };
+  const create = (name: string, ids: string[] = [], tournament = false) => {
+    const s: Squad = { id: Date.now().toString(36), league, name, ids, tournament };
     save(s);
     setCur(s.id);
   };
@@ -74,6 +74,7 @@ export function useSquads(league: League) {
     setSquad: (ids: string[]) => (cur ? save({ ...cur, ids }) : create('Mon équipe', ids)),
     select: setCur,
     setBonuses: (bonuses: Record<string, number>) => cur && save({ ...cur, bonuses }),
+    setTournament: (tournament: boolean) => cur && save({ ...cur, tournament }),
     rename: (name: string) => { if (cur) { save({ ...cur, name }); toast.success('Équipe renommée'); } },
     create,
     remove: () => {

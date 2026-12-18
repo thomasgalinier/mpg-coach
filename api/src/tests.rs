@@ -495,7 +495,7 @@ fn backtest() {
 #[test]
 fn match_mpg() {
     use crate::sim::*;
-    let slot = |line, note| Slot { line, note, goals: 0, csc: 0, rotaldo: false };
+    let slot = |line, note| Slot { line, note, goals: 0, csc: 0, rotaldo: false, def_bonus: 0.0 };
     let team = |g: f64, d: f64, m: f64, a: f64| {
         let mut v = vec![slot(Line::G, g)];
         v.extend([slot(Line::D, d); 4]);
@@ -539,6 +539,15 @@ fn match_mpg() {
         s.rotaldo = true;
     }
     assert_eq!(goals(&team(1.0, 1.0, 1.0, 1.0), &rot, true), 2, "7 Rotaldos = 2 CSC");
+    // Tournoi (§10) : 0-0, départage à la moyenne des 11 sans bonus défense
+    let a = team(5.0, 5.0, 5.0, 5.0);
+    let mut b = team(5.0, 4.5, 5.0, 5.0);
+    for s in &mut b[1..5] {
+        (s.note, s.def_bonus) = (s.note + 1.0, 1.0);
+    }
+    assert_eq!(result(&a, &b, false, Mode::Ligue), 1.0);
+    assert_eq!(result(&a, &b, false, Mode::Tournoi), 1.0, "la défense à 4,5 + 1 de bonus compte 4,5 au départage");
+    assert_eq!(result(&a, &a, true, Mode::Tournoi), 0.5, "égalité parfaite : tirage au sort");
 }
 
 /// Matchs MPG entiers rejoués sur les journées passées (TODO §1), entre effectifs tirés au hasard :
@@ -593,12 +602,18 @@ fn simulation() {
             .collect();
         compo(best_formation(&squad), None, true)
     };
-    let variants: Vec<(&str, Box<dyn Fn(&[&Sample]) -> Compo>)> = vec![
-        ("dispositif par somme (référence)", Box::new(app(2.2, Some(0.0), true))),
-        ("dispositif par simulation (app)", Box::new(move |team: &[&Sample]| {
+    // SIM_MODE=tournoi : matchs à élimination (§10), points = qualifications
+    let mode = if std::env::var("SIM_MODE").is_ok_and(|m| m == "tournoi") { Mode::Tournoi } else { Mode::Ligue };
+    let by_sim = move |m: Mode| {
+        move |team: &[&Sample]| {
             let squad: Vec<Scored> = team.iter().map(|s| score(s.stats.clone(), s.fx, &DEFAULT_WEIGHTS)).collect();
-            best_formation_sim(&squad, 400).compo()
-        })),
+            best_formation_sim(&squad, 400, m).compo()
+        }
+    };
+    let mut variants: Vec<(&str, Box<dyn Fn(&[&Sample]) -> Compo>)> = vec![
+        ("dispositif par somme (référence)", Box::new(app(2.2, Some(0.0), true))),
+        ("dispositif par simulation, ligue", Box::new(by_sim(Mode::Ligue))),
+        ("dispositif par simulation, tournoi", Box::new(by_sim(Mode::Tournoi))),
         ("sans changements tactiques", Box::new(app(2.2, None, true))),
         ("seuils −1", Box::new(app(2.2, Some(-1.0), true))),
         ("seuils −0,5", Box::new(app(2.2, Some(-0.5), true))),
@@ -608,6 +623,9 @@ fn simulation() {
         ("sans capitaine", Box::new(app(2.2, Some(0.0), false))),
         ("naïf (moyenne saison)", Box::new(naive)),
     ];
+    if mode == Mode::Tournoi {
+        variants.truncate(3);
+    }
     const TEAMS: usize = 10;
     const DRAFTS: usize = 30;
     // [variante] -> (points, victoires, nuls, écarts de points à la référence, buts)
@@ -663,27 +681,24 @@ fn simulation() {
                 order.insert(0, 0);
                 for i in 0..TEAMS / 2 {
                     let (h, a) = if r % 2 == 0 { (order[i], order[TEAMS - 1 - i]) } else { (order[TEAMS - 1 - i], order[i]) };
-                    let pts = |gf: u32, ga: u32| match gf.cmp(&ga) {
-                        std::cmp::Ordering::Greater => 3.0,
-                        std::cmp::Ordering::Equal => 1.0,
-                        _ => 0.0,
-                    };
-                    // chaque variante joue contre la référence, à domicile puis à l'extérieur
+                    // chaque variante joue contre la référence, à domicile puis à l'extérieur : (points, buts)
                     let res = |v: usize| {
                         let (hv, ar) = (&finals[v][h], &finals[0][a]);
                         let (hr, av) = (&finals[0][h], &finals[v][a]);
-                        let home = (goals(hv, ar, true), goals(ar, hv, false));
-                        let away = (goals(av, hr, false), goals(hr, av, true));
-                        [home, away]
+                        let tie = |home: bool| mode == Mode::Tournoi || home;
+                        [
+                            (result(hv, ar, true, mode), goals(hv, ar, tie(true))),
+                            (result(av, hr, false, mode), goals(av, hr, tie(false))),
+                        ]
                     };
+                    let win = if mode == Mode::Ligue { 3.0 } else { 1.0 };
                     let base = res(0);
                     for (v, e) in acc.iter_mut().enumerate() {
-                        for ((gf, ga), (bf, bg)) in res(v).into_iter().zip(base) {
-                            let p = pts(gf, ga);
+                        for ((p, gf), (b, _)) in res(v).into_iter().zip(base) {
                             e.0 += p;
-                            e.1 += (p == 3.0) as u32;
-                            e.2 += (p == 1.0) as u32;
-                            e.3.push(p - pts(bf, bg));
+                            e.1 += (p == win) as u32;
+                            e.2 += (mode == Mode::Ligue && p == 1.0) as u32;
+                            e.3.push(p - b);
                             e.4 += gf;
                         }
                     }
@@ -736,10 +751,10 @@ fn matchs_reels() {
                 let id = side["playersOnPitch"][i.to_string()]["playerId"].as_str().unwrap_or("rotaldo");
                 let p = &side["players"][id];
                 if p.is_null() {
-                    return Slot { line, note: 2.5, goals: 0, csc: 0, rotaldo: true };
+                    return Slot { line, note: 2.5, goals: 0, csc: 0, rotaldo: true, def_bonus: 0.0 };
                 }
                 let f = |k: &str| p[k].as_f64().unwrap_or(0.0);
-                Slot { line, note: f("rating") + f("bonusRating"), goals: f("goals") as u32, csc: f("ownGoals") as u32, rotaldo: false }
+                Slot { line, note: f("rating") + f("bonusRating"), goals: f("goals") as u32, csc: f("ownGoals") as u32, rotaldo: false, def_bonus: 0.0 }
             })
             .collect()
     };
@@ -786,13 +801,13 @@ fn compo_par_simulation() {
     let pool = pool();
     let squad: Vec<Scored> = tournament(&pool, 500.0, &[], &[]).players.into_iter().map(|p| p.s).collect();
     let t = Instant::now();
-    let l = best_formation_sim(&squad, 1000);
+    let l = best_formation_sim(&squad, 1000, crate::sim::Mode::Ligue);
     println!("compo par simulation : {:?}", t.elapsed());
     assert_eq!(l.xi.values().map(Vec::len).sum::<usize>(), 11);
-    assert_eq!(best_formation_sim(&squad, 1000).formation, l.formation, "tirages reproductibles");
-    let strong = crate::sim::expected_points(&l.compo(), &squad, 2000, 7);
+    assert_eq!(best_formation_sim(&squad, 1000, crate::sim::Mode::Ligue).formation, l.formation, "tirages reproductibles");
+    let strong = crate::sim::expected_points(&l.compo(), &squad, 2000, 7, crate::sim::Mode::Ligue);
     let weak: Vec<Scored> = squad.iter().cloned().map(|mut s| { s.next_index -= 1.0; s }).collect();
-    let low = crate::sim::expected_points(&l.compo(), &weak, 2000, 7);
+    let low = crate::sim::expected_points(&l.compo(), &weak, 2000, 7, crate::sim::Mode::Ligue);
     assert!(strong > low + 0.3, "{strong} contre {low}");
     assert!((0.5..2.8).contains(&strong), "points attendus plausibles : {strong}");
 }

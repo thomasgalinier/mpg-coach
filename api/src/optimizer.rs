@@ -518,12 +518,12 @@ impl Lineup {
 /// les buts MPG dépendent des lignes adverses franchies, pas seulement de la somme des notes.
 /// Simulation 2026/27 : +0,06 pt par match face au choix par somme. Choisir aussi les joueurs
 /// et le capitaine par simulation n'ajoute que +0,01 (dans le bruit) pour 4 fois plus de calcul.
-pub fn best_formation_sim(squad: &[Scored], n: usize) -> Lineup {
+pub fn best_formation_sim(squad: &[Scored], n: usize, mode: crate::sim::Mode) -> Lineup {
     let seed = squad.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, s| s.p.id.bytes().fold(h, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3)));
     FORMATIONS
         .iter()
         .filter_map(|(f, _)| best_lineup(squad, f, 7))
-        .map(|l| (crate::sim::expected_points(&l.compo(), squad, n, seed), l))
+        .map(|l| (crate::sim::expected_points(&l.compo(), squad, n, seed, mode), l))
         .max_by(|a, b| a.0.total_cmp(&b.0))
         .expect("au moins une formation")
         .1

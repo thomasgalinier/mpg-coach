@@ -13,8 +13,10 @@ Le moteur est vérifié sur 90 vrais matchs de ligue MPG (`tests::matchs_reels`,
 
 Compo choisie par simulation (18/12/2026) : pour chaque dispositif, 1 000 matchs tirés au hasard contre un adversaire type (notes tirées autour de l'indice, écart type mesuré par ligne, buts selon le taux de chaque joueur) ; on garde le dispositif qui rapporte le plus de points. **+0,06 pt par match** face au choix par somme d'indices. Testé sans gain mesurable (+0,01, dans le bruit) : choisir aussi les joueurs selon le risque ou le taux de buts, et le capitaine par simulation.
 
+Mode tournoi (18/12/2026, `SIM_MODE=tournoi`) : égalités de duel à l'attaque, nul départagé à la moyenne sans bonus défense (§10). En élimination directe, le dispositif par simulation qualifie **51,7 %** des fois contre 50 % pour le choix par somme. Optimiser pour le tournoi plutôt que pour la ligue ne change rien de mesurable (51,6 %) contre un adversaire type : l'effet favori / outsider demande de connaître l'adversaire réel du tour.
+
 Reste à régler avec la simulation :
-- jouer contre le vrai adversaire de la journée (synchro des ligues) plutôt qu'un adversaire type ;
+- jouer contre le vrai adversaire : en Tournoi, il est connu 1 h avant le tour (`/tournament/{id}/coach`, à relever avec un jeton pendant un tour) ; en ligue, via la synchro des ligues ;
 - l'écart type des notes propre à chaque joueur (régularité), au lieu de celui de sa ligne ;
 - la composition et l'ordre du banc ;
 - les atouts (pas encore simulés) ;

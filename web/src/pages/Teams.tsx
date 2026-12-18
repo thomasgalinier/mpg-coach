@@ -17,9 +17,9 @@ export function Teams({ squads, ready, open }: { squads: Squad[]; ready: boolean
       api.players(l).then((ps) => setNames((m) => ({ ...m, ...Object.fromEntries(ps.map((p) => [p.id, p])) }))).catch(() => {}),
     );
     teams.forEach(({ league, squad }) =>
-      api.lineup(league, { squad: squad.ids }).then((r) => setRes((m) => ({ ...m, [`${league}:${squad.id}`]: r }))).catch(() => {}),
+      api.lineup(league, { squad: squad.ids, tournament: !!squad.tournament }).then((r) => setRes((m) => ({ ...m, [`${league}:${squad.id}`]: r }))).catch(() => {}),
     );
-  }, [squads.map((s) => `${s.id}:${s.ids.join()}`).join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [squads.map((s) => `${s.id}:${s.tournament}:${s.ids.join()}`).join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!ready) return null;
   if (!teams.length)
@@ -50,7 +50,7 @@ export function Teams({ squads, ready, open }: { squads: Squad[]; ready: boolean
                     : <span className="grid size-12 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><Shirt className="size-6" /></span>}
                   <div className="min-w-0 flex-1">
                     <div className="text-lg font-semibold leading-tight">{squad.name}</div>
-                    <Badge className="mt-1">{LEAGUE_NAMES[league]}</Badge>
+                    <div className="mt-1 flex gap-1.5"><Badge>{LEAGUE_NAMES[league]}</Badge>{squad.tournament && <Badge variant="warning">Tournoi</Badge>}</div>
                   </div>
                 </div>
                 {r ? (

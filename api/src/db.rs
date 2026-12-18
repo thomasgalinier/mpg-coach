@@ -126,6 +126,9 @@ pub struct SquadDoc {
     /// maillot de l'équipe MPG synchronisée
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub jersey: Option<String>,
+    /// équipe de tournoi (REGLES §10) plutôt que de ligue : compo et atouts différents
+    #[serde(default)]
+    pub tournament: bool,
 }
 
 #[derive(Clone)]

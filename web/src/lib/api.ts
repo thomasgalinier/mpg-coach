@@ -94,7 +94,7 @@ export const api = {
     return call<any>(`${l}/import${dry ? '?dryRun=true' : ''}`, fd);
   },
   squads: () => call<Squad[]>('squads'),
-  saveSquad: (s: Squad) => call<Squad>(`squads/${s.id}`, { league: s.league, name: s.name, ids: s.ids, bonuses: s.bonuses ?? {} }, { method: 'PUT' }),
+  saveSquad: (s: Squad) => call<Squad>(`squads/${s.id}`, { league: s.league, name: s.name, ids: s.ids, bonuses: s.bonuses ?? {}, tournament: !!s.tournament }, { method: 'PUT' }),
   me: () => call<{ email: string }>('auth/me'),
   login: (email: string, password: string) => call<{ email: string }>('auth/login', { email, password }),
   mpgSync: (token: string) =>
@@ -111,6 +111,8 @@ export interface Squad {
   league: League;
   name: string;
   jersey?: string;
+  /** équipe de tournoi (REGLES §10) */
+  tournament?: boolean;
   ids: string[];
   /** stock d'atouts par nom (REGLES §7) ; absent tant qu'il n'est pas saisi */
   bonuses?: Record<string, number>;

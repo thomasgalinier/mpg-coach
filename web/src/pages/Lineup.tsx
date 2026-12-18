@@ -7,16 +7,21 @@ import { Row, Section } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Empty, PlayerPicker, PlayerRow } from '@/components/player';
 import { Input } from '@/components/ui/input';
+import { Segmented } from '@/components/ui/segmented';
 import { cn, fmt } from '@/lib/utils';
 
 const FORMATIONS = ['3-4-3', '3-5-2', '4-3-3', '4-4-2', '4-5-1', '5-3-2', '5-4-1'];
 const ORDER = 'GDMA';
 const ATOUTS = ['Zahia', 'Cheat code 18-26', 'Suarez', 'McDo+', 'Valise à Nanard', '4-2-4', 'Miroir', "Tonton Pat'"];
 
-export function Lineup({ league, players, squad, setSquad, fixtures, stock, setStock }: {
+const MODES = [['ligue', 'Ligue'], ['tournoi', 'Tournoi']] as const;
+
+export function Lineup({ league, players, squad, setSquad, fixtures, stock, setStock, tournament, setTournament }: {
   league: League; players: Player[]; squad: string[]; setSquad: (ids: string[]) => void; fixtures: Map<string, string>;
   /** stock d'atouts de l'équipe ; vide tant qu'il n'est pas saisi (tout est proposé) */
   stock: Record<string, number> | undefined; setStock: (s: Record<string, number>) => void;
+  /** équipe de tournoi : égalités à l'attaque, départage à la moyenne, pas d'atouts (REGLES §10) */
+  tournament: boolean; setTournament: (t: boolean) => void;
 }) {
   const [formation, setFormation] = useState('auto');
   const [res, setRes] = useState<LineupRes | null>(null);
@@ -27,8 +32,8 @@ export function Lineup({ league, players, squad, setSquad, fixtures, stock, setS
 
   useEffect(() => {
     if (!squad.length) return setRes(null);
-    api.lineup(league, { squad, formation: formation === 'auto' ? undefined : formation }).then(setRes).catch((e) => toast.error(e.message));
-  }, [league, squad.join(','), formation]); // eslint-disable-line react-hooks/exhaustive-deps
+    api.lineup(league, { squad, formation: formation === 'auto' ? undefined : formation, tournament }).then(setRes).catch((e) => toast.error(e.message));
+  }, [league, squad.join(','), formation, tournament]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const name = (id: string | null) => byId.get(id ?? '')?.name ?? '';
   const subText = (s: LineupRes['subs'][number]) => `${name(s.playerIn)} pour ${name(s.playerOut)} si < ${fmt(s.below, 1)}`;
@@ -50,6 +55,7 @@ export function Lineup({ league, players, squad, setSquad, fixtures, stock, setS
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <div>
+        {squad.length > 0 && <Segmented label="Type de match" value={tournament ? 'tournoi' : 'ligue'} onChange={(v) => setTournament(v === 'tournoi')} options={MODES} className="mb-3 w-full sm:w-auto" />}
         <div className="mb-3 flex items-center justify-between gap-3">
           <p className="text-[15px] text-muted-foreground">
             {res ? <>Indice moyen <b className="text-foreground tabular">{fmt(Object.values(res.xi).flat().reduce((s, p) => s + p.nextIndex, 0) / 11)}</b></> : 'Ajoutez votre effectif'}
@@ -97,13 +103,13 @@ export function Lineup({ league, players, squad, setSquad, fixtures, stock, setS
             {res.subs.map((s) => <Row key={s.playerIn} className="text-[15px]"><span><b>{name(s.playerIn)}</b> pour {name(s.playerOut)}</span><span className="ml-auto tabular text-muted-foreground">si &lt; {fmt(s.below, 1)}</span></Row>)}
           </Section>
         )}
-        {res && (
+        {res && !tournament && (
           <Section title="Atouts" footer="Gain attendu en points de note, sans connaître l'adversaire. Un seul atout par match. Valise, 4-2-4, Miroir et Tonton Pat' dépendent de l'adversaire.">
             {bonuses.map((b, i) => <Row key={b.name} className="text-[15px]"><span><b>{b.name}</b>{b.target && <> sur {name(b.target)}</>}{i === 0 && <span className="ml-2 text-[13px] text-link">conseillé</span>}</span><span className="ml-auto tabular text-muted-foreground">{b.target || b.name === 'Zahia' ? `+${fmt(b.gain, 1)}` : `−${fmt(b.gain, 1)} adv.`}</span></Row>)}
             {!bonuses.length && <Row className="text-muted-foreground">Aucun de ces atouts en stock</Row>}
           </Section>
         )}
-        {res && (
+        {res && !tournament && (
           <Section title="Mon stock d'atouts" footer={known ? undefined : 'Non saisi : tous les atouts sont proposés.'}>
             {ATOUTS.map((a) => (
               <Row key={a} className="text-[15px]">

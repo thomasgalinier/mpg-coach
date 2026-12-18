@@ -128,9 +128,9 @@ function Coach({ user, logout }: { user: string; logout: () => void }) {
           {players.error && <p className="mb-4 rounded-xl bg-destructive/10 p-4 text-destructive">API injoignable : {players.error}</p>}
           {tab === 'equipes' && <div className="mb-6 max-w-xl"><MpgSync onDone={sq.reload} /></div>}
           {tab === 'equipes' && <Teams squads={sq.all} ready={sq.ready} open={openTeam} />}
-          {tab === 'compo' && <Lineup league={league} players={list} squad={squad} setSquad={setSquad} fixtures={fixtures} stock={sq.current?.bonuses} setStock={sq.setBonuses} />}
+          {tab === 'compo' && <Lineup league={league} players={list} squad={squad} setSquad={setSquad} fixtures={fixtures} stock={sq.current?.bonuses} setStock={sq.setBonuses} tournament={!!sq.current?.tournament} setTournament={sq.setTournament} />}
           {tab === 'joueurs' && <Players players={list} squad={squad} toggle={toggle} />}
-          {tab === 'mercato' && mercato === 'tournoi' && <Tournament league={league} players={list} saveAs={(n, ids) => sq.create(n, ids)} />}
+          {tab === 'mercato' && mercato === 'tournoi' && <Tournament league={league} players={list} saveAs={(n, ids) => sq.create(n, ids, true)} />}
           {tab === 'mercato' && mercato === 'encheres' && <Auction league={league} players={list} setSquad={setSquad} />}
           {tab === 'ligue' && <LeaguePage league={league} />}
           {tab === 'compte' && (

@@ -102,6 +102,8 @@ struct SquadBody {
     ids: Vec<String>,
     #[serde(default)]
     bonuses: HashMap<String, u32>,
+    #[serde(default)]
+    tournament: bool,
 }
 
 async fn squad_put(State(st): S, h: HeaderMap, Path(id): Path<String>, Json(b): Json<SquadBody>) -> R {
@@ -115,7 +117,7 @@ async fn squad_put(State(st): S, h: HeaderMap, Path(id): Path<String>, Json(b): 
         return Err(ApiError(StatusCode::FORBIDDEN, "équipe d'un autre compte".into()));
     }
     let jersey = st.db.squads.find_one(doc! {"id": &id, "owner": &me}).await?.and_then(|s| s.jersey);
-    let d = SquadDoc { id: id.clone(), league: b.league, name, ids: b.ids, owner: Some(me.clone()), bonuses: b.bonuses, jersey };
+    let d = SquadDoc { id: id.clone(), league: b.league, name, ids: b.ids, owner: Some(me.clone()), bonuses: b.bonuses, jersey, tournament: b.tournament };
     st.db.squads.replace_one(doc! {"id": &id, "owner": &me}, &d).upsert(true).await?;
     Ok(Json(json!(d)))
 }
@@ -357,6 +359,9 @@ async fn sales(State(st): S, Path(l): Path<String>, Json(b): Json<SalesBody>) ->
 struct LineupBody {
     squad: Vec<String>,
     formation: Option<String>,
+    /// équipe de tournoi : égalités à l'attaque, départage à la moyenne, pas d'atouts (REGLES §10)
+    #[serde(default)]
+    tournament: bool,
 }
 
 async fn lineup(State(st): S, Path(l): Path<String>, Json(b): Json<LineupBody>) -> R<Lineup> {
@@ -366,12 +371,15 @@ async fn lineup(State(st): S, Path(l): Path<String>, Json(b): Json<LineupBody>) 
         .into_iter()
         .filter(|s| ids.contains(&s.p.id))
         .collect();
-    Ok(Json(
-        match b.formation.as_deref().filter(|f| !f.is_empty()) {
-            Some(f) => best_lineup(&squad, f, 7).ok_or_else(|| bad("formation inconnue"))?,
-            None => best_formation_sim(&squad, 1000),
-        },
-    ))
+    let mode = if b.tournament { crate::sim::Mode::Tournoi } else { crate::sim::Mode::Ligue };
+    let mut l = match b.formation.as_deref().filter(|f| !f.is_empty()) {
+        Some(f) => best_lineup(&squad, f, 7).ok_or_else(|| bad("formation inconnue"))?,
+        None => best_formation_sim(&squad, 1000, mode),
+    };
+    if b.tournament {
+        l.bonuses.clear();
+    }
+    Ok(Json(l))
 }
 
 async fn standings(State(st): S, Path(l): Path<String>) -> R {
