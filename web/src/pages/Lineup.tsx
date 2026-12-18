@@ -9,6 +9,7 @@ import { Empty, PlayerPicker, PlayerRow } from '@/components/player';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { cn, fmt } from '@/lib/utils';
+import { useStored } from '@/lib/hooks';
 
 const FORMATIONS = ['3-4-3', '3-5-2', '4-3-3', '4-4-2', '4-5-1', '5-3-2', '5-4-1'];
 const ORDER = 'GDMA';
@@ -16,7 +17,9 @@ const ATOUTS = ['Zahia', 'Cheat code 18-26', 'Suarez', 'McDo+', 'Valise à Nanar
 
 const MODES = [['ligue', 'Ligue'], ['tournoi', 'Tournoi']] as const;
 
-export function Lineup({ league, players, squad, setSquad, fixtures, stock, setStock, tournament, setTournament }: {
+export function Lineup({ squadId, league, players, squad, setSquad, fixtures, stock, setStock, tournament, setTournament }: {
+  /** id de l'équipe : la dernière compo copiée est retenue par équipe */
+  squadId?: string;
   league: League; players: Player[]; squad: string[]; setSquad: (ids: string[]) => void; fixtures: Map<string, string>;
   /** stock d'atouts de l'équipe ; vide tant qu'il n'est pas saisi (tout est proposé) */
   stock: Record<string, number> | undefined; setStock: (s: Record<string, number>) => void;
@@ -28,6 +31,11 @@ export function Lineup({ league, players, squad, setSquad, fixtures, stock, setS
   const known = stock && Object.keys(stock).length > 0;
   const bonuses = res?.bonuses.filter((b) => !known || (stock[b.name] ?? 0) > 0) ?? [];
   const byId = new Map(players.map((p) => [p.id, p]));
+  // dernière compo copiée (donc saisie sur MPG) : on la compare aux dernières infos d'absences
+  const [sent, setSent] = useStored<{ at: string; xi: string[] } | null>(`compo-${squadId ?? league}`, null);
+  const hurt = (sent?.xi ?? [])
+    .map((id) => byId.get(id))
+    .filter((p): p is Player => !!p && (!p.available || p.playProb < 0.5));
   const mine = squad.map((id) => byId.get(id)).filter((p): p is Player => !!p).sort((a, b) => ORDER.indexOf(a.line) - ORDER.indexOf(b.line) || b.nextIndex - a.nextIndex);
 
   useEffect(() => {
@@ -44,6 +52,7 @@ export function Lineup({ league, players, squad, setSquad, fixtures, stock, setS
       + res.subs.map((s) => `\nChangement : ${subText(s)}`).join('');
     try {
       await navigator.clipboard.writeText(t);
+      setSent({ at: new Date().toISOString(), xi: Object.values(res.xi).flat().map((p) => p.id) });
       toast.success('Compo copiée');
     } catch {
       toast.error('Copie refusée par le navigateur');
@@ -55,6 +64,13 @@ export function Lineup({ league, players, squad, setSquad, fixtures, stock, setS
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
       <div>
+        {hurt.length > 0 && sent && (
+          <div role="alert" className="mb-3 rounded-xl bg-destructive/10 p-3 text-[15px]">
+            <b>Ta compo n'est plus bonne.</b> Depuis que tu l'as copiée le {new Date(sent.at).toLocaleDateString('fr-FR')} :{' '}
+            {hurt.map((p) => `${p.name} (${p.injury ?? (p.available ? 'incertain' : 'absent')})`).join(', ')}.
+            {' '}La compo ci-dessous en tient compte : recopie-la sur MPG.
+          </div>
+        )}
         {squad.length > 0 && <Segmented label="Type de match" value={tournament ? 'tournoi' : 'ligue'} onChange={(v) => setTournament(v === 'tournoi')} options={MODES} className="mb-3 w-full sm:w-auto" />}
         <div className="mb-3 flex items-center justify-between gap-3">
           <p className="text-[15px] text-muted-foreground">

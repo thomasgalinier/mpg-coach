@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Card, Row, Section } from '@/components/ui/card';
 import { Empty, PlayerPicker, PlayerRow, Stepper } from '@/components/player';
 import { RulesEditor } from '@/components/rules';
-import { fmt } from '@/lib/utils';
+import { byLine, fmt, LINE_NAMES } from '@/lib/utils';
 import { useAsk } from '@/components/ask';
 
 type Result = Awaited<ReturnType<typeof api.tournament>>;
@@ -79,9 +79,11 @@ export function Tournament({ league, players, saveAs }: { league: League; player
         {res?.feasible && (
           <>
             <Kpis items={[[String(res.totalCost), 'M€ dépensés'], [String(res.leftover), 'M€ restants'], [fmt(res.totalValue, 1), 'valeur totale']]} />
-            <Section title={`${res.players.length} joueurs`}>
-              {res.players.map((p) => <PlayerRow key={p.id} p={p} right={<span className="font-semibold tabular">{p.cost} M€</span>} />)}
-            </Section>
+            {byLine(res.players, (p) => p.line, (p) => p.cost ?? 0).map(([line, group]) => (
+              <Section key={line} title={`${LINE_NAMES[line]} · ${group.length}`}>
+                {group.map((p) => <PlayerRow key={p.id} p={p} right={<span className="font-semibold tabular">{p.cost} M€</span>} />)}
+              </Section>
+            ))}
             <Button variant="tinted" size="lg" className="mt-3 w-full" onClick={async () => { const n = await ask('Nom de cette équipe', 'Tournoi'); if (n) { saveAs(n, res.players.map((p) => p.id)); toast.success(`« ${n} » enregistrée, va voir la compo`); } }}>Enregistrer comme effectif</Button>
           </>
         )}

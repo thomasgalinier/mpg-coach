@@ -10,7 +10,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { Empty, PlayerPicker, PlayerRow, Pos, Status, Stepper } from '@/components/player';
 import { RulesEditor } from '@/components/rules';
 import { Kpis } from './Tournament';
-import { fmt } from '@/lib/utils';
+import { byLine, fmt, LINE_NAMES } from '@/lib/utils';
 
 type Style = 'prudent' | 'equilibre' | 'agressif';
 interface Draft {
@@ -25,7 +25,6 @@ interface Draft {
 const fresh = (): Draft => ({ managers: 8, budget: 500, style: 'equilibre', rules: DEFAULT_RULES, round: 1, owned: [], taken: [] });
 type Outcome = { won: boolean | null; price: string };
 const STYLES = [['prudent', 'Prudent'], ['equilibre', 'Équilibré'], ['agressif', 'Agressif']] as const;
-const LINE_NAMES: Record<Line, string> = { G: 'Gardiens', D: 'Défenseurs', M: 'Milieux', A: 'Attaquants' };
 
 export function Auction({ league, players, setSquad }: { league: League; players: Player[]; setSquad: (ids: string[]) => void }) {
   const [d, setD] = useStored<Draft>(`draft-${league}`, fresh());
@@ -117,8 +116,9 @@ export function Auction({ league, players, setSquad }: { league: League; players
         {plan?.feasible && (
           <>
             <Kpis items={[[String(plan.bids.length), 'mises'], [String(total), 'M€ engagés'], [String(left - total), 'M€ réserve']]} />
-            <Section title="Mes mises" footer="Ajuste une mise, puis indique le résultat du tour. Si tu perds, note le prix gagnant : l'algo apprend des vrais prix.">
-              {plan.bids.map((b) => {
+            {byLine(plan.bids, (b) => b.player.line, (b) => b.bid).map(([line, group], gi, groups) => (
+            <Section key={line} title={`${LINE_NAMES[line]} · ${group.length}`} footer={gi === groups.length - 1 ? "Ajuste une mise, puis indique le résultat du tour. Si tu perds, note le prix gagnant : l'algo apprend des vrais prix." : undefined}>
+              {group.map((b) => {
                 const o = out[b.player.id];
                 return (
                   <Row key={b.player.id} className="flex-wrap">
@@ -137,6 +137,7 @@ export function Auction({ league, players, setSquad }: { league: League; players
                 );
               })}
             </Section>
+            ))}
             <Button className="mt-3 w-full" onClick={applyRound}>Valider le tour</Button>
             <Section title="Plans B">
               {(Object.entries(plan.backups) as [Line, AuctionPlan['backups'][Line]][]).filter(([, v]) => v?.length).map(([l, v]) => (
