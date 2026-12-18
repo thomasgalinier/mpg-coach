@@ -369,7 +369,7 @@ async fn lineup(State(st): S, Path(l): Path<String>, Json(b): Json<LineupBody>) 
     Ok(Json(
         match b.formation.as_deref().filter(|f| !f.is_empty()) {
             Some(f) => best_lineup(&squad, f, 7).ok_or_else(|| bad("formation inconnue"))?,
-            None => best_formation(&squad),
+            None => best_formation_sim(&squad, 1000),
         },
     ))
 }

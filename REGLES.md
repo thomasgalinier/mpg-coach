@@ -235,11 +235,11 @@ gardien : si n > note du gardien adverse → BUT MPG
 | Tournoi : 250 M€, 18 joueurs maximum, 3 joueurs maximum par club | ✅ valeurs par défaut du sac à dos, modifiables |
 | 7 dispositifs, banc de 7 dont 1 G | ✅ compo |
 | Bonus défense (+0,5 / +1) | ✅ ajouté au score de chaque dispositif (`defense_bonus`) |
-| Buts MPG (franchissement des lignes) | ❌ la compo maximise un indice de note, pas des buts attendus |
+| Buts MPG (franchissement des lignes) | ✅ moteur de match (`sim.rs`) ; le dispositif est choisi en simulant des matchs contre un adversaire type |
 | Banc qui couvre G, D, M et A, rangé dans l'ordre du poste | ✅ compo |
 | Poste vide compté comme Rotaldo (2,5) | ✅ score de la compo, sans ses CSC |
 | Changements tactiques programmés (seuils) | ✅ conseillés : 6 max, même poste, seuil = indice du remplaçant − bonus perdus par le titulaire (défense, capitaine), arrondi au demi-point inférieur, + 1 (réglé par la simulation de matchs) |
 | Capitaine (+0,5, hors gardien) | ✅ conseillé : meilleur joueur de champ selon l'indice et la probabilité de jouer |
 | Bonus (Valise, Zahia, Suarez, Cheat code, 4-2-4, Miroir, McDo+, Tonton Pat') | 🟡 conseil : Zahia, Cheat code, Suarez et McDo+ (cible) classés par gain attendu, filtrés par le stock saisi ; les autres dépendent de l'adversaire |
-| Arrêt MPG du gardien (note ≥ 8) | ❌ |
+| Arrêt MPG du gardien (note ≥ 8) | 🟡 dans le moteur de match, donc dans le choix du dispositif ; seuil à vérifier (§5.3) |
 | Mode Expert (vente à la cote, +50 M€) | ❌ |

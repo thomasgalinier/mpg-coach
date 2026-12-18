@@ -11,11 +11,13 @@ Résultats 2026/27 :
 
 Le moteur est vérifié sur 90 vrais matchs de ligue MPG (`tests::matchs_reels`, journées relevées par `GET /division/{id}/game-week/{n}/matches`) : 89 scores exacts. Le seul écart est un gardien à 8 sans arrêt MPG (REGLES §5.3, à vérifier).
 
+Compo choisie par simulation (18/12/2026) : pour chaque dispositif, 1 000 matchs tirés au hasard contre un adversaire type (notes tirées autour de l'indice, écart type mesuré par ligne, buts selon le taux de chaque joueur) ; on garde le dispositif qui rapporte le plus de points. **+0,06 pt par match** face au choix par somme d'indices. Testé sans gain mesurable (+0,01, dans le bruit) : choisir aussi les joueurs selon le risque ou le taux de buts, et le capitaine par simulation.
+
 Reste à régler avec la simulation :
-- le choix du dispositif (aujourd'hui une somme d'indices + bonus défense, sans buts MPG) ;
+- jouer contre le vrai adversaire de la journée (synchro des ligues) plutôt qu'un adversaire type ;
+- l'écart type des notes propre à chaque joueur (régularité), au lieu de celui de sa ligne ;
 - la composition et l'ordre du banc ;
 - les atouts (pas encore simulés) ;
-- l'arrêt MPG du gardien dans le choix de la compo.
 
 ## 2. Ensuite
 

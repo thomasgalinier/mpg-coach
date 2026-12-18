@@ -13,7 +13,6 @@ mod news;
 mod optimizer;
 mod routes;
 mod scoring;
-#[cfg(test)]
 mod sim;
 #[cfg(test)]
 mod tests;

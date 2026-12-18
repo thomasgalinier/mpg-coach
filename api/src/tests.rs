@@ -594,7 +594,11 @@ fn simulation() {
         compo(best_formation(&squad), None, true)
     };
     let variants: Vec<(&str, Box<dyn Fn(&[&Sample]) -> Compo>)> = vec![
-        ("app actuelle (référence)", Box::new(app(2.2, Some(0.0), true))),
+        ("dispositif par somme (référence)", Box::new(app(2.2, Some(0.0), true))),
+        ("dispositif par simulation (app)", Box::new(move |team: &[&Sample]| {
+            let squad: Vec<Scored> = team.iter().map(|s| score(s.stats.clone(), s.fx, &DEFAULT_WEIGHTS)).collect();
+            best_formation_sim(&squad, 400).compo()
+        })),
         ("sans changements tactiques", Box::new(app(2.2, None, true))),
         ("seuils −1", Box::new(app(2.2, Some(-1.0), true))),
         ("seuils −0,5", Box::new(app(2.2, Some(-0.5), true))),
@@ -694,7 +698,7 @@ fn simulation() {
         n,
         rotaldos.0 as f64 / rotaldos.1 as f64
     );
-    println!("{:<30} {:>7} {:>6} {:>6} {:>6} {:>16}", "contre l'app actuelle", "pts/m", "V %", "N %", "buts", "écart (± 2 σ)");
+    println!("{:<30} {:>7} {:>6} {:>6} {:>6} {:>16}", "contre la référence", "pts/m", "V %", "N %", "buts", "écart (± 2 σ)");
     for ((name, _), (p, w, d, diff, g)) in variants.iter().zip(&acc) {
         let m = diff.iter().sum::<f64>() / n;
         let sd = (diff.iter().map(|x| (x - m).powi(2)).sum::<f64>() / n).sqrt();
@@ -774,4 +778,21 @@ fn matchs_reels() {
     }
     println!("{ok} scores exacts sur {all}");
     assert!(all > 0 && ok * 100 >= all * 95, "moteur trop loin des vrais scores : {ok}/{all}");
+}
+
+/// Compo par simulation : onze complet, même résultat à chaque appel, et une équipe affaiblie fait moins de points.
+#[test]
+fn compo_par_simulation() {
+    let pool = pool();
+    let squad: Vec<Scored> = tournament(&pool, 500.0, &[], &[]).players.into_iter().map(|p| p.s).collect();
+    let t = Instant::now();
+    let l = best_formation_sim(&squad, 1000);
+    println!("compo par simulation : {:?}", t.elapsed());
+    assert_eq!(l.xi.values().map(Vec::len).sum::<usize>(), 11);
+    assert_eq!(best_formation_sim(&squad, 1000).formation, l.formation, "tirages reproductibles");
+    let strong = crate::sim::expected_points(&l.compo(), &squad, 2000, 7);
+    let weak: Vec<Scored> = squad.iter().cloned().map(|mut s| { s.next_index -= 1.0; s }).collect();
+    let low = crate::sim::expected_points(&l.compo(), &weak, 2000, 7);
+    assert!(strong > low + 0.3, "{strong} contre {low}");
+    assert!((0.5..2.8).contains(&strong), "points attendus plausibles : {strong}");
 }

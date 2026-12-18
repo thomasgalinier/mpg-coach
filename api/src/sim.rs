@@ -1,6 +1,7 @@
 //! Moteur de match MPG en remplacements tactiques (REGLES §2, §4.1, §5, §6), sans atouts.
-//! Sert au backtest « simulation » de `tests.rs` : rejouer des journées passées avec les vraies notes.
-use crate::domain::Line;
+//! Sert à choisir la compo (matchs tirés au hasard, `expected_points`) et au backtest
+//! « simulation » de `tests.rs`, qui rejoue des journées passées avec les vraies notes.
+use crate::domain::{Line, Scored};
 
 /// Ce qu'un joueur a fait sur la journée, s'il a joué.
 #[derive(Debug, Clone, Copy)]
@@ -133,4 +134,84 @@ pub fn goals(att: &[Slot], def: &[Slot], att_wins_ties: bool) -> u32 {
         })
         .count() as u32;
     real + csc + mpg
+}
+
+/// Générateur pseudo-aléatoire (xorshift) : reproductible, sans dépendance.
+pub struct Rng(pub u64);
+
+impl Rng {
+    pub fn f(&mut self) -> f64 {
+        self.0 ^= self.0 << 13;
+        self.0 ^= self.0 >> 7;
+        self.0 ^= self.0 << 17;
+        (self.0 >> 11) as f64 / (1u64 << 53) as f64
+    }
+    /// loi normale centrée réduite (Box-Muller)
+    fn normal(&mut self) -> f64 {
+        (-2.0 * (1.0 - self.f()).ln()).sqrt() * (std::f64::consts::TAU * self.f()).cos()
+    }
+}
+
+/// Mesuré sur les 4 grands championnats, saison 2026/27, par ligne G, D, M, A :
+/// écart type des notes d'un même joueur d'un match à l'autre…
+const NOTE_SD: [f64; 4] = [1.15, 0.83, 0.79, 0.87];
+/// … buts par match joué…
+const GOAL_RATE: [f64; 4] = [0.0, 0.037, 0.09, 0.21];
+/// … et note moyenne d'un titulaire adverse type (un peu au-dessus de la moyenne des joueurs notés).
+const OPP_NOTE: [f64; 4] = [5.6, 5.3, 5.5, 5.4];
+
+fn half(x: f64) -> f64 {
+    ((x * 2.0).round() / 2.0).clamp(0.5, 10.0)
+}
+
+/// Une journée tirée au hasard : le joueur joue selon `play_prob`, marque selon son taux de buts
+/// (lissé vers celui de sa ligne), et sa note est tirée autour de son indice.
+pub fn draw(r: &mut Rng, s: &Scored) -> Option<Played> {
+    if !s.available || r.f() >= s.play_prob {
+        return None;
+    }
+    let l = s.line as usize;
+    let rate = ((s.p.goals as f64 + 2.0 * GOAL_RATE[l]) / (s.p.nb_notes as f64 + 2.0)).min(0.8);
+    let goal = r.f() < rate;
+    // un but fait monter la note : l'indice moyen est réparti entre matchs avec et sans but
+    let mu = s.next_index - rate + if goal { 1.0 } else { 0.0 };
+    Some(Played { note: half(mu + NOTE_SD[l] * r.normal()), goals: goal as u32, csc: 0 })
+}
+
+/// Adversaire type : 4-4-2 complet, bonus défense compris.
+fn opponent(r: &mut Rng) -> Vec<Slot> {
+    [(Line::G, 1), (Line::D, 4), (Line::M, 4), (Line::A, 2)]
+        .into_iter()
+        .flat_map(|(line, n)| std::iter::repeat_n(line, n))
+        .map(|line| {
+            let l = line as usize;
+            let goal = r.f() < GOAL_RATE[l];
+            let bonus = if line == Line::D { 0.5 } else { 0.0 };
+            let note = half(OPP_NOTE[l] + if goal { 1.0 } else { 0.0 } + NOTE_SD[l] * r.normal()) + bonus;
+            Slot { line, note, goals: goal as u32, csc: 0, rotaldo: false }
+        })
+        .collect()
+}
+
+/// Points attendus par match (3 / 1 / 0) d'une compo contre l'adversaire type, sur `n` matchs tirés,
+/// moitié à domicile. Même graine = mêmes tirages : les compos d'un même effectif se comparent à armes égales.
+pub fn expected_points(c: &Compo, squad: &[Scored], n: usize, seed: u64) -> f64 {
+    let mut squad: Vec<&Scored> = squad.iter().collect();
+    squad.sort_by(|a, b| a.p.id.cmp(&b.p.id));
+    let index: std::collections::HashMap<&str, usize> = squad.iter().enumerate().map(|(i, s)| (s.p.id.as_str(), i)).collect();
+    let mut r = Rng(seed | 1);
+    let mut pts = 0.0;
+    for i in 0..n {
+        let day: Vec<Option<Played>> = squad.iter().map(|s| draw(&mut r, s)).collect();
+        let me = resolve(c, &|id: &str| index.get(id).and_then(|&k| day[k]));
+        let opp = opponent(&mut r);
+        let home = i % 2 == 0;
+        let (gf, ga) = (goals(&me, &opp, home), goals(&opp, &me, !home));
+        pts += match gf.cmp(&ga) {
+            std::cmp::Ordering::Greater => 3.0,
+            std::cmp::Ordering::Equal => 1.0,
+            std::cmp::Ordering::Less => 0.0,
+        };
+    }
+    pts / n as f64
 }

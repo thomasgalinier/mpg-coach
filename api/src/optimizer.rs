@@ -501,6 +501,36 @@ pub fn best_lineup(squad: &[Scored], formation: &str, bench_size: usize) -> Opti
     })
 }
 
+impl Lineup {
+    /// La compo telle qu'on la saisit sur MPG, pour le moteur de match.
+    pub fn compo(&self) -> crate::sim::Compo {
+        crate::sim::Compo {
+            xi: Line::ALL.iter().flat_map(|l| self.xi[l].iter().map(move |s| (*l, s.p.id.clone()))).collect(),
+            bench: self.bench.iter().map(|s| (s.line, s.p.id.clone())).collect(),
+            captain: self.captain.clone(),
+            subs: self.subs.iter().map(|t| (t.player_in.clone(), t.player_out.clone(), t.below)).collect(),
+            def_bonus: defense_bonus(self.xi[&Line::D].len() as u32),
+        }
+    }
+}
+
+/// Dispositif choisi en simulant des matchs contre un adversaire type (`sim::expected_points`) :
+/// les buts MPG dépendent des lignes adverses franchies, pas seulement de la somme des notes.
+/// Simulation 2026/27 : +0,06 pt par match face au choix par somme. Choisir aussi les joueurs
+/// et le capitaine par simulation n'ajoute que +0,01 (dans le bruit) pour 4 fois plus de calcul.
+pub fn best_formation_sim(squad: &[Scored], n: usize) -> Lineup {
+    let seed = squad.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, s| s.p.id.bytes().fold(h, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3)));
+    FORMATIONS
+        .iter()
+        .filter_map(|(f, _)| best_lineup(squad, f, 7))
+        .map(|l| (crate::sim::expected_points(&l.compo(), squad, n, seed), l))
+        .max_by(|a, b| a.0.total_cmp(&b.0))
+        .expect("au moins une formation")
+        .1
+}
+
+/// Dispositif à la plus grosse somme d'indices (ancien choix, gardé comme référence de la simulation).
+#[cfg_attr(not(test), allow(dead_code))]
 pub fn best_formation(squad: &[Scored]) -> Lineup {
     FORMATIONS
         .iter()
