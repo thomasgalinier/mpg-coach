@@ -62,7 +62,7 @@ export function Tournament({ league, players, saveAs }: { league: League; player
           <Row className="justify-between"><span>Budget</span><Stepper label="budget" value={budget} step={10} min={50} max={2000} onChange={setBudget} /></Row>
           <Row className="justify-between"><span>Max par club <span className="text-[13px] text-muted-foreground">(0 = libre)</span></span><Stepper label="max par club" value={maxPerClub} min={0} max={10} onChange={setMaxPerClub} /></Row>
         </Section>
-        <RulesEditor rules={rules} set={setRules} />
+        <RulesEditor rules={rules} set={setRules} defaults={TOURNAMENT_RULES} />
         <Section title="Joueurs imposés">
           {chips(locked, setLocked)}
           <PlayerPicker players={players} label="Imposer un joueur" exclude={[...locked, ...excluded]} onPick={(id) => setLocked([...locked, id])} />

@@ -90,7 +90,7 @@ export function Auction({ league, players, setSquad }: { league: League; players
           <Row className="justify-between"><span>Budget de départ</span><Stepper label="budget" value={d.budget} step={10} min={100} max={2000} onChange={(budget) => setD({ ...d, budget })} /></Row>
           <Row className="flex-col items-stretch gap-2"><span>Style</span><Segmented label="Style" value={d.style} onChange={(style) => setD({ ...d, style })} options={STYLES} /></Row>
         </Section>
-        <RulesEditor rules={d.rules} set={(rules) => setD({ ...d, rules })} />
+        <RulesEditor rules={d.rules} set={(rules) => setD({ ...d, rules })} defaults={DEFAULT_RULES} />
         <Section title="Mon effectif">
           {d.owned.map((o) => {
             const p = byId.get(o.id);
