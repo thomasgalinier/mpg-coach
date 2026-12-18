@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { toast } from 'sonner';
-import { api, DEFAULT_RULES, type League, type Player, type Rules } from '@/lib/api';
+import { api, TOURNAMENT_RULES, type League, type Player, type Rules } from '@/lib/api';
 import { useStored } from '@/lib/hooks';
 import { Button } from '@/components/ui/button';
 import { Card, Row, Section } from '@/components/ui/card';
@@ -27,9 +27,9 @@ export function Kpis({ items }: { items: [string, string][] }) {
 
 export function Tournament({ league, players, saveAs }: { league: League; players: Player[]; saveAs: (name: string, ids: string[]) => void }) {
   const [askNode, ask] = useAsk();
-  const [budget, setBudget] = useStored(`t-budget-${league}`, 500);
-  const [rules, setRules] = useStored<Rules>(`t-rules-${league}`, DEFAULT_RULES);
-  const [maxPerClub, setMaxPerClub] = useStored(`t-club-${league}`, 0);
+  const [budget, setBudget] = useStored(`t-budget-${league}`, 250);
+  const [rules, setRules] = useStored<Rules>(`t-rules-${league}`, TOURNAMENT_RULES);
+  const [maxPerClub, setMaxPerClub] = useStored(`t-club-${league}`, 3);
   const [locked, setLocked] = useStored<string[]>(`t-locked-${league}`, []);
   const [excluded, setExcluded] = useStored<string[]>(`t-excl-${league}`, []);
   const [res, setRes] = useState<Result | null>(null);
@@ -57,7 +57,7 @@ export function Tournament({ league, players, saveAs }: { league: League; player
     <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
       {askNode}
       <div>
-        <p className="text-[15px] text-muted-foreground">Chaque joueur coûte sa cote MPG. L'algorithme cherche l'effectif qui rapporte le plus sous ton budget, en respectant les postes.</p>
+        <p className="text-[15px] text-muted-foreground">Chaque joueur coûte sa cote MPG (règles du tournoi : 250 M€, 18 joueurs et 3 par club au maximum). L'algorithme cherche l'effectif qui rapporte le plus sous ton budget, en respectant les postes.</p>
         <Section title="Budget">
           <Row className="justify-between"><span>Budget</span><Stepper label="budget" value={budget} step={10} min={50} max={2000} onChange={setBudget} /></Row>
           <Row className="justify-between"><span>Max par club <span className="text-[13px] text-muted-foreground">(0 = libre)</span></span><Stepper label="max par club" value={maxPerClub} min={0} max={10} onChange={setMaxPerClub} /></Row>

@@ -86,7 +86,7 @@ export function Auction({ league, players, setSquad }: { league: League; players
           <div className="mt-1 text-[13px] opacity-90">restants sur {d.budget} M€</div>
         </div>
         <Section title="Ligue">
-          <Row className="justify-between"><span>Managers</span><Stepper label="managers" value={d.managers} min={2} max={20} onChange={(managers) => setD({ ...d, managers })} /></Row>
+          <Row className="justify-between"><span>Managers</span><Stepper label="managers" value={d.managers} step={2} min={2} max={10} onChange={(managers) => setD({ ...d, managers })} /></Row>
           <Row className="justify-between"><span>Budget de départ</span><Stepper label="budget" value={d.budget} step={10} min={100} max={2000} onChange={(budget) => setD({ ...d, budget })} /></Row>
           <Row className="flex-col items-stretch gap-2"><span>Style</span><Segmented label="Style" value={d.style} onChange={(style) => setD({ ...d, style })} options={STYLES} /></Row>
         </Section>

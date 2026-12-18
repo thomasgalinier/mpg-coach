@@ -202,12 +202,16 @@ async fn tournament(
     Json(b): Json<TournamentBody>,
 ) -> R<SquadResult> {
     let pool = scored(&st, league(&l)?).await?;
-    let rules = b.rules.unwrap_or_default();
+    // Tournoi (REGLES §10) : 250 M€, 18 joueurs maximum, 3 par club
+    let rules = b.rules.unwrap_or(SquadRules {
+        size_max: 18,
+        ..Default::default()
+    });
     // le calcul est CPU : on le sort du runtime async
     let res = tokio::task::spawn_blocking(move || {
         optimize_squad(SquadInput {
             pool: &pool,
-            budget: b.budget.unwrap_or(500.0),
+            budget: b.budget.unwrap_or(250.0),
             rules: &rules,
             price: &|s| s.p.cote,
             locked: &b.locked,

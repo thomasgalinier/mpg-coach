@@ -26,7 +26,8 @@ export function Lineup({ league, players, squad, setSquad, fixtures }: {
 
   const copy = async () => {
     if (!res) return;
-    const t = `${res.formation}\n` + (['G', 'D', 'M', 'A'] as const).map((l) => `${l} : ${res.xi[l].map((p) => p.name).join(', ')}`).join('\n') + `\nBanc : ${res.bench.map((p) => p.name).join(', ')}`;
+    const cap = res.bench.concat(Object.values(res.xi).flat()).find((p) => p.id === res.captain);
+    const t = `${res.formation}\n` + (['G', 'D', 'M', 'A'] as const).map((l) => `${l} : ${res.xi[l].map((p) => p.name).join(', ')}`).join('\n') + `\nBanc : ${res.bench.map((p) => p.name).join(', ')}` + (cap ? `\nCapitaine : ${cap.name}` : '');
     try {
       await navigator.clipboard.writeText(t);
       toast.success('Compo copiée');
@@ -61,8 +62,9 @@ export function Lineup({ league, players, squad, setSquad, fixtures }: {
             <div key={l} className="absolute inset-x-0 flex -translate-y-1/2 justify-evenly" style={{ top: `${y}%` }}>
               {res.xi[l].map((p) => (
                 <div key={p.id} className="flex w-[22%] max-w-28 flex-col items-center gap-1 text-center text-white">
-                  <span className={cn('grid size-11 place-items-center rounded-full text-[15px] font-bold tabular shadow-lg ring-2', p.available ? 'ring-white/80' : 'ring-destructive ring-4', l === 'G' ? 'bg-[#5ac8fa] text-[#06344a]' : 'bg-white text-black')}>
+                  <span className={cn('relative grid size-11 place-items-center rounded-full text-[15px] font-bold tabular shadow-lg ring-2', p.available ? 'ring-white/80' : 'ring-destructive ring-4', l === 'G' ? 'bg-[#5ac8fa] text-[#06344a]' : 'bg-white text-black')}>
                     {fmt(p.nextIndex, 1)}
+                    {res.captain === p.id && <span aria-label="Capitaine" className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-amber-400 text-[11px] font-bold text-black">C</span>}
                   </span>
                   <span className="max-w-full truncate rounded-full bg-black/45 px-2 py-0.5 text-[12px] font-semibold backdrop-blur">{p.name.split(' ').slice(1).join(' ') || p.name}</span>
                   <span className={cn('text-[11px]', p.available ? 'text-white/80' : 'rounded bg-destructive px-1 font-medium text-white')}>{p.available ? `${fixtures.get(p.club) ?? p.club} · ${Math.round(p.playProb * 100)} %` : (p.injury ?? p.newsFlag ?? 'indisponible')}</span>
@@ -77,7 +79,7 @@ export function Lineup({ league, players, squad, setSquad, fixtures }: {
 
       <div>
         {res && (
-          <Section title="Banc" footer="7 remplaçants dont 1 gardien, classés par indice.">
+          <Section title="Banc" footer="7 remplaçants dont 1 gardien et au moins un D, un M et un A, dans l'ordre à saisir sur MPG (un D est le seul à pouvoir remplacer un D).">
             {res.bench.map((p) => <PlayerRow key={p.id} p={p} right={<span className="text-[15px] tabular">{fmt(p.nextIndex, 1)}</span>} />)}
           </Section>
         )}

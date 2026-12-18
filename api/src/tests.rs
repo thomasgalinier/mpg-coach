@@ -132,6 +132,19 @@ fn compo_onze_et_banc() {
     let l = best_formation(&squad);
     assert_eq!(l.xi.values().map(Vec::len).sum::<usize>(), 11);
     assert!(l.bench.iter().filter(|s| s.line == Line::G).count() <= 1);
+    assert_eq!(l.bench.len(), 7);
+    // banc : chaque ligne de champ couverte, rangé G, D, M, A
+    for line in [Line::D, Line::M, Line::A] {
+        assert!(l.bench.iter().any(|s| s.line == line), "pas de {line:?} au banc");
+    }
+    assert!(l.bench.windows(2).all(|w| w[0].line <= w[1].line));
+    // capitaine : titulaire, jamais le gardien
+    let cap = l.captain.as_ref().unwrap();
+    assert!(!l.xi[&Line::G].iter().any(|s| &s.p.id == cap));
+    assert!(l.xi.values().flatten().any(|s| &s.p.id == cap));
+    assert_eq!(defense_bonus(3), 0.0);
+    assert_eq!(defense_bonus(4), 0.5);
+    assert_eq!(defense_bonus(5), 1.0);
     assert_eq!(
         best_lineup(&squad, "5-4-1", 7).unwrap().xi[&Line::D].len(),
         5

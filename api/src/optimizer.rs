@@ -350,9 +350,23 @@ pub struct Lineup {
     pub formation: String,
     pub xi: HashMap<Line, Vec<Scored>>,
     pub bench: Vec<Scored>,
+    /// id du capitaine conseillé (+0,5, hors gardien, REGLES §6)
+    pub captain: Option<String>,
     pub total: f64,
     pub missing: u32,
 }
+
+/// Bonus défense par défenseur titulaire (REGLES §2) : +0 à 3, +0,5 à 4, +1 à 5.
+pub fn defense_bonus(defenders: u32) -> f64 {
+    match defenders {
+        4 => 0.5,
+        5 => 1.0,
+        _ => 0.0,
+    }
+}
+
+/// Note d'un Rotaldo (poste vide, REGLES §4.1).
+const ROTALDO: f64 = 2.5;
 
 /// Glouton par ligne : optimal ici puisque les lignes sont indépendantes.
 pub fn best_lineup(squad: &[Scored], formation: &str, bench_size: usize) -> Option<Lineup> {
@@ -374,24 +388,41 @@ pub fn best_lineup(squad: &[Scored], formation: &str, bench_size: usize) -> Opti
         .copied()
         .filter(|s| !used.contains(&s.p.id))
         .collect();
-    let mut bench: Vec<Scored> = rest
-        .iter()
-        .filter(|s| s.line == Line::G)
-        .take(1)
-        .map(|s| (*s).clone())
-        .collect();
-    bench.extend(
-        rest.iter()
-            .filter(|s| s.line != Line::G)
-            .take(bench_size.saturating_sub(1))
-            .map(|s| (*s).clone()),
-    );
+    // Banc (REGLES §4.1) : 1 G, puis au moins un D, un M et un A, car un remplaçant
+    // ne couvre que son poste ou un poste plus offensif (un D est seul à couvrir un D).
+    let mut bench: Vec<&Scored> = Vec::new();
+    for l in Line::ALL {
+        bench.extend(rest.iter().find(|s| s.line == l));
+    }
+    for s in rest.iter().filter(|s| s.line != Line::G) {
+        if bench.len() >= bench_size {
+            break;
+        }
+        if !bench.iter().any(|b| b.p.id == s.p.id) {
+            bench.push(s);
+        }
+    }
+    bench.truncate(bench_size);
+    // l'ordre du banc compte : premier remplaçant du poste d'abord
+    bench.sort_by(|a, b| a.line.cmp(&b.line).then(lineup_score(b).total_cmp(&lineup_score(a))));
+    let bench: Vec<Scored> = bench.into_iter().cloned().collect();
+
     let missing: u32 = Line::ALL.iter().map(|l| need[l] - xi[l].len() as u32).sum();
-    let total = xi.values().flatten().map(lineup_score).sum::<f64>() - missing as f64 * 5.0;
+    let captain = xi
+        .iter()
+        .filter(|(l, _)| **l != Line::G)
+        .flat_map(|(_, v)| v)
+        .max_by(|a, b| lineup_score(a).total_cmp(&lineup_score(b)))
+        .map(|s| s.p.id.clone());
+    let total = xi.values().flatten().map(lineup_score).sum::<f64>()
+        + missing as f64 * ROTALDO
+        + defense_bonus(d) * xi[&Line::D].len() as f64
+        + if captain.is_some() { 0.5 } else { 0.0 };
     Some(Lineup {
         formation: formation.into(),
         xi,
         bench,
+        captain,
         total: round2(total),
         missing,
     })

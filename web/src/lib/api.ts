@@ -48,6 +48,9 @@ export const DEFAULT_RULES: Rules = {
   sizeMax: 24,
 };
 
+/** Tournoi (REGLES §10) : 18 joueurs maximum. */
+export const TOURNAMENT_RULES: Rules = { ...DEFAULT_RULES, sizeMax: 18 };
+
 async function call<T>(path: string, body?: unknown, init: RequestInit = {}, retried = false): Promise<T> {
   let key = '';
   try {
@@ -116,6 +119,7 @@ export interface LineupRes {
   formation: string;
   xi: Record<Line, Player[]>;
   bench: Player[];
+  captain: string | null;
   total: number;
   missing: number;
 }

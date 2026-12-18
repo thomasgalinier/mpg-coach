@@ -233,12 +233,14 @@ gardien : si n > note du gardien adverse → BUT MPG
 | Règle | État dans l'app |
 |---|---|
 | Effectif minimum (2/6/6/4) et budget de 500 M€ | ✅ enchères (`optimizer.rs`, `rules.tsx`) |
-| Tournoi : 250 M€, 18 joueurs maximum, 3 joueurs maximum par club | ✅ configurable dans le sac à dos |
+| Tournoi : 250 M€, 18 joueurs maximum, 3 joueurs maximum par club | ✅ valeurs par défaut du sac à dos, modifiables |
 | 7 dispositifs, banc de 7 dont 1 G | ✅ compo |
-| Bonus défense (+0,5 / +1) | ❌ pas pris en compte dans le choix du dispositif |
+| Bonus défense (+0,5 / +1) | ✅ ajouté au score de chaque dispositif (`defense_bonus`) |
 | Buts MPG (franchissement des lignes) | ❌ la compo maximise un indice de note, pas des buts attendus |
-| Remplacements tactiques, ordre du banc, Rotaldo et ses CSC | ❌ |
-| Capitaine | ❌ |
+| Banc qui couvre G, D, M et A, rangé dans l'ordre du poste | ✅ compo |
+| Poste vide compté comme Rotaldo (2,5) | ✅ score de la compo, sans ses CSC |
+| Changements tactiques programmés (seuils) | ❌ |
+| Capitaine (+0,5, hors gardien) | ✅ conseillé : meilleur joueur de champ selon l'indice et la probabilité de jouer |
 | Bonus (Valise, Zahia, Suarez, Cheat code, 4-2-4, Miroir, McDo+, Tonton Pat') | ❌ |
 | Arrêt MPG du gardien (note ≥ 8) | ❌ |
 | Mode Expert (vente à la cote, +50 M€) | ❌ |
