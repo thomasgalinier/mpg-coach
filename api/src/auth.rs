@@ -1,15 +1,15 @@
-//! Connexion par lien magique (sans mot de passe) et sessions par cookie.
+//! Comptes e-mail + mot de passe et sessions par cookie, sans service externe.
 //!
-//! Le lien envoyé pointe vers le front (`/?login=…`), qui le valide par un POST :
-//! les antivirus de messagerie qui ouvrent les liens ne consomment donc pas le jeton.
-//! Seuls les hachages SHA-256 des jetons sont stockés. Mongo purge les jetons expirés (index TTL).
+//! Mots de passe hachés en PBKDF2-HMAC-SHA256 (écrit ici avec `sha2`, sans autre dépendance).
+//! Sessions : seul le hachage SHA-256 du jeton est stocké, Mongo purge les sessions expirées (index TTL).
+//! Pas de mot de passe oublié : supprimer le compte dans la collection `users` (les équipes restent).
 
 use crate::routes::{ApiError, AppState};
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use bson::{Document, doc};
+use bson::doc;
 use chrono::{Duration, Utc};
 use serde::Deserialize;
 use serde_json::json;
@@ -17,18 +17,14 @@ use sha2::{Digest, Sha256};
 use std::io::Read;
 use std::sync::Arc;
 
-const LOGIN_MINUTES: i64 = 15;
 const SESSION_DAYS: i64 = 60;
 const COOKIE: &str = "mpg_session";
+const PBKDF2_ROUNDS: u32 = 100_000;
+const MAX_FAILS: i32 = 5;
 
 pub struct AuthConfig {
-    /// URL publique du front, pour le lien de l'e-mail (ex. https://mpg.exemple.fr)
-    pub public_url: String,
-    /// adresses autorisées (vide = tout le monde)
+    /// adresses autorisées à créer un compte (vide = tout le monde)
     pub allowed: Vec<String>,
-    /// clé API Brevo ; vide = le lien est écrit dans les logs (dev)
-    pub brevo_key: String,
-    pub mail_from: String,
 }
 
 fn token() -> String {
@@ -36,11 +32,52 @@ fn token() -> String {
     std::fs::File::open("/dev/urandom")
         .and_then(|mut f| f.read_exact(&mut b))
         .expect("/dev/urandom");
-    b.iter().map(|x| format!("{x:02x}")).collect()
+    hex(&b)
 }
 
 fn hash(t: &str) -> String {
-    Sha256::digest(t.as_bytes()).iter().map(|x| format!("{x:02x}")).collect()
+    hex(&Sha256::digest(t.as_bytes()))
+}
+
+fn hex(b: &[u8]) -> String {
+    b.iter().map(|x| format!("{x:02x}")).collect()
+}
+
+fn hmac(key: &[u8], msg: &[u8]) -> [u8; 32] {
+    let mut k = [0u8; 64];
+    if key.len() > 64 {
+        k[..32].copy_from_slice(&Sha256::digest(key));
+    } else {
+        k[..key.len()].copy_from_slice(key);
+    }
+    let pad = |x: u8| k.iter().map(|b| b ^ x).collect::<Vec<u8>>();
+    let inner = Sha256::new().chain_update(pad(0x36)).chain_update(msg).finalize();
+    Sha256::new().chain_update(pad(0x5c)).chain_update(inner).finalize().into()
+}
+
+/// PBKDF2-HMAC-SHA256, un bloc de 32 octets (RFC 8018).
+fn pbkdf2(pw: &[u8], salt: &[u8], rounds: u32) -> [u8; 32] {
+    let mut u = hmac(pw, &[salt, &1u32.to_be_bytes()].concat());
+    let mut t = u;
+    for _ in 1..rounds {
+        u = hmac(pw, &u);
+        t.iter_mut().zip(u).for_each(|(a, b)| *a ^= b);
+    }
+    t
+}
+
+/// `pbkdf2$<tours>$<sel>$<hachage>` en hexadécimal.
+fn hash_password(pw: &str) -> String {
+    let salt = &token()[..32];
+    format!("pbkdf2${PBKDF2_ROUNDS}${salt}${}", hex(&pbkdf2(pw.as_bytes(), salt.as_bytes(), PBKDF2_ROUNDS)))
+}
+
+fn check_password(pw: &str, stored: &str) -> bool {
+    let [_, rounds, salt, want] = stored.split('$').collect::<Vec<_>>()[..] else { return false };
+    let Ok(rounds) = rounds.parse() else { return false };
+    let got = hex(&pbkdf2(pw.as_bytes(), salt.as_bytes(), rounds));
+    // comparaison en temps constant
+    got.len() == want.len() && got.bytes().zip(want.bytes()).fold(0, |acc, (a, b)| acc | (a ^ b)) == 0
 }
 
 fn expires_in(d: Duration) -> bson::DateTime {
@@ -72,86 +109,60 @@ pub async fn user(st: &AppState, h: &HeaderMap) -> Result<String, ApiError> {
 }
 
 #[derive(Deserialize)]
-pub struct RequestBody {
+pub struct LoginBody {
     email: String,
+    password: String,
 }
 
-pub async fn request(State(st): State<Arc<AppState>>, Json(b): Json<RequestBody>) -> Result<Json<serde_json::Value>, ApiError> {
+/// Connexion, ou création du compte à la première connexion d'une adresse invitée.
+pub async fn login(State(st): State<Arc<AppState>>, h: HeaderMap, Json(b): Json<LoginBody>) -> Result<Response, ApiError> {
     let email = b.email.trim().to_lowercase();
     if email.len() > 254 || !email.contains('@') || email.contains(char::is_whitespace) {
         return Err(err(StatusCode::BAD_REQUEST, "adresse e-mail invalide"));
     }
-    let a = &st.auth;
-    if !a.allowed.is_empty() && !a.allowed.contains(&email) {
-        return Err(err(StatusCode::FORBIDDEN, "cette adresse n'est pas invitée"));
+    if b.password.chars().count() < 8 || b.password.len() > 200 {
+        return Err(err(StatusCode::BAD_REQUEST, "mot de passe de 8 caractères minimum"));
     }
-    // un lien par minute et par adresse
-    let recent = expires_in(Duration::minutes(LOGIN_MINUTES - 1));
-    if st.db.logins.find_one(doc! {"email": &email, "expires": {"$gt": recent}}).await?.is_some() {
-        return Err(err(StatusCode::TOO_MANY_REQUESTS, "un lien vient d'être envoyé, attendez une minute"));
-    }
-    let t = token();
-    st.db
-        .logins
-        .insert_one(doc! {"hash": hash(&t), "email": &email, "expires": expires_in(Duration::minutes(LOGIN_MINUTES))})
-        .await?;
-    let link = format!("{}/?login={t}", a.public_url.trim_end_matches('/'));
-    if a.brevo_key.is_empty() {
-        tracing::warn!("BREVO_API_KEY absente, lien de connexion pour {email} : {link}");
-    } else {
-        let r = reqwest::Client::new()
-            .post("https://api.brevo.com/v3/smtp/email")
-            .header("api-key", &a.brevo_key)
-            .json(&json!({
-                "sender": {"name": "MPG coach", "email": a.mail_from},
-                "to": [{"email": email}],
-                "subject": "Connexion à MPG coach",
-                "htmlContent": format!("<p>Pour vous connecter à MPG coach, ouvrez ce lien (valable {LOGIN_MINUTES} minutes) :</p><p><a href=\"{link}\">Se connecter</a></p><p>Vous n'avez rien demandé ? Ignorez cet e-mail.</p>"),
-            }))
-            .send()
-            .await?;
-        if !r.status().is_success() {
-            let body = r.text().await.unwrap_or_default();
-            return Err(anyhow::anyhow!("envoi Brevo refusé : {body}").into());
+    let users = &st.db.users;
+    let id = match users.find_one(doc! {"email": &email}).await? {
+        Some(u) => {
+            if u.get_datetime("locked_until").is_ok_and(|d| *d > bson::DateTime::now()) {
+                return Err(err(StatusCode::TOO_MANY_REQUESTS, "trop d'essais, réessayez dans quelques minutes"));
+            }
+            if !check_password(&b.password, u.get_str("password").unwrap_or("")) {
+                // 5 échecs : compte bloqué 5 minutes
+                let fails = u.get_i32("fails").unwrap_or(0) + 1;
+                let lock = if fails >= MAX_FAILS { doc! {"fails": 0, "locked_until": expires_in(Duration::minutes(5))} } else { doc! {"fails": fails} };
+                users.update_one(doc! {"email": &email}, doc! {"$set": lock}).await?;
+                return Err(err(StatusCode::UNAUTHORIZED, "e-mail ou mot de passe incorrect"));
+            }
+            users.update_one(doc! {"email": &email}, doc! {"$set": {"fails": 0}}).await?;
+            u.get_str("id")?.to_string()
         }
-    }
-    Ok(Json(json!({"sent": true})))
-}
-
-#[derive(Deserialize)]
-pub struct VerifyBody {
-    token: String,
-}
-
-pub async fn verify(State(st): State<Arc<AppState>>, Json(b): Json<VerifyBody>) -> Result<Response, ApiError> {
-    // usage unique : le jeton est supprimé en le lisant
-    let login = st
-        .db
-        .logins
-        .find_one_and_delete(doc! {"hash": hash(&b.token), "expires": {"$gt": bson::DateTime::now()}})
-        .await?
-        .ok_or_else(|| err(StatusCode::UNAUTHORIZED, "lien invalide ou expiré, demandez-en un nouveau"))?;
-    let email = login.get_str("email")?.to_string();
-    let first = st.db.users.estimated_document_count().await? == 0;
-    let user: Document = match st.db.users.find_one(doc! {"email": &email}).await? {
-        Some(u) => u,
         None => {
-            let u = doc! {"id": &token()[..16], "email": &email, "created": bson::DateTime::now()};
-            st.db.users.insert_one(&u).await?;
-            u
+            if !st.auth.allowed.is_empty() && !st.auth.allowed.contains(&email) {
+                return Err(err(StatusCode::FORBIDDEN, "cette adresse n'est pas invitée"));
+            }
+            let first = users.estimated_document_count().await? == 0;
+            let id = token()[..16].to_string();
+            users
+                .insert_one(doc! {"id": &id, "email": &email, "password": hash_password(&b.password), "created": bson::DateTime::now()})
+                .await?;
+            if first {
+                // premier compte : il récupère les effectifs d'avant la connexion
+                st.db.squads.update_many(doc! {"owner": {"$exists": false}}, doc! {"$set": {"owner": &id}}).await?;
+            }
+            id
         }
     };
-    let id = user.get_str("id")?.to_string();
-    if first {
-        // premier compte : il récupère les effectifs d'avant la connexion
-        st.db.squads.update_many(doc! {"owner": {"$exists": false}}, doc! {"$set": {"owner": &id}}).await?;
-    }
     let t = token();
     st.db
         .sessions
         .insert_one(doc! {"hash": hash(&t), "user": &id, "expires": expires_in(Duration::days(SESSION_DAYS))})
         .await?;
-    let secure = if st.auth.public_url.starts_with("https") { "; Secure" } else { "" };
+    // Secure seulement derrière un proxy HTTPS : en HTTP simple, le navigateur refuserait le cookie
+    let https = h.get("x-forwarded-proto").is_some_and(|v| v == "https");
+    let secure = if https { "; Secure" } else { "" };
     let cookie = format!("{COOKIE}={t}; HttpOnly; SameSite=Lax; Path=/; Max-Age={}{secure}", SESSION_DAYS * 86400);
     Ok(([(header::SET_COOKIE, cookie)], Json(json!({"email": email}))).into_response())
 }
@@ -168,4 +179,24 @@ pub async fn logout(State(st): State<Arc<AppState>>, h: HeaderMap) -> Result<Res
     }
     let cookie = format!("{COOKIE}=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0");
     Ok(([(header::SET_COOKIE, cookie)], Json(json!({"ok": true}))).into_response())
+}
+
+#[cfg(test)]
+mod t {
+    use super::*;
+
+    #[test]
+    fn pbkdf2_vecteurs_rfc() {
+        // vecteurs PBKDF2-HMAC-SHA256 connus (P = "password", S = "salt")
+        assert_eq!(hex(&pbkdf2(b"password", b"salt", 1)), "120fb6cffcf8b32c43e7225256c4f837a86548c92ccc35480805987cb70be17b");
+        assert_eq!(hex(&pbkdf2(b"password", b"salt", 2)), "ae4d0c95af6b46d32d0adff928f06dd02a303f8ef3c251dfd6e2d85a95474c43");
+    }
+
+    #[test]
+    fn mot_de_passe() {
+        let h = format!("pbkdf2$3$sel${}", hex(&pbkdf2(b"secret123", b"sel", 3)));
+        assert!(check_password("secret123", &h));
+        assert!(!check_password("secret124", &h));
+        assert!(!check_password("secret123", "n'importe quoi"));
+    }
 }

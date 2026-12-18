@@ -65,14 +65,11 @@ async fn main() -> Result<()> {
             .map(String::from)
             .collect(),
         auth: auth::AuthConfig {
-            public_url: env("PUBLIC_URL", "http://localhost:5173"),
             allowed: env("ALLOWED_EMAILS", "")
                 .split(',')
                 .map(|s| s.trim().to_lowercase())
                 .filter(|s| !s.is_empty())
                 .collect(),
-            brevo_key: env("BREVO_API_KEY", ""),
-            mail_from: env("MAIL_FROM", ""),
         },
     });
     schedule(state.clone()).await?;

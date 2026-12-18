@@ -27,19 +27,12 @@ const TABS = [
 type Tab = (typeof TABS)[number]['k'];
 const fromHash = (): Tab => TABS.find((t) => `#${t.k}` === location.hash)?.k ?? 'equipes';
 
-/** Connexion d'abord : valide le lien magique (?login=…) s'il y en a un, puis demande le compte. */
+/** Connexion d'abord. */
 export function App() {
   const [user, setUser] = useState<string | null | undefined>(undefined);
-  const [error, setError] = useState<string>();
-  useEffect(() => {
-    const token = new URLSearchParams(location.search).get('login');
-    if (token) history.replaceState(null, '', location.pathname + location.hash);
-    (token ? api.verifyLogin(token) : api.me())
-      .then((u) => setUser(u.email))
-      .catch((e) => { if (token) setError(e.message); setUser(null); });
-  }, []);
+  useEffect(() => { api.me().then((u) => setUser(u.email)).catch(() => setUser(null)); }, []);
   if (user === undefined) return null;
-  if (user === null) return <Login error={error} />;
+  if (user === null) return <Login onLogin={setUser} />;
   const logout = () => api.logout().finally(() => setUser(null));
   return <Coach user={user} logout={logout} />;
 }

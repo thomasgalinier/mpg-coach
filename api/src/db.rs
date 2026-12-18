@@ -127,7 +127,6 @@ pub struct SquadDoc {
 pub struct Db {
     pub squads: Collection<SquadDoc>,
     pub users: Collection<bson::Document>,
-    pub logins: Collection<bson::Document>,
     pub sessions: Collection<bson::Document>,
     pub players: Collection<PlayerDoc>,
     pub teams: Collection<TeamDoc>,
@@ -145,7 +144,6 @@ impl Db {
         let me = Self {
             squads: db.collection("squads"),
             users: db.collection("users"),
-            logins: db.collection("logins"),
             sessions: db.collection("sessions"),
             players: db.collection("players"),
             teams: db.collection("clubs"),
@@ -158,14 +156,14 @@ impl Db {
             db.collection::<bson::Document>(old).drop().await?;
         }
         let unique = || IndexOptions::builder().unique(true).build();
-        for (c, k) in [(&me.users, "email"), (&me.users, "id"), (&me.logins, "hash"), (&me.sessions, "hash")] {
+        for (c, k) in [(&me.users, "email"), (&me.users, "id"), (&me.sessions, "hash")] {
             c.create_index(IndexModel::builder().keys(doc! {k: 1}).options(unique()).build()).await?;
         }
-        // Mongo supprime seul les jetons expirés
-        let ttl = || IndexOptions::builder().expire_after(std::time::Duration::ZERO).build();
-        for c in [&me.logins, &me.sessions] {
-            c.create_index(IndexModel::builder().keys(doc! {"expires": 1}).options(ttl()).build()).await?;
-        }
+        // Mongo supprime seul les sessions expirées
+        let ttl = IndexOptions::builder().expire_after(std::time::Duration::ZERO).build();
+        me.sessions.create_index(IndexModel::builder().keys(doc! {"expires": 1}).options(ttl).build()).await?;
+        // ancienne connexion par lien magique
+        db.collection::<bson::Document>("logins").drop().await?;
         me.squads.create_index(IndexModel::builder().keys(doc! {"owner": 1}).build()).await?;
         me.squads
             .create_index(

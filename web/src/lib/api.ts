@@ -95,8 +95,7 @@ export const api = {
   squads: () => call<Squad[]>('squads'),
   saveSquad: (s: Squad) => call<Squad>(`squads/${s.id}`, { league: s.league, name: s.name, ids: s.ids, bonuses: s.bonuses ?? {} }, { method: 'PUT' }),
   me: () => call<{ email: string }>('auth/me'),
-  requestLogin: (email: string) => call<{ sent: boolean }>('auth/request', { email }),
-  verifyLogin: (token: string) => call<{ email: string }>('auth/verify', { token }),
+  login: (email: string, password: string) => call<{ email: string }>('auth/login', { email, password }),
   mpgSync: (token: string) =>
     call<{ imported: { id: string; league: League; name: string; players: number; unknown: number }[]; skipped: { name: string; type: string }[] }>('mpg/sync', { token }),
   logout: () => call<{ ok: boolean }>('auth/logout', {}),

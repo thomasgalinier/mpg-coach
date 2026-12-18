@@ -179,8 +179,7 @@ pub fn router(state: Arc<AppState>) -> Router {
                 Json(League::ALL.map(|l| json!({"code": l.code(), "name": l.name()})))
             }),
         )
-        .route("/api/auth/request", post(auth::request))
-        .route("/api/auth/verify", post(auth::verify))
+        .route("/api/auth/login", post(auth::login))
         .route("/api/auth/me", get(auth::me))
         .route("/api/auth/logout", post(auth::logout))
         .route("/api/mpg/sync", post(mpg_sync))
