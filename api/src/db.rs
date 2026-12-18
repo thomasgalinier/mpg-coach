@@ -115,11 +115,20 @@ pub struct SquadDoc {
     pub name: String,
     #[serde(default)]
     pub ids: Vec<String>,
+    /// id du compte propriétaire (auth.rs)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
+    /// stock d'atouts de cette équipe (REGLES §7), par nom d'atout
+    #[serde(default)]
+    pub bonuses: std::collections::HashMap<String, u32>,
 }
 
 #[derive(Clone)]
 pub struct Db {
     pub squads: Collection<SquadDoc>,
+    pub users: Collection<bson::Document>,
+    pub logins: Collection<bson::Document>,
+    pub sessions: Collection<bson::Document>,
     pub players: Collection<PlayerDoc>,
     pub teams: Collection<TeamDoc>,
     pub matches: Collection<MatchDoc>,
@@ -135,6 +144,9 @@ impl Db {
             .unwrap_or_else(|| client.database("mpg"));
         let me = Self {
             squads: db.collection("squads"),
+            users: db.collection("users"),
+            logins: db.collection("logins"),
+            sessions: db.collection("sessions"),
             players: db.collection("players"),
             teams: db.collection("clubs"),
             matches: db.collection("fixtures"),
@@ -146,6 +158,15 @@ impl Db {
             db.collection::<bson::Document>(old).drop().await?;
         }
         let unique = || IndexOptions::builder().unique(true).build();
+        for (c, k) in [(&me.users, "email"), (&me.users, "id"), (&me.logins, "hash"), (&me.sessions, "hash")] {
+            c.create_index(IndexModel::builder().keys(doc! {k: 1}).options(unique()).build()).await?;
+        }
+        // Mongo supprime seul les jetons expirés
+        let ttl = || IndexOptions::builder().expire_after(std::time::Duration::ZERO).build();
+        for c in [&me.logins, &me.sessions] {
+            c.create_index(IndexModel::builder().keys(doc! {"expires": 1}).options(ttl()).build()).await?;
+        }
+        me.squads.create_index(IndexModel::builder().keys(doc! {"owner": 1}).build()).await?;
         me.squads
             .create_index(
                 IndexModel::builder()

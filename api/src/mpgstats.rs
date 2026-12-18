@@ -81,6 +81,9 @@ struct Odds {
 }
 #[derive(Deserialize)]
 struct Player {
+    /// id MPG du joueur
+    #[serde(default)]
+    k: Option<i64>,
     n: String,
     f: Option<String>,
     fp: String,
@@ -316,6 +319,7 @@ pub fn parse(bytes: &[u8], l: League, now: DateTime<Utc>) -> Result<Parsed> {
                 injury,
                 news_flag: None,
                 auction_avg: p.a.as_ref().and_then(|a| a.a).filter(|x| *x > 0.0),
+                mpg_id: p.k,
             })
         })
         .collect();
@@ -527,6 +531,7 @@ pub fn backtest_samples(bytes: &[u8], l: League, first_day: i64) -> Result<Vec<S
                 }),
                 news_flag: None,
                 auction_avg: None,
+                mpg_id: None,
             };
             out.push(Sample {
                 stats,

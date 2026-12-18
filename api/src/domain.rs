@@ -162,6 +162,9 @@ pub struct PlayerStats {
     /// prix moyen payé aux enchères MPG (toutes ligues confondues, budget 500)
     #[serde(default)]
     pub auction_avg: Option<f64>,
+    /// id du joueur chez MPG (`mpg_championship_player_{id}`), pour la synchro des équipes
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mpg_id: Option<i64>,
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]

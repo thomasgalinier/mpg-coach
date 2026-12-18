@@ -6,16 +6,22 @@ import { Button } from '@/components/ui/button';
 import { Row, Section } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Empty, PlayerPicker, PlayerRow } from '@/components/player';
+import { Input } from '@/components/ui/input';
 import { cn, fmt } from '@/lib/utils';
 
 const FORMATIONS = ['3-4-3', '3-5-2', '4-3-3', '4-4-2', '4-5-1', '5-3-2', '5-4-1'];
 const ORDER = 'GDMA';
+const ATOUTS = ['Zahia', 'Cheat code 18-26', 'Suarez', 'McDo+', 'Valise à Nanard', '4-2-4', 'Miroir', "Tonton Pat'"];
 
-export function Lineup({ league, players, squad, setSquad, fixtures }: {
+export function Lineup({ league, players, squad, setSquad, fixtures, stock, setStock }: {
   league: League; players: Player[]; squad: string[]; setSquad: (ids: string[]) => void; fixtures: Map<string, string>;
+  /** stock d'atouts de l'équipe ; vide tant qu'il n'est pas saisi (tout est proposé) */
+  stock: Record<string, number> | undefined; setStock: (s: Record<string, number>) => void;
 }) {
   const [formation, setFormation] = useState('auto');
   const [res, setRes] = useState<LineupRes | null>(null);
+  const known = stock && Object.keys(stock).length > 0;
+  const bonuses = res?.bonuses.filter((b) => !known || (stock[b.name] ?? 0) > 0) ?? [];
   const byId = new Map(players.map((p) => [p.id, p]));
   const mine = squad.map((id) => byId.get(id)).filter((p): p is Player => !!p).sort((a, b) => ORDER.indexOf(a.line) - ORDER.indexOf(b.line) || b.nextIndex - a.nextIndex);
 
@@ -24,10 +30,13 @@ export function Lineup({ league, players, squad, setSquad, fixtures }: {
     api.lineup(league, { squad, formation: formation === 'auto' ? undefined : formation }).then(setRes).catch((e) => toast.error(e.message));
   }, [league, squad.join(','), formation]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const name = (id: string | null) => byId.get(id ?? '')?.name ?? '';
+  const subText = (s: LineupRes['subs'][number]) => `${name(s.playerIn)} pour ${name(s.playerOut)} si < ${fmt(s.below, 1)}`;
+
   const copy = async () => {
     if (!res) return;
-    const cap = res.bench.concat(Object.values(res.xi).flat()).find((p) => p.id === res.captain);
-    const t = `${res.formation}\n` + (['G', 'D', 'M', 'A'] as const).map((l) => `${l} : ${res.xi[l].map((p) => p.name).join(', ')}`).join('\n') + `\nBanc : ${res.bench.map((p) => p.name).join(', ')}` + (cap ? `\nCapitaine : ${cap.name}` : '');
+    const t = `${res.formation}\n` + (['G', 'D', 'M', 'A'] as const).map((l) => `${l} : ${res.xi[l].map((p) => p.name).join(', ')}`).join('\n') + `\nBanc : ${res.bench.map((p) => p.name).join(', ')}` + (res.captain ? `\nCapitaine : ${name(res.captain)}` : '')
+      + res.subs.map((s) => `\nChangement : ${subText(s)}`).join('');
     try {
       await navigator.clipboard.writeText(t);
       toast.success('Compo copiée');
@@ -81,6 +90,28 @@ export function Lineup({ league, players, squad, setSquad, fixtures }: {
         {res && (
           <Section title="Banc" footer="7 remplaçants dont 1 gardien et au moins un D, un M et un A, dans l'ordre à saisir sur MPG (un D est le seul à pouvoir remplacer un D).">
             {res.bench.map((p) => <PlayerRow key={p.id} p={p} right={<span className="text-[15px] tabular">{fmt(p.nextIndex, 1)}</span>} />)}
+          </Section>
+        )}
+        {res && res.subs.length > 0 && (
+          <Section title="Changements tactiques" footer="À programmer sur MPG. Seuil sur la note sans bonus : le remplaçant entre si le titulaire fait moins, et s'il a joué. Le seuil retire les bonus que le titulaire perd en sortant (défense, capitaine).">
+            {res.subs.map((s) => <Row key={s.playerIn} className="text-[15px]"><span><b>{name(s.playerIn)}</b> pour {name(s.playerOut)}</span><span className="ml-auto tabular text-muted-foreground">si &lt; {fmt(s.below, 1)}</span></Row>)}
+          </Section>
+        )}
+        {res && (
+          <Section title="Atouts" footer="Gain attendu en points de note, sans connaître l'adversaire. Un seul atout par match. Valise, 4-2-4, Miroir et Tonton Pat' dépendent de l'adversaire.">
+            {bonuses.map((b, i) => <Row key={b.name} className="text-[15px]"><span><b>{b.name}</b>{b.target && <> sur {name(b.target)}</>}{i === 0 && <span className="ml-2 text-[13px] text-link">conseillé</span>}</span><span className="ml-auto tabular text-muted-foreground">{b.target || b.name === 'Zahia' ? `+${fmt(b.gain, 1)}` : `−${fmt(b.gain, 1)} adv.`}</span></Row>)}
+            {!bonuses.length && <Row className="text-muted-foreground">Aucun de ces atouts en stock</Row>}
+          </Section>
+        )}
+        {res && (
+          <Section title="Mon stock d'atouts" footer={known ? undefined : 'Non saisi : tous les atouts sont proposés.'}>
+            {ATOUTS.map((a) => (
+              <Row key={a} className="text-[15px]">
+                <span>{a}</span>
+                <Input type="number" inputMode="numeric" min={0} className="ml-auto w-20 text-right" aria-label={`Stock ${a}`} value={stock?.[a] ?? ''} placeholder="–"
+                  onChange={(e) => setStock({ ...stock, [a]: Math.max(0, +e.target.value || 0) })} />
+              </Row>
+            ))}
           </Section>
         )}
         {res && <Button variant="tinted" className="mt-3 w-full" onClick={copy}><Copy /> Copier la compo</Button>}

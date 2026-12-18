@@ -64,7 +64,7 @@ async function call<T>(path: string, body?: unknown, init: RequestInit = {}, ret
     body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
     ...init,
   });
-  if (res.status === 401 && !retried) {
+  if (res.status === 401 && !retried && !path.startsWith('auth/') && !path.startsWith('squads')) {
     // écriture protégée : on demande la clé admin une fois, puis on réessaie
     const k = window.prompt('Clé admin (ADMIN_KEY du serveur)')?.trim();
     if (k) {
@@ -93,7 +93,13 @@ export const api = {
     return call<any>(`${l}/import${dry ? '?dryRun=true' : ''}`, fd);
   },
   squads: () => call<Squad[]>('squads'),
-  saveSquad: (s: Squad) => call<Squad>(`squads/${s.id}`, { league: s.league, name: s.name, ids: s.ids }, { method: 'PUT' }),
+  saveSquad: (s: Squad) => call<Squad>(`squads/${s.id}`, { league: s.league, name: s.name, ids: s.ids, bonuses: s.bonuses ?? {} }, { method: 'PUT' }),
+  me: () => call<{ email: string }>('auth/me'),
+  requestLogin: (email: string) => call<{ sent: boolean }>('auth/request', { email }),
+  verifyLogin: (token: string) => call<{ email: string }>('auth/verify', { token }),
+  mpgSync: (token: string) =>
+    call<{ imported: { id: string; league: League; name: string; players: number; unknown: number }[]; skipped: { name: string; type: string }[] }>('mpg/sync', { token }),
+  logout: () => call<{ ok: boolean }>('auth/logout', {}),
   deleteSquad: (id: string) => call<{ ok: boolean }>(`squads/${id}`, undefined, { method: 'DELETE' }),
   refresh: (l: League) => call<any>(`${l}/refresh`, {}),
 };
@@ -104,6 +110,8 @@ export interface Squad {
   league: League;
   name: string;
   ids: string[];
+  /** stock d'atouts par nom (REGLES §7) ; absent tant qu'il n'est pas saisi */
+  bonuses?: Record<string, number>;
 }
 
 export interface AuctionPlan {
@@ -122,5 +130,7 @@ export interface LineupRes {
   captain: string | null;
   total: number;
   missing: number;
+  subs: { playerIn: string; playerOut: string; below: number }[];
+  bonuses: { name: string; gain: number; target: string | null }[];
 }
 

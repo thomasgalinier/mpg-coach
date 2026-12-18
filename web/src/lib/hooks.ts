@@ -68,11 +68,12 @@ export function useSquads(league: League) {
     setCur(s.id);
   };
   return {
-    all, items, current: cur, ready,
+    all, items, current: cur, ready, reload,
     squad: cur?.ids ?? [],
     // pas d'effectif encore : le premier ajout crée « Mon équipe »
     setSquad: (ids: string[]) => (cur ? save({ ...cur, ids }) : create('Mon équipe', ids)),
     select: setCur,
+    setBonuses: (bonuses: Record<string, number>) => cur && save({ ...cur, bonuses }),
     rename: (name: string) => { if (cur) { save({ ...cur, name }); toast.success('Équipe renommée'); } },
     create,
     remove: () => {

@@ -354,6 +354,73 @@ pub struct Lineup {
     pub captain: Option<String>,
     pub total: f64,
     pub missing: u32,
+    /// changements tactiques conseillés (REGLES §4.1)
+    pub subs: Vec<TacticalSub>,
+    /// atouts classés par gain attendu, en points de note (REGLES §7)
+    pub bonuses: Vec<BonusTip>,
+}
+
+/// « `player_in` entre à la place de `player_out` si la note de `player_out` est < `below` ».
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TacticalSub {
+    pub player_in: String,
+    pub player_out: String,
+    pub below: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BonusTip {
+    pub name: &'static str,
+    pub gain: f64,
+    /// joueur visé (McDo+)
+    pub target: Option<String>,
+}
+
+/// Jusqu'à 6 changements, jamais sur le gardien, remplaçant du même poste (REGLES §4.1).
+/// Le remplaçant entre si le titulaire fait moins que ce que le remplaçant devrait faire,
+/// en comptant les bonus perdus en sortant : défense (titulaires seulement, §2) et capitaine (§6).
+/// Le seuil se compare à la note brute (§7), arrondi à 0,5 en dessous.
+fn tactical_subs(xi: &HashMap<Line, Vec<Scored>>, bench: &[Scored], captain: Option<&str>) -> Vec<TacticalSub> {
+    let def = defense_bonus(xi[&Line::D].len() as u32);
+    let lost = |s: &Scored| {
+        (if s.line == Line::D { def } else { 0.0 }) + if captain == Some(s.p.id.as_str()) { 0.5 } else { 0.0 }
+    };
+    let mut subs = Vec::new();
+    for l in [Line::D, Line::M, Line::A] {
+        let mut starters: Vec<&Scored> = xi[&l].iter().collect();
+        starters.sort_by(|a, b| (a.next_index + lost(a)).total_cmp(&(b.next_index + lost(b))));
+        // le banc est déjà rangé du meilleur au moins bon dans chaque ligne
+        for (b, s) in bench.iter().filter(|b| b.line == l).zip(starters) {
+            subs.push(TacticalSub {
+                player_in: b.p.id.clone(),
+                player_out: s.p.id.clone(),
+                below: ((b.next_index - lost(s)) * 2.0).floor() / 2.0,
+            });
+        }
+    }
+    subs.truncate(6);
+    subs
+}
+
+/// Gain attendu de chaque atout en points de note, sans connaître l'adversaire (REGLES §7).
+fn bonus_tips(xi: &HashMap<Line, Vec<Scored>>, captain: Option<&str>) -> Vec<BonusTip> {
+    let starters = || xi.values().flatten();
+    // McDo+ : +1 à un titulaire de champ, pas le capitaine, perdu s'il ne joue pas
+    let mcdo = starters()
+        .filter(|s| s.line != Line::G && captain != Some(s.p.id.as_str()))
+        .max_by(|a, b| a.play_prob.total_cmp(&b.play_prob).then(a.next_index.total_cmp(&b.next_index)));
+    let mut tips = vec![
+        BonusTip { name: "Zahia", gain: round2(0.5 * starters().map(|s| s.play_prob).sum::<f64>()), target: None },
+        BonusTip { name: "Cheat code 18-26", gain: 5.0, target: None },
+        BonusTip { name: "Suarez", gain: 1.0, target: None },
+    ];
+    if let Some(s) = mcdo {
+        tips.push(BonusTip { name: "McDo+", gain: round2(s.play_prob), target: Some(s.p.id.clone()) });
+    }
+    tips.sort_by(|a, b| b.gain.total_cmp(&a.gain));
+    tips
 }
 
 /// Bonus défense par défenseur titulaire (REGLES §2) : +0 à 3, +0,5 à 4, +1 à 5.
@@ -418,6 +485,8 @@ pub fn best_lineup(squad: &[Scored], formation: &str, bench_size: usize) -> Opti
         + missing as f64 * ROTALDO
         + defense_bonus(d) * xi[&Line::D].len() as f64
         + if captain.is_some() { 0.5 } else { 0.0 };
+    let subs = tactical_subs(&xi, &bench, captain.as_deref());
+    let bonuses = bonus_tips(&xi, captain.as_deref());
     Some(Lineup {
         formation: formation.into(),
         xi,
@@ -425,6 +494,8 @@ pub fn best_lineup(squad: &[Scored], formation: &str, bench_size: usize) -> Opti
         captain,
         total: round2(total),
         missing,
+        subs,
+        bonuses,
     })
 }
 

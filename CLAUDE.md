@@ -21,6 +21,8 @@ Les prochains chantiers, dont la simulation de matchs entiers, sont dans `TODO.m
   - `mpgstats.rs` : import des JSON MPG Stats.
   - `ingest.rs` : import manuel.
   - `news.rs` : actus en RSS.
+  - `auth.rs` : connexion par lien magique (Brevo), sessions par cookie. Les équipes (`squads`) appartiennent à un compte.
+  - `mpg.rs` : synchro des équipes du compte MPG (api.mpg.football, jeton Auth0 venu du navigateur, jamais stocké). Joueurs reliés par `mpgId` (champ `k` de MPG Stats).
   - `routes.rs` : API HTTP.
   - `tests.rs` : tests.
 - `web/` : React 18 + Vite + shadcn/ui (Radix, Tailwind v4), une page par onglet dans `src/pages/`, client API dans `src/lib/api.ts`.

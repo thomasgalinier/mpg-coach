@@ -59,7 +59,7 @@ Deux modes. Par défaut, **remplacements tactiques**. Le mode **live** doit êtr
 
 Ordre de résolution :
 
-1. **D'abord les changements tactiques programmés**, jusqu'à **6**, jamais sur le gardien. Un guide parle de 5, mais [L1] dit 6. Règle : « le remplaçant X entre à la place du titulaire Y si la note de Y est **strictement** inférieure à N » [G].
+1. **D'abord les changements tactiques programmés**, jusqu'à **6**, jamais sur le gardien. Un guide parle de 5, mais [L1] dit 6. Règle : « le remplaçant X entre à la place du titulaire Y si la note de Y est **strictement** inférieure à N » [G]. N se règle au demi-point (confirmé par Thomas, 18/12/2026).
    - Une fois la condition remplie, le remplaçant entre **même s'il a une note plus basse** que le titulaire.
    - Un titulaire qui a **marqué** mais qui n'atteint pas le seuil sort quand même : **son but ne compte plus**.
    - Le titulaire n'a pas joué et le remplaçant prévu a joué : le remplaçant entre.
@@ -237,8 +237,8 @@ gardien : si n > note du gardien adverse → BUT MPG
 | Buts MPG (franchissement des lignes) | ❌ la compo maximise un indice de note, pas des buts attendus |
 | Banc qui couvre G, D, M et A, rangé dans l'ordre du poste | ✅ compo |
 | Poste vide compté comme Rotaldo (2,5) | ✅ score de la compo, sans ses CSC |
-| Changements tactiques programmés (seuils) | ❌ |
+| Changements tactiques programmés (seuils) | ✅ conseillés : 6 max, même poste, seuil = indice du remplaçant − bonus perdus par le titulaire (défense, capitaine), arrondi au demi-point inférieur |
 | Capitaine (+0,5, hors gardien) | ✅ conseillé : meilleur joueur de champ selon l'indice et la probabilité de jouer |
-| Bonus (Valise, Zahia, Suarez, Cheat code, 4-2-4, Miroir, McDo+, Tonton Pat') | ❌ |
+| Bonus (Valise, Zahia, Suarez, Cheat code, 4-2-4, Miroir, McDo+, Tonton Pat') | 🟡 conseil : Zahia, Cheat code, Suarez et McDo+ (cible) classés par gain attendu, filtrés par le stock saisi ; les autres dépendent de l'adversaire |
 | Arrêt MPG du gardien (note ≥ 8) | ❌ |
 | Mode Expert (vente à la cote, +50 M€) | ❌ |

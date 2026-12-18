@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Database, Gavel, LayoutDashboard, Newspaper, Shirt, Trophy, Users } from 'lucide-react';
+import { Database, Gavel, LayoutDashboard, LogOut, Newspaper, Shirt, Trophy, Users } from 'lucide-react';
 import { api, LEAGUE_NAMES, type League } from '@/lib/api';
 import { useLoad, useSquads, useStored } from '@/lib/hooks';
 import { SquadPicker } from '@/components/squads';
@@ -11,6 +11,8 @@ import { Auction } from '@/pages/Auction';
 import { Lineup } from '@/pages/Lineup';
 import { League as LeaguePage } from '@/pages/League';
 import { Data } from '@/pages/Data';
+import { Login } from '@/pages/Login';
+import { MpgSync } from '@/components/mpgsync';
 import { cn } from '@/lib/utils';
 
 const TABS = [
@@ -25,7 +27,24 @@ const TABS = [
 type Tab = (typeof TABS)[number]['k'];
 const fromHash = (): Tab => TABS.find((t) => `#${t.k}` === location.hash)?.k ?? 'equipes';
 
+/** Connexion d'abord : valide le lien magique (?login=…) s'il y en a un, puis demande le compte. */
 export function App() {
+  const [user, setUser] = useState<string | null | undefined>(undefined);
+  const [error, setError] = useState<string>();
+  useEffect(() => {
+    const token = new URLSearchParams(location.search).get('login');
+    if (token) history.replaceState(null, '', location.pathname + location.hash);
+    (token ? api.verifyLogin(token) : api.me())
+      .then((u) => setUser(u.email))
+      .catch((e) => { if (token) setError(e.message); setUser(null); });
+  }, []);
+  if (user === undefined) return null;
+  if (user === null) return <Login error={error} />;
+  const logout = () => api.logout().finally(() => setUser(null));
+  return <Coach user={user} logout={logout} />;
+}
+
+function Coach({ user, logout }: { user: string; logout: () => void }) {
   const [league, setLeague] = useStored<League>('league', 'L1');
   const [tab, setTab] = useState<Tab>(fromHash);
   const sq = useSquads(league);
@@ -82,12 +101,15 @@ export function App() {
         <header className={cn('material sticky top-0 z-30 border-b')}>
           <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 lg:px-8">
             <span className="text-base font-semibold lg:hidden">MPG coach</span><span className="hidden lg:block" />
+            <div className="flex items-center gap-2">
             <Select value={league} onValueChange={(v) => setLeague(v as League)}>
               <SelectTrigger aria-label="Championnat" className="min-w-40"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {Object.entries(LEAGUE_NAMES).map(([k, n]) => <SelectItem key={k} value={k}>{n}</SelectItem>)}
               </SelectContent>
             </Select>
+            <button aria-label={`Se déconnecter (${user})`} title={user} className="grid size-11 place-items-center text-muted-foreground" onClick={logout}><LogOut className="size-5" /></button>
+            </div>
           </div>
         </header>
 
@@ -96,7 +118,8 @@ export function App() {
           {['compo', 'joueurs', 'tournoi', 'encheres'].includes(tab) && <SquadPicker sq={sq} />}
           {players.error && <p className="mb-4 rounded-xl bg-destructive/10 p-4 text-destructive">API injoignable : {players.error}</p>}
           {tab === 'equipes' && <Teams squads={sq.all} ready={sq.ready} open={openTeam} />}
-          {tab === 'compo' && <Lineup league={league} players={list} squad={squad} setSquad={setSquad} fixtures={fixtures} />}
+          {tab === 'equipes' && <div className="mt-6 max-w-xl"><MpgSync onDone={sq.reload} /></div>}
+          {tab === 'compo' && <Lineup league={league} players={list} squad={squad} setSquad={setSquad} fixtures={fixtures} stock={sq.current?.bonuses} setStock={sq.setBonuses} />}
           {tab === 'joueurs' && <Players players={list} squad={squad} toggle={toggle} />}
           {tab === 'tournoi' && <Tournament league={league} players={list} saveAs={(n, ids) => sq.create(n, ids)} />}
           {tab === 'encheres' && <Auction league={league} players={list} setSquad={setSquad} />}

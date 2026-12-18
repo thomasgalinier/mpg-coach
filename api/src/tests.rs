@@ -142,6 +142,18 @@ fn compo_onze_et_banc() {
     let cap = l.captain.as_ref().unwrap();
     assert!(!l.xi[&Line::G].iter().any(|s| &s.p.id == cap));
     assert!(l.xi.values().flatten().any(|s| &s.p.id == cap));
+    // changements tactiques : 6 au plus, jamais le gardien, remplaçant du banc et du même poste
+    assert!(!l.subs.is_empty() && l.subs.len() <= 6);
+    for t in &l.subs {
+        let b = l.bench.iter().find(|s| s.p.id == t.player_in).unwrap();
+        let s = l.xi.values().flatten().find(|s| s.p.id == t.player_out).unwrap();
+        assert!(b.line != Line::G && b.line == s.line);
+        assert_eq!(t.below * 2.0, (t.below * 2.0).round());
+    }
+    // atouts classés, McDo+ jamais sur le capitaine
+    assert!(l.bonuses.windows(2).all(|w| w[0].gain >= w[1].gain));
+    let mcdo = l.bonuses.iter().find(|b| b.name == "McDo+").unwrap();
+    assert_ne!(mcdo.target.as_ref(), Some(cap));
     assert_eq!(defense_bonus(3), 0.0);
     assert_eq!(defense_bonus(4), 0.5);
     assert_eq!(defense_bonus(5), 1.0);

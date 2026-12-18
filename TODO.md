@@ -21,6 +21,6 @@ Adversaire : un 11 « moyen » de la ligue, ou des compos tirées au hasard dans
 
 ## 2. Ensuite
 
-- Changements tactiques programmés : proposer jusqu'à 6 règles « X remplace Y si note < N » (§4.1).
-- Conseil d'atout de la journée selon le stock du manager (§7).
+- Synchro MPG : les tournois sont importés (`mpg.rs`). Reste les **ligues** (`GET /division/{id}/coach`, `GET /team/division/{id}`, à relever sur un compte qui a une ligue en cours : le tableau de bord de Thomas n'en avait pas le 18/12/2026), puis le **stock d'atouts** et l'adversaire de la journée.
+- Changements tactiques et atouts : conseillés dans la Compo avec une heuristique. À régler par la simulation (seuils, atout selon le stock et l'adversaire).
 - Mode Expert : ventes à la cote et achats au mercato quotidien (§9).

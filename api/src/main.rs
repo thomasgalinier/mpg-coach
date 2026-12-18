@@ -3,9 +3,11 @@
 //! `mpg-coach serve`                       lance l'API (défaut)
 //! `mpg-coach seed <L1|PL|LIGA|L2|SA|LDC|LS> <fichier>` importe un fichier de joueurs
 
+mod auth;
 mod db;
 mod domain;
 mod ingest;
+mod mpg;
 mod mpgstats;
 mod news;
 mod optimizer;
@@ -62,6 +64,16 @@ async fn main() -> Result<()> {
             .filter(|s| !s.is_empty())
             .map(String::from)
             .collect(),
+        auth: auth::AuthConfig {
+            public_url: env("PUBLIC_URL", "http://localhost:5173"),
+            allowed: env("ALLOWED_EMAILS", "")
+                .split(',')
+                .map(|s| s.trim().to_lowercase())
+                .filter(|s| !s.is_empty())
+                .collect(),
+            brevo_key: env("BREVO_API_KEY", ""),
+            mail_from: env("MAIL_FROM", ""),
+        },
     });
     schedule(state.clone()).await?;
 

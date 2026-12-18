@@ -4,7 +4,7 @@ use crate::db::{Db, SaleDoc, SquadDoc};
 use crate::domain::*;
 use crate::optimizer::*;
 use crate::scoring::{DEFAULT_WEIGHTS, score};
-use crate::{ingest, mpgstats, news};
+use crate::{auth, ingest, mpg, mpgstats, news};
 use axum::extract::{Multipart, Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Response};
@@ -21,10 +21,11 @@ pub struct AppState {
     pub db: Db,
     pub admin_key: String,
     pub extra_feeds: Vec<String>,
+    pub auth: crate::auth::AuthConfig,
 }
 type S = State<Arc<AppState>>;
 
-pub struct ApiError(StatusCode, String);
+pub struct ApiError(pub StatusCode, pub String);
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
         (self.0, Json(json!({"message": self.1}))).into_response()
@@ -87,8 +88,9 @@ pub(crate) fn check_squad(id: &str, name: &str, ids: &[String]) -> Result<(), Ap
     Ok(())
 }
 
-async fn squads_list(State(st): S) -> R {
-    let v: Vec<SquadDoc> = st.db.squads.find(doc! {}).await?.try_collect().await?;
+async fn squads_list(State(st): S, h: HeaderMap) -> R {
+    let me = auth::user(&st, &h).await?;
+    let v: Vec<SquadDoc> = st.db.squads.find(doc! {"owner": me}).await?.try_collect().await?;
     Ok(Json(json!(v)))
 }
 
@@ -98,21 +100,44 @@ struct SquadBody {
     name: String,
     #[serde(default)]
     ids: Vec<String>,
+    #[serde(default)]
+    bonuses: HashMap<String, u32>,
 }
 
 async fn squad_put(State(st): S, h: HeaderMap, Path(id): Path<String>, Json(b): Json<SquadBody>) -> R {
-    admin(&st, &h)?;
+    let me = auth::user(&st, &h).await?;
     let name = b.name.trim().to_string();
     check_squad(&id, &name, &b.ids)?;
-    let d = SquadDoc { id: id.clone(), league: b.league, name, ids: b.ids };
-    st.db.squads.replace_one(doc! {"id": &id}, &d).upsert(true).await?;
+    if b.bonuses.len() > 20 || b.bonuses.iter().any(|(k, v)| k.len() > 40 || *v > 99) {
+        return Err(bad("stock d'atouts invalide"));
+    }
+    if st.db.squads.find_one(doc! {"id": &id, "owner": {"$ne": &me}}).await?.is_some() {
+        return Err(ApiError(StatusCode::FORBIDDEN, "équipe d'un autre compte".into()));
+    }
+    let d = SquadDoc { id: id.clone(), league: b.league, name, ids: b.ids, owner: Some(me.clone()), bonuses: b.bonuses };
+    st.db.squads.replace_one(doc! {"id": &id, "owner": &me}, &d).upsert(true).await?;
     Ok(Json(json!(d)))
 }
 
 async fn squad_delete(State(st): S, h: HeaderMap, Path(id): Path<String>) -> R {
-    admin(&st, &h)?;
-    st.db.squads.delete_one(doc! {"id": id}).await?;
+    let me = auth::user(&st, &h).await?;
+    st.db.squads.delete_one(doc! {"id": id, "owner": me}).await?;
     Ok(Json(json!({"ok": true})))
+}
+
+#[derive(Deserialize)]
+struct MpgSyncBody {
+    token: String,
+}
+
+/// Importe les équipes du compte MPG (jeton venu du navigateur, jamais stocké).
+async fn mpg_sync(State(st): S, h: HeaderMap, Json(b): Json<MpgSyncBody>) -> R {
+    let me = auth::user(&st, &h).await?;
+    let t = b.token.trim();
+    if t.is_empty() || t.len() > 8192 || !t.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)) {
+        return Err(bad("jeton MPG invalide"));
+    }
+    Ok(Json(mpg::sync(&st.db, &me, t).await.map_err(|e| bad(e.to_string()))?))
 }
 
 fn admin(st: &AppState, h: &HeaderMap) -> Result<(), ApiError> {
@@ -154,6 +179,11 @@ pub fn router(state: Arc<AppState>) -> Router {
                 Json(League::ALL.map(|l| json!({"code": l.code(), "name": l.name()})))
             }),
         )
+        .route("/api/auth/request", post(auth::request))
+        .route("/api/auth/verify", post(auth::verify))
+        .route("/api/auth/me", get(auth::me))
+        .route("/api/auth/logout", post(auth::logout))
+        .route("/api/mpg/sync", post(mpg_sync))
         .route("/api/squads", get(squads_list))
         .route("/api/squads/{id}", put(squad_put).delete(squad_delete))
         .route("/api/{league}/players", get(players))

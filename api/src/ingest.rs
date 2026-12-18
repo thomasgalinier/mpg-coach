@@ -221,6 +221,7 @@ pub fn parse_players(rows: &[Row], league: League) -> ParseReport {
             injury: (!inj.is_empty()).then_some(inj),
             news_flag: None,
             auction_avg: None,
+            mpg_id: None,
             name,
         });
     }
