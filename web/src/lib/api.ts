@@ -95,10 +95,11 @@ export const api = {
   },
   squads: () => call<Squad[]>('squads'),
   saveSquad: (s: Squad) => call<Squad>(`squads/${s.id}`, { league: s.league, name: s.name, ids: s.ids, bonuses: s.bonuses ?? {}, tournament: !!s.tournament }, { method: 'PUT' }),
-  me: () => call<{ email: string }>('auth/me'),
+  me: () => call<{ email: string; mpgTokenExp: number | null }>('auth/me'),
+  forgetMpgToken: () => call<{ ok: boolean }>('mpg/token', undefined, { method: 'DELETE' }),
   login: (email: string, password: string) => call<{ email: string }>('auth/login', { email, password }),
-  mpgSync: (token: string) =>
-    call<{ imported: { id: string; league: League; name: string; players: number; unknown: number }[]; skipped: { name: string; type: string; why: string }[] }>('mpg/sync', { token }),
+  mpgSync: (token?: string) =>
+    call<{ imported: { id: string; league: League; name: string; players: number; unknown: number }[]; skipped: { name: string; type: string; why: string }[] }>('mpg/sync', { token: token ?? '' }),
   logout: () => call<{ ok: boolean }>('auth/logout', {}),
   changePassword: (current: string, next: string) => call<{ ok: boolean }>('auth/password', { current, new: next }),
   deleteSquad: (id: string) => call<{ ok: boolean }>(`squads/${id}`, undefined, { method: 'DELETE' }),

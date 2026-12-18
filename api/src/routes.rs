@@ -130,17 +130,45 @@ async fn squad_delete(State(st): S, h: HeaderMap, Path(id): Path<String>) -> R {
 
 #[derive(Deserialize)]
 struct MpgSyncBody {
+    #[serde(default)]
     token: String,
 }
 
-/// Importe les équipes du compte MPG (jeton venu du navigateur, jamais stocké).
+/// Importe les équipes du compte MPG. Un jeton envoyé est gardé sur le compte jusqu'à son
+/// expiration ; sans jeton, on reprend celui gardé (synchro depuis le téléphone).
 async fn mpg_sync(State(st): S, h: HeaderMap, Json(b): Json<MpgSyncBody>) -> R {
     let me = auth::user(&st, &h).await?;
+    let users = &st.db.users;
     let t = b.token.trim();
-    if t.is_empty() || t.len() > 8192 || !t.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)) {
-        return Err(bad("jeton MPG invalide"));
+    let token = if t.is_empty() {
+        let u = users.find_one(doc! {"id": &me}).await?.ok_or_else(|| bad("compte supprimé"))?;
+        match (u.get_str("mpgToken"), u.get_i64("mpgTokenExp")) {
+            (Ok(t), Ok(exp)) if exp > chrono::Utc::now().timestamp() => t.to_string(),
+            _ => return Err(bad("jeton MPG absent ou expiré : renvoyez-le depuis mpg.football sur l'ordinateur")),
+        }
+    } else {
+        let exp = (t.len() <= 8192 && t.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)))
+            .then(|| mpg::token_exp(t))
+            .flatten()
+            .ok_or_else(|| bad("jeton MPG invalide"))?;
+        users.update_one(doc! {"id": &me}, doc! {"$set": {"mpgToken": t, "mpgTokenExp": exp}}).await?;
+        t.to_string()
+    };
+    match mpg::sync(&st.db, &me, &token).await {
+        Ok(v) => Ok(Json(v)),
+        Err(e) => {
+            if e.to_string().starts_with("jeton MPG refusé") {
+                users.update_one(doc! {"id": &me}, doc! {"$unset": {"mpgToken": "", "mpgTokenExp": ""}}).await?;
+            }
+            Err(bad(e.to_string()))
+        }
     }
-    Ok(Json(mpg::sync(&st.db, &me, t).await.map_err(|e| bad(e.to_string()))?))
+}
+
+async fn mpg_token_delete(State(st): S, h: HeaderMap) -> R {
+    let me = auth::user(&st, &h).await?;
+    st.db.users.update_one(doc! {"id": &me}, doc! {"$unset": {"mpgToken": "", "mpgTokenExp": ""}}).await?;
+    Ok(Json(json!({"ok": true})))
 }
 
 fn admin(st: &AppState, h: &HeaderMap) -> Result<(), ApiError> {
@@ -187,6 +215,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/auth/logout", post(auth::logout))
         .route("/api/auth/password", post(auth::password))
         .route("/api/mpg/sync", post(mpg_sync))
+        .route("/api/mpg/token", axum::routing::delete(mpg_token_delete))
         .route("/api/squads", get(squads_list))
         .route("/api/squads/{id}", put(squad_put).delete(squad_delete))
         .route("/api/{league}/players", get(players))

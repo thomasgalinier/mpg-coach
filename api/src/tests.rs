@@ -920,3 +920,11 @@ fn effectif_tournoi() {
         println!("{name:<40} {:>5.1} ± {:>4.1} {:>+8.2} ± {:.2} {:>+7.1} ± {:.1} %", 100.0 * p, 200.0 * (p * (1.0 - p) / n).sqrt(), m, e, 100.0 * mt, 100.0 * et);
     }
 }
+
+#[test]
+fn jeton_mpg_expiration() {
+    // en-tête et charge utile d'un JWT, signature factice : {"sub":"x","exp":1800116628}
+    let t = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4IiwiZXhwIjoxODAwMTE2NjI4fQ.sig";
+    assert_eq!(crate::mpg::token_exp(t), Some(1800116628));
+    assert_eq!(crate::mpg::token_exp("pas-un-jeton"), None);
+}

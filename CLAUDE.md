@@ -22,7 +22,7 @@ Les prochains chantiers, dont la simulation de matchs entiers, sont dans `TODO.m
   - `ingest.rs` : import manuel.
   - `news.rs` : actus en RSS.
   - `auth.rs` : comptes e-mail + mot de passe (PBKDF2 maison sur `sha2`), sessions par cookie. Les équipes (`squads`) appartiennent à un compte.
-  - `mpg.rs` : synchro des équipes du compte MPG (api.mpg.football, jeton Auth0 venu du navigateur, jamais stocké). Joueurs reliés par `mpgId` (champ `k` de MPG Stats).
+  - `mpg.rs` : synchro des équipes du compte MPG (api.mpg.football, jeton Auth0 venu du navigateur, gardé sur le compte jusqu'à son expiration (30 j) pour synchroniser depuis le téléphone, effaçable). Joueurs reliés par `mpgId` (champ `k` de MPG Stats).
   - `sim.rs` : moteur de match MPG (remplacements, Rotaldos, buts MPG, arrêt du gardien). Sert à choisir le dispositif de la compo (`best_formation_sim`) et à la simulation.
   - `routes.rs` : API HTTP.
   - `tests.rs` : tests.

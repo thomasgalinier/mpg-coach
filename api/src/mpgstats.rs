@@ -477,6 +477,7 @@ pub fn backtest_samples(bytes: &[u8], l: League, first_day: i64) -> Result<Vec<S
     backtest_samples_season(bytes, l, first_day, 0)
 }
 
+#[cfg(test)]
 /// Pareil sur la saison `back` saisons avant la saison en cours. Seuls les joueurs encore
 /// dans le championnat sont dans le JSON, et leur cote est celle d'aujourd'hui.
 pub fn backtest_samples_season(bytes: &[u8], l: League, first_day: i64, back: i64) -> Result<Vec<Sample>> {

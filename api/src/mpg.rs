@@ -1,7 +1,8 @@
 //! Synchro avec le compte MPG de l'utilisateur (api.mpg.football, jeton Auth0 du site MPG).
 //!
 //! MPG a fermé la connexion par mot de passe (`/user/sign-in` répond `legacySignInDisabled`) :
-//! le jeton vient du navigateur, par le favori de l'onglet Équipes. On ne le garde pas.
+//! le jeton vient du navigateur, par le favori de l'onglet Équipes. Il est gardé sur le compte
+//! jusqu'à son expiration (30 jours) pour synchroniser depuis le téléphone, et effaçable.
 //! Les joueurs MPG (`mpg_championship_player_{k}`) se relient aux nôtres par `mpg_id` (champ `k` de MPG Stats).
 
 use crate::db::{Db, SquadDoc};
@@ -34,6 +35,31 @@ async fn get(http: &reqwest::Client, token: &str, path: &str) -> Result<Value> {
         401 | 403 => bail!("jeton MPG refusé : reconnectez-vous sur mpg.football puis relancez le favori"),
         s => bail!("MPG {path} : HTTP {s}"),
     }
+}
+
+/// Date d'expiration (`exp`, secondes Unix) lue dans la charge utile du jeton JWT, sans vérifier la signature :
+/// c'est MPG qui la vérifie.
+pub fn token_exp(token: &str) -> Option<i64> {
+    let payload = token.split('.').nth(1)?;
+    let mut bits = Vec::with_capacity(payload.len() * 3 / 4);
+    let (mut acc, mut n) = (0u32, 0);
+    for c in payload.bytes() {
+        let v = match c {
+            b'A'..=b'Z' => c - b'A',
+            b'a'..=b'z' => c - b'a' + 26,
+            b'0'..=b'9' => c - b'0' + 52,
+            b'-' => 62,
+            b'_' => 63,
+            _ => return None,
+        };
+        acc = acc << 6 | v as u32;
+        n += 6;
+        if n >= 8 {
+            n -= 8;
+            bits.push((acc >> n) as u8);
+        }
+    }
+    serde_json::from_slice::<Value>(&bits).ok()?["exp"].as_i64()
 }
 
 /// Ids des joueurs d'une équipe MPG (`squad` : objet indexé par id MPG).
