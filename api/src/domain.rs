@@ -143,8 +143,15 @@ pub struct PlayerStats {
     pub nb_notes: u32,
     #[serde(default)]
     pub prev_avg_note: Option<f64>,
+    /// matchs notés la saison passée (0 = inconnu)
+    #[serde(default)]
+    pub prev_nb_notes: u32,
     /// 0..1
     pub titu_rate: f64,
+    /// matchs joués (titulaire ou entré) / matchs du club, 0..1. Une minute suffit
+    /// pour être noté (REGLES §3), c'est donc lui qui dit « a joué ».
+    #[serde(default)]
+    pub play_rate: f64,
     pub goals: u32,
     #[serde(default)]
     pub last_notes: Vec<String>,

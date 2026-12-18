@@ -47,11 +47,9 @@ Les points marqués **[à vérifier]** ne viennent pas de cette source, ou elle 
 - Ce qui fait monter la note [R] : but, passe décisive, clean sheet (défenseurs et gardien).
 - Ce qui la fait baisser [R] : carton, but encaissé (défenseurs et gardien), penalty manqué.
 - **Match reporté** : note provisoire de **5**, corrigée quand le match est joué [R].
-- **Temps de jeu minimum : contradiction [à vérifier]**. Les deux réponses [T] disent l'inverse l'une de l'autre :
-  - version A : 30 minutes minimum, temps additionnel non compris. En dessous, le joueur n'est pas noté et compte comme absent, sauf s'il marque un but réel ou prend un rouge ;
-  - version B : **aucun seuil** en notes MPG. Une minute jouée, même dans le temps additionnel, donne une note : le joueur n'est jamais « absent ». Seules les notes L'Équipe peuvent laisser un entrant tardif « non noté ».
-  - Choix de l'app en attendant : la **version B** (« a joué » = au moins une minute). Pour la compo, seule compte la probabilité d'entrer en jeu.
-  - Pour trancher dans l'appli : regarde la note d'un joueur entré après la 80e minute.
+- **Temps de jeu minimum : aucun seuil** en notes MPG. Une minute jouée donne une note, et le joueur n'est donc jamais « absent ». Seules les notes L'Équipe peuvent laisser un entrant tardif « non noté ».
+  - Vérifié sur les données MPG Stats le 18/12/2026 : dans les 4 grands championnats, **toutes** les apparitions de 1 à 9 minutes de la saison 2026/27 sont notées (285 sur 285 en L1, 368 sur 368 en PL, 332 sur 332 en Liga, 318 sur 318 en Serie A). Une réponse [T] annonçait un seuil de 30 minutes : elle est fausse.
+  - Pour la compo, seule compte donc la probabilité d'entrer en jeu, que l'app tire du taux de participation, pas du taux de titularisation.
 
 ## 4. Les remplacements
 

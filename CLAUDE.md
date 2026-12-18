@@ -9,6 +9,10 @@ Assistant Mon Petit Gazon (fantasy foot) pour les 7 championnats MPG : compo, jo
 - Une règle implémentée dans l'app se coche dans le tableau de la section 11 de `REGLES.md`.
 - Les règles changent chaque saison (été). En cas de doute, la référence est https://mpg.football/rules/league/home.
 
+## Chantiers
+
+Les prochains chantiers, dont la simulation de matchs entiers, sont dans `TODO.md`. Lis-le avant de toucher au scoring ou à la compo.
+
 ## Code
 
 - `api/` : Rust (axum, MongoDB, `good_lp` + `microlp`).
@@ -30,7 +34,12 @@ cd api && cargo test
 MONGO_URL=mongodb://localhost:27017/mpg cargo run   # :3000
 cd web && npm i && npm run dev                      # :5173, proxy /api -> :3000
 cd web && npm run build                             # tsc + vite, à passer avant un commit front
+# backtest de l'indice et de la probabilité de jouer, sur les JSON bruts de backend.mpgstats.fr/leagues/{Ligue-1,Premier-League,Liga,Serie-A}.json
+BACKTEST_DIR=/dossier/des/json cargo test --release backtest -- --ignored --nocapture
 ```
+
+- Les poids de `DEFAULT_WEIGHTS` viennent de ce backtest. Relance-le avant d'y toucher.
+- Dans le JSON MPG Stats, `Oa`/`On` cumulent la saison passée **et** la saison en cours. La saison passée se recalcule à partir des matchs (`prev_season`).
 
 ## Conventions
 

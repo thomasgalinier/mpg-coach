@@ -97,7 +97,7 @@ async fn schedule(st: Arc<AppState>) -> Result<()> {
     let s = st.clone();
     sched
         .add(Job::new_async(
-            env("CRON_MPG", "0 0 5,17 * * *").as_str(),
+            env("CRON_MPG", "0 0 */2 * * *").as_str(),
             move |_, _| {
                 let s = s.clone();
                 Box::pin(async move { refresh_mpg(&s).await })

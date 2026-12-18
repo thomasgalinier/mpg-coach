@@ -10,20 +10,24 @@ pub struct Weights {
     pub season: f64,
     /// poids de la forme (dernières notes)
     pub recent: f64,
-    /// amplitude du bonus/malus de match, en points de note
+    /// amplitude du bonus/malus de match, en points de note. Un coefficient par ligne
+    /// n'apporte rien une fois calibré (backtest 2026/27, diagnostic « contexte G/D/M/A »).
     pub fixture: f64,
     /// valeur d'un but par match, en points de note (bonus MPG)
     pub goal_bonus: f64,
-    /// poids de la saison passée quand il y a peu de matchs (équivaut à N matchs)
+    /// poids d'un match de la saison passée face à un match de la saison en cours
+    pub prev_season_weight: f64,
+    /// poids de la note neutre 5, en nombre de matchs (lisse les joueurs sans historique)
     pub prev_season_prior: f64,
 }
 
 pub const DEFAULT_WEIGHTS: Weights = Weights {
-    season: 0.6,
-    recent: 0.4,
-    fixture: 0.8,
+    season: 0.9,
+    recent: 0.1,
+    fixture: 0.5,
     goal_bonus: 1.0,
-    prev_season_prior: 4.0,
+    prev_season_weight: 1.0,
+    prev_season_prior: 8.0,
 };
 
 /// "(6.5*)" -> 6.5
@@ -37,12 +41,19 @@ pub fn recent_average(last: &[String]) -> Option<f64> {
     (!v.is_empty()).then(|| v.iter().sum::<f64>() / v.len() as f64)
 }
 
-/// Moyenne lissée : avec peu de matchs, on tire vers la saison passée (ou 5).
+/// Moyenne pondérée de la saison en cours, de la saison passée (selon son nombre de
+/// matchs) et d'une note neutre de 5 pour les joueurs sans historique.
 pub fn shrunk_average(p: &PlayerStats, w: &Weights) -> f64 {
-    let prior = p.prev_avg_note.unwrap_or(5.0);
     let n = p.nb_notes as f64;
-    (p.avg_note * n + prior * w.prev_season_prior) / (n + w.prev_season_prior)
+    let (prev, pn) = match p.prev_avg_note {
+        Some(a) => (a, p.prev_nb_notes as f64 * w.prev_season_weight),
+        None => (5.0, 0.0),
+    };
+    (p.avg_note * n + prev * pn + 5.0 * w.prev_season_prior) / (n + pn + w.prev_season_prior)
 }
+
+/// Part des « incertains » qui jouent quand même (backtest 2026/27 : 80 %).
+const DOUBT_PLAY: f64 = 0.8;
 
 /// (disponible, facteur de temps de jeu)
 pub fn availability(p: &PlayerStats) -> (bool, f64) {
@@ -54,12 +65,12 @@ pub fn availability(p: &PlayerStats) -> (bool, f64) {
         Lazy::new(|| Regex::new(r"(?i)(incertain|reprise|g[êe]ne|douleur)").unwrap());
     match p.news_flag {
         Some(NewsFlag::Injured | NewsFlag::Suspended) => return (false, 0.0),
-        Some(NewsFlag::Doubtful) => return (true, 0.5),
+        Some(NewsFlag::Doubtful) => return (true, DOUBT_PLAY),
         _ => {}
     }
     let inj = p.injury.as_deref().unwrap_or("");
     if DOUBT.is_match(inj) {
-        (true, 0.5)
+        (true, DOUBT_PLAY)
     } else if OUT.is_match(inj) {
         (false, 0.0)
     } else {
@@ -78,11 +89,13 @@ pub fn score(p: PlayerStats, fx: Option<FixtureContext>, w: &Weights) -> Scored 
         0.0
     };
     let next_index = round2(w.season * base + w.recent * rec + fixture_bonus);
-    let play_prob = round2(p.titu_rate * factor);
+    // backtest : moitié saison, moitié 5 dernières journées (last_notes) prédit le mieux « a joué »
+    let recent_play = (p.last_notes.len() as f64 / 5.0).min(1.0);
+    let play_prob = round2((0.5 * p.play_rate + 0.5 * recent_play) * factor);
     // Ce que le joueur rapporte par journée au-dessus d'un remplaçant (~4.5), pondéré par son temps de jeu.
     let season_value = round2(
         (base - 4.5 + goal_rate * w.goal_bonus).max(0.0)
-            * p.titu_rate
+            * p.play_rate
             * if available { 1.0 } else { 0.6 },
     );
     let line = p.position.line();

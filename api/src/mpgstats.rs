@@ -104,10 +104,6 @@ struct Stats {
     g: u32,
     /// titularisations / matchs du club
     tn: f64,
-    #[serde(rename = "Oa")]
-    prev_avg: Option<f64>,
-    #[serde(rename = "On")]
-    prev_n: u32,
 }
 #[derive(Deserialize)]
 struct Perf {
@@ -144,6 +140,18 @@ pub struct Parsed {
     pub matches: Vec<MatchDoc>,
 }
 
+/// (moyenne, matchs notés) de la saison précédente du joueur dans ce championnat.
+/// Les champs `Oa`/`On` de MPG Stats cumulent saison passée et saison en cours : inutilisables.
+fn prev_season(p: &Player, season_of: &HashMap<i64, i64>, current: i64) -> (Option<f64>, u32) {
+    let past = |x: &&Perf| season_of.get(&x.e).copied().filter(|s| *s < current);
+    let Some(last) = p.p.iter().filter_map(|x| past(&x)).max() else { return (None, 0) };
+    let notes: Vec<f64> = p.p.iter().filter(|x| past(x) == Some(last)).filter_map(|x| x.n).collect();
+    if notes.is_empty() {
+        return (None, 0);
+    }
+    (Some(notes.iter().sum::<f64>() / notes.len() as f64), notes.len() as u32)
+}
+
 fn ts(s: i64) -> DateTime<Utc> {
     DateTime::from_timestamp(s, 0).unwrap_or_default()
 }
@@ -164,10 +172,13 @@ fn injury_str(a: &Absence, now: DateTime<Utc>) -> Option<String> {
             if low.contains("reprise") || low.contains("dans le groupe") {
                 return Some(format!("Incertain ({d})"));
             }
+            // sans motif (« », « B », « R ») : 408 sur 408 ont joué dans le backtest 2026/27
+            if d.len() < 3 {
+                return Some("Incertain (blessure non précisée)".into());
+            }
             // la durée restante fait passer le joueur indisponible (motif « sem. » du scoring)
             let weeks = a.until.map_or(1, |u| ((ts(u) - now).num_days() + 6).div_euclid(7).max(1));
-            let what = if d.len() < 3 { "Blessure" } else { d };
-            Some(format!("{what} ({weeks} sem.)"))
+            Some(format!("{d} ({weeks} sem.)"))
         }
         _ => None,
     }
@@ -253,6 +264,12 @@ pub fn parse(bytes: &[u8], l: League, now: DateTime<Utc>) -> Result<Parsed> {
     let season_events: HashSet<i64> = matches.iter().map(|m| m.id).collect();
     let last_day = season.current.as_ref().map_or(0, |c| c.d);
 
+    let season_of: HashMap<i64, i64> = d.e.iter().map(|e| (e.i, e.s)).collect();
+    let mut club_played: HashMap<i64, u32> = HashMap::new();
+    for m in matches.iter().filter(|m| m.status == "FINISHED") {
+        *club_played.entry(m.home_club_id).or_default() += 1;
+        *club_played.entry(m.away_club_id).or_default() += 1;
+    }
     let mut seen = HashSet::new();
     let players = d
         .p
@@ -278,6 +295,7 @@ pub fn parse(bytes: &[u8], l: League, now: DateTime<Utc>) -> Result<Parsed> {
                 .iter()
                 .filter(|a| Some(a.e) == next_match)
                 .find_map(|a| injury_str(a, now));
+            let (prev_avg_note, prev_nb_notes) = prev_season(p, &season_of, season.i);
             Some(PlayerStats {
                 id,
                 league: l,
@@ -287,8 +305,12 @@ pub fn parse(bytes: &[u8], l: League, now: DateTime<Utc>) -> Result<Parsed> {
                 cote,
                 avg_note: p.s.a,
                 nb_notes: p.s.n,
-                prev_avg_note: p.s.prev_avg.filter(|_| p.s.prev_n > 0),
+                prev_avg_note,
+                prev_nb_notes,
                 titu_rate: p.s.tn.clamp(0.0, 1.0),
+                play_rate: (p.p.iter().filter(|x| season_events.contains(&x.e) && x.n.is_some()).count() as f64
+                    / club_played.get(&p.c).copied().unwrap_or(0).max(1) as f64)
+                    .min(1.0),
                 goals: p.s.g,
                 last_notes: recent.into_iter().filter_map(|x| Some(note_str(x, x.n?))).collect(),
                 injury,
@@ -416,6 +438,101 @@ pub async fn fixture_contexts(db: &Db, l: League) -> Result<HashMap<String, Fixt
         }
         if let Some(c) = &m.away_code {
             out.insert(c.clone(), FixtureContext { win_prob: m.probs.away, home: false });
+        }
+    }
+    Ok(out)
+}
+
+#[cfg(test)]
+/// Un joueur à la veille d'une journée passée : ce qu'on savait de lui, et ce qui s'est passé.
+pub struct Sample {
+    pub stats: PlayerStats,
+    pub fx: Option<FixtureContext>,
+    /// note réelle de la journée, None s'il n'a pas joué
+    pub note: Option<f64>,
+}
+
+#[cfg(test)]
+/// Backtest : pour chaque journée à partir de `first_day`, reconstruit les stats de chaque
+/// joueur avec les seuls matchs d'avant (pas de blessures connues), comme le ferait l'import.
+pub fn backtest_samples(bytes: &[u8], l: League, first_day: i64) -> Result<Vec<Sample>> {
+    let d: Dump = serde_json::from_slice(bytes).context("JSON MPG Stats illisible")?;
+    let season = d.meta.season.i;
+    let last = d.meta.season.current.as_ref().map_or(0, |c| c.d);
+    let events: HashMap<i64, &Event> = d.e.iter().filter(|e| e.s == season).map(|e| (e.i, e)).collect();
+    // probabilité de victoire comme en prod sans cotes : modèle maison sur le classement d'avant la journée
+    let form = |club: i64, day: i64| {
+        let (mut n, mut pts, mut gd) = (0.0, 0.0, 0.0);
+        for e in events.values().filter(|e| e.d < day && (e.t1 == club || e.t2 == club)) {
+            let (Some(h), Some(a)) = (e.t1s, e.t2s) else { continue };
+            let (f, c) = if e.t1 == club { (h, a) } else { (a, h) };
+            n += 1.0;
+            pts += match f.cmp(&c) {
+                std::cmp::Ordering::Greater => 3.0,
+                std::cmp::Ordering::Equal => 1.0,
+                _ => 0.0,
+            };
+            gd += (f - c) as f64;
+        }
+        if n == 0.0 { TeamForm { ppg: 1.35, gdpg: 0.0 } } else { TeamForm { ppg: pts / n, gdpg: gd / n } }
+    };
+    let mut win: HashMap<(i64, i64), FixtureContext> = HashMap::new();
+    // match de chaque club à chaque journée : c'est sur lui que portent les absences annoncées
+    let mut game: HashMap<(i64, i64), &Event> = HashMap::new();
+    for e in events.values() {
+        game.insert((e.t1, e.d), e);
+        game.insert((e.t2, e.d), e);
+    }
+    for e in events.values().filter(|e| e.d >= first_day) {
+        let (h, _, a) = win_probabilities(form(e.t1, e.d), form(e.t2, e.d), 0.35);
+        win.insert((e.t1, e.d), FixtureContext { win_prob: h, home: true });
+        win.insert((e.t2, e.d), FixtureContext { win_prob: a, home: false });
+    }
+    let season_of: HashMap<i64, i64> = d.e.iter().map(|e| (e.i, e.s)).collect();
+    let mut out = vec![];
+    for p in &d.p {
+        let Some(position) = Position::parse(&p.fp) else { continue };
+        let (prev_avg_note, prev_nb_notes) = prev_season(p, &season_of, season);
+        let perfs: Vec<&Perf> = p.p.iter().filter(|x| events.contains_key(&x.e)).collect();
+        for day in first_day..=last {
+            let mut before: Vec<&Perf> = perfs.iter().copied().filter(|x| x.day < day).collect();
+            if before.is_empty() {
+                continue;
+            }
+            before.sort_by_key(|x| -x.day);
+            let notes: Vec<f64> = before.iter().filter_map(|x| x.n).collect();
+            let club_matches = (day - 1).max(1) as f64;
+            let stats = PlayerStats {
+                id: format!("{}-{}", p.n, day),
+                league: l,
+                name: p.n.clone(),
+                club: String::new(),
+                position,
+                cote: p.r.unwrap_or(0.0),
+                avg_note: notes.iter().sum::<f64>() / notes.len().max(1) as f64,
+                nb_notes: notes.len() as u32,
+                prev_avg_note,
+                prev_nb_notes,
+                titu_rate: (before.iter().filter(|x| x.s != 1).count() as f64 / club_matches).min(1.0),
+                play_rate: (notes.len() as f64 / club_matches).min(1.0),
+                goals: before.iter().map(|x| x.g).sum(),
+                last_notes: before
+                    .iter()
+                    .filter(|x| x.day >= day - 5)
+                    .filter_map(|x| Some(note_str(x, x.n?)))
+                    .collect(),
+                // absence telle qu'annoncée la veille du match
+                injury: game.get(&(p.c, day)).and_then(|e| {
+                    p.fo.iter().filter(|a| a.e == e.i).find_map(|a| injury_str(a, ts(e.date - 86_400)))
+                }),
+                news_flag: None,
+                auction_avg: None,
+            };
+            out.push(Sample {
+                stats,
+                fx: win.get(&(p.c, day)).copied(),
+                note: perfs.iter().find(|x| x.day == day).and_then(|x| x.n),
+            });
         }
     }
     Ok(out)

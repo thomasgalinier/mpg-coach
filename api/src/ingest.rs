@@ -208,7 +208,11 @@ pub fn parse_players(rows: &[Row], league: League) -> ParseReport {
                 .map_or_else(|| num(&get(r, "nbNotes")), |m| num(m.as_str()))
                 as u32,
             prev_avg_note: PREV.captures(&note).map(|c| num(&c[1])),
+            // l'export ne donne pas le nombre de matchs de la saison passée : une demi-saison
+            prev_nb_notes: if PREV.is_match(&note) { 19 } else { 0 },
             titu_rate: if titu > 1.0 { titu / 100.0 } else { titu },
+            // l'export ne donne que les titularisations
+            play_rate: if titu > 1.0 { titu / 100.0 } else { titu },
             goals: num(&get(r, "goals")) as u32,
             last_notes: get(r, "lastNotes")
                 .split_whitespace()

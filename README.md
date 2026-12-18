@@ -32,7 +32,7 @@ cd web && npm i && npm run dev                         # front sur :5173, proxy 
 
 | Quoi | Source | Rafraîchissement |
 |---|---|---|
-| Joueurs, cotes, notes, titularisations, buts, blessures et suspensions, prix moyens aux enchères MPG, clubs, classement, calendrier et probabilités des bookmakers | JSON public de [MPG Stats](https://www.mpgstats.fr) : `https://backend.mpgstats.fr/leagues/{Ligue-1,Premier-League,Liga,Ligue-2,Serie-A,Ligue-des-Champions,Ligue-Super}.json`, une requête par championnat (`api/src/mpgstats.rs`) | au démarrage et `CRON_MPG` (5 h et 17 h UTC) |
+| Joueurs, cotes, notes, titularisations, buts, blessures et suspensions, prix moyens aux enchères MPG, clubs, classement, calendrier et probabilités des bookmakers | JSON public de [MPG Stats](https://www.mpgstats.fr) : `https://backend.mpgstats.fr/leagues/{Ligue-1,Premier-League,Liga,Ligue-2,Serie-A,Ligue-des-Champions,Ligue-Super}.json`, une requête par championnat (`api/src/mpgstats.rs`) | au démarrage et `CRON_MPG` (toutes les 2 h) |
 | Actus | Recherches Google Actualités en RSS par club, plus tes flux dans `NEWS_FEEDS` | `CRON_NEWS` |
 
 - Quand une cote change, l'ancienne valeur est gardée (`coteHistory`). Un joueur qui quitte le championnat est retiré de la base.
