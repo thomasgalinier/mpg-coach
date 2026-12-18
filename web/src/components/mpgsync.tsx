@@ -41,7 +41,7 @@ export function MpgSync({ onDone }: { onDone: () => void }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Section title="Synchro MPG" footer="Glissez le bouton dans vos favoris, puis cliquez-le sur mpg.football une fois connecté : vos équipes de tournoi arrivent ici, avec le stock d'atouts déjà saisi conservé. Le jeton MPG n'est pas gardé.">
+    <Section title="Synchro MPG" footer="Glissez le bouton dans vos favoris, puis cliquez-le sur mpg.football une fois connecté : vos équipes de tournoi et de ligue arrivent ici, avec le stock d'atouts déjà saisi conservé. Le jeton MPG n'est pas gardé.">
       <Row>
         <a ref={(a) => a?.setAttribute('href', bookmarklet)} onClick={(e) => { e.preventDefault(); toast.info('Glissez ce bouton dans la barre de favoris'); }}
           className="text-link font-medium">⭐ Envoyer à MPG coach</a>

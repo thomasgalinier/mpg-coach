@@ -114,7 +114,8 @@ async fn squad_put(State(st): S, h: HeaderMap, Path(id): Path<String>, Json(b): 
     if st.db.squads.find_one(doc! {"id": &id, "owner": {"$ne": &me}}).await?.is_some() {
         return Err(ApiError(StatusCode::FORBIDDEN, "équipe d'un autre compte".into()));
     }
-    let d = SquadDoc { id: id.clone(), league: b.league, name, ids: b.ids, owner: Some(me.clone()), bonuses: b.bonuses };
+    let jersey = st.db.squads.find_one(doc! {"id": &id, "owner": &me}).await?.and_then(|s| s.jersey);
+    let d = SquadDoc { id: id.clone(), league: b.league, name, ids: b.ids, owner: Some(me.clone()), bonuses: b.bonuses, jersey };
     st.db.squads.replace_one(doc! {"id": &id, "owner": &me}, &d).upsert(true).await?;
     Ok(Json(json!(d)))
 }

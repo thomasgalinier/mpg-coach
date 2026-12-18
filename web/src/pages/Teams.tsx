@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { TriangleAlert } from 'lucide-react';
+import { Shirt, TriangleAlert } from 'lucide-react';
 import { api, LEAGUE_NAMES, type League, type LineupRes, type Player, type Squad } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -26,7 +26,7 @@ export function Teams({ squads, ready, open }: { squads: Squad[]; ready: boolean
     return (
       <div className="rounded-lg border border-dashed p-8 text-center">
         <p className="font-medium">Aucune équipe pour l'instant</p>
-        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">Génère un effectif avec le Tournoi, ou choisis tes joueurs un par un.</p>
+        <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">Importe tes équipes avec la synchro MPG ci-dessus, génère un effectif dans Mercato › Tournoi, ou choisis tes joueurs un par un.</p>
         <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
           <Button asChild><a href="#tournoi">Générer avec le Tournoi</a></Button>
           <Button asChild variant="secondary"><a href="#joueurs">Choisir mes joueurs</a></Button>
@@ -44,9 +44,14 @@ export function Teams({ squads, ready, open }: { squads: Squad[]; ready: boolean
           <button key={`${league}:${squad.id}`} onClick={() => open(league, squad.id)} className="text-left">
             <Card className="h-full transition-colors hover:bg-accent/40">
               <CardContent className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="text-lg font-semibold leading-tight">{squad.name}</div>
-                  <Badge>{LEAGUE_NAMES[league]}</Badge>
+                <div className="flex items-center gap-3">
+                  {squad.jersey
+                    ? <img src={squad.jersey} alt="" loading="lazy" className="size-12 shrink-0 object-contain" />
+                    : <span className="grid size-12 shrink-0 place-items-center rounded-full bg-muted text-muted-foreground"><Shirt className="size-6" /></span>}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-lg font-semibold leading-tight">{squad.name}</div>
+                    <Badge className="mt-1">{LEAGUE_NAMES[league]}</Badge>
+                  </div>
                 </div>
                 {r ? (
                   <>

@@ -16,6 +16,7 @@ export interface Player {
   id: string;
   name: string;
   club: string;
+  clubLogo?: string;
   position: string;
   line: Line;
   cote: number;
@@ -109,6 +110,7 @@ export interface Squad {
   id: string;
   league: League;
   name: string;
+  jersey?: string;
   ids: string[];
   /** stock d'atouts par nom (REGLES §7) ; absent tant qu'il n'est pas saisi */
   bonuses?: Record<string, number>;

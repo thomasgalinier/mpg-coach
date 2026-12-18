@@ -137,6 +137,9 @@ pub struct PlayerStats {
     pub name: String,
     /// code club MPG (ex. PSG, OM)
     pub club: String,
+    /// logo du club (MPG Stats)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub club_logo: Option<String>,
     pub position: Position,
     pub cote: f64,
     pub avg_note: f64,

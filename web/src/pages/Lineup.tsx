@@ -124,7 +124,7 @@ export function Lineup({ league, players, squad, setSquad, fixtures, stock, setS
           ))}
           {!mine.length && <Row className="text-muted-foreground">Effectif vide</Row>}
         </Section>
-        {!players.length && <Empty>Aucun joueur chargé : importez des données dans l'onglet Données.</Empty>}
+        {!players.length && <Empty>Aucun joueur chargé : importez des données dans Compte › Données.</Empty>}
       </div>
     </div>
   );

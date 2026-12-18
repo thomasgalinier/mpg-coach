@@ -40,6 +40,10 @@ export function Status({ p }: { p: Player }) {
   return <span className={cn('text-[13px]', p.available ? 'text-warning' : 'text-destructive')}>{txt}</span>;
 }
 
+/** Logo d'un club réel (MPG Stats), décoratif : le nom du club est toujours écrit à côté. */
+export const ClubLogo = ({ src, className }: { src?: string; className?: string }) =>
+  src ? <img src={src} alt="" loading="lazy" className={cn('size-4 shrink-0 object-contain', className)} /> : null;
+
 /** Ligne joueur standard d'une liste groupée. */
 export function PlayerRow({ p, right, sub }: { p: Player; right?: React.ReactNode; sub?: React.ReactNode }) {
   return (
@@ -48,7 +52,7 @@ export function PlayerRow({ p, right, sub }: { p: Player; right?: React.ReactNod
       <div className="min-w-0 flex-1">
         <div className="truncate font-medium">{p.name}</div>
         <div className="flex flex-wrap gap-x-2 text-[13px] text-muted-foreground">
-          <span>{p.club}</span>
+          <span className="inline-flex items-center gap-1"><ClubLogo src={p.clubLogo} />{p.club}</span>
           <span>note {fmt(p.avgNote)}</span>
           <span>titu {Math.round(p.tituRate * 100)} %</span>
           {sub}

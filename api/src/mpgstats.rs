@@ -46,6 +46,9 @@ struct Club {
     n: String,
     /// code MPG (OM, PSG…)
     a: String,
+    /// logo 128 px
+    #[serde(default)]
+    ls: Option<String>,
     #[serde(default)]
     s: ClubStats,
 }
@@ -224,6 +227,7 @@ pub fn parse(bytes: &[u8], l: League, now: DateTime<Utc>) -> Result<Parsed> {
                 name: c.n.clone(),
                 short_name: c.n.clone(),
                 mpg_code: codes[id].clone(),
+                logo: c.ls.clone(),
                 position: 0,
                 played: c.s.pl,
                 points: c.s.p,
@@ -285,6 +289,7 @@ pub fn parse(bytes: &[u8], l: League, now: DateTime<Utc>) -> Result<Parsed> {
             let cote = p.r?;
             let position = Position::parse(&p.fp)?;
             let club = codes.get(&p.c)?.clone();
+            let club_logo = clubs.get(&p.c).and_then(|c| c.ls.clone());
             let name = format!("{} {}", p.f.as_deref().unwrap_or(""), p.n).trim().to_string();
             let id = player_id(l, &name);
             if !seen.insert(id.clone()) {
@@ -308,6 +313,7 @@ pub fn parse(bytes: &[u8], l: League, now: DateTime<Utc>) -> Result<Parsed> {
                 league: l,
                 name,
                 club,
+                club_logo,
                 position,
                 cote,
                 avg_note: p.s.a,
@@ -519,6 +525,7 @@ pub fn backtest_samples(bytes: &[u8], l: League, first_day: i64) -> Result<Vec<S
                 league: l,
                 name: p.n.clone(),
                 club: String::new(),
+                club_logo: None,
                 position,
                 cote: p.r.unwrap_or(0.0),
                 avg_note: notes.iter().sum::<f64>() / notes.len().max(1) as f64,

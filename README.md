@@ -2,11 +2,18 @@
 
 Assistant Mon Petit Gazon pour les 7 championnats MPG : Ligue 1, Premier League, Liga, Ligue 2, Serie A, Ligue des Champions et Ligue Super.
 
+Cinq onglets (barre du bas sur iPhone, barre latérale sur grand écran), plus une page **Compte** ouverte depuis l'en-tête :
+
+- **Équipes** : la synchro MPG en haut, puis une carte par équipe (maillot MPG, formation, indisponibles).
 - **Compo** : la meilleure formation et le meilleur onze pour la prochaine journée, avec un banc de 7 (dont 1 gardien).
 - **Joueurs** : les meilleurs joueurs selon ton budget et le poste. Filtres par cote max, titularisation, club et disponibilité, tri par valeur, valeur par M€ ou indice du prochain match.
-- **Tournoi** : les joueurs coûtent leur cote MPG. L'algo trouve l'effectif qui rapporte le plus sous ton budget (min/max par ligne, joueurs imposés ou exclus, plafond par club).
-- **Enchères (draft)** : tours à l'aveugle où la plus haute mise gagne. L'algo estime le prix de marché, propose une liste de mises qui tient dans le budget restant et des plans B, puis apprend des prix réels à chaque tour.
-- **Championnat** : la prochaine journée avec ses probabilités, le classement et des actus filtrables (blessures, suspensions, retours, compos).
+- **Mercato**, en deux vues :
+  - **Tournoi** : les joueurs coûtent leur cote MPG. L'algo trouve l'effectif qui rapporte le plus sous ton budget (min/max par ligne, joueurs imposés ou exclus, plafond par club).
+  - **Enchères (ligue)** : tours à l'aveugle où la plus haute mise gagne. L'algo estime le prix de marché, propose une liste de mises qui tient dans le budget restant et des plans B, puis apprend des prix réels à chaque tour.
+- **Ligue** : la prochaine journée avec ses probabilités, le classement et des actus filtrables (blessures, suspensions, retours, compos).
+- **Compte** : changement de mot de passe, déconnexion, et les **Données** (import manuel et rafraîchissement, avec la clé admin).
+
+Les logos des clubs viennent de MPG Stats (`ls` de chaque club), les maillots des équipes de la synchro MPG (`jerseyUrl`).
 
 **Stack** : API en Rust (axum, MongoDB, solveur linéaire `good_lp` + `microlp`, pur Rust) et front React avec shadcn/ui (Radix + Tailwind v4), aux couleurs de MPG.
 
@@ -17,9 +24,9 @@ cp .env.example .env              # ADMIN_KEY, ALLOWED_EMAILS
 docker compose up -d --build      # l'API charge les 7 championnats depuis MPG Stats au démarrage
 ```
 
-**Connexion** : e-mail et mot de passe, sans service externe. La première connexion d'une adresse de `ALLOWED_EMAILS` crée le compte avec le mot de passe saisi (haché en PBKDF2-HMAC-SHA256). 5 essais ratés bloquent le compte 5 minutes. Le mot de passe se change dans l'onglet Équipes (« Mon compte »), ce qui déconnecte les autres appareils. Pas de « mot de passe oublié » : supprimer le compte dans la collection `users` de Mongo, ses équipes restent. Chaque compte a ses équipes et son stock d'atouts. Le premier compte créé récupère les équipes enregistrées avant la connexion.
+**Connexion** : e-mail et mot de passe, sans service externe. La première connexion d'une adresse de `ALLOWED_EMAILS` crée le compte avec le mot de passe saisi (haché en PBKDF2-HMAC-SHA256). 5 essais ratés bloquent le compte 5 minutes. Le mot de passe se change dans la page Compte, ce qui déconnecte les autres appareils. Pas de « mot de passe oublié » : supprimer le compte dans la collection `users` de Mongo, ses équipes restent. Chaque compte a ses équipes et son stock d'atouts. Le premier compte créé récupère les équipes enregistrées avant la connexion.
 
-**Synchro MPG** (onglet Équipes) : MPG n'accepte plus la connexion par mot de passe (`/user/sign-in` répond `legacySignInDisabled`, le site passe par Auth0). Un favori « Envoyer à MPG coach », lancé sur mpg.football, lit le jeton du site dans le `localStorage` et revient sur l'app, qui importe les équipes. On peut aussi coller le jeton. Il n'est pas stocké. Seuls les tournois sont importés pour l'instant.
+**Synchro MPG** (onglet Équipes) : MPG n'accepte plus la connexion par mot de passe (`/user/sign-in` répond `legacySignInDisabled`, le site passe par Auth0). Un favori « Envoyer à MPG coach », lancé sur mpg.football, lit le jeton du site dans le `localStorage` et revient sur l'app, qui importe les équipes. On peut aussi coller le jeton. Il n'est pas stocké. Tournois et ligues sont importés ; une ligue n'a d'équipe qu'une fois son mercato commencé.
 
 L'app est ensuite sur `http://<vps>:8080`. Pour le HTTPS, mets ton reverse proxy (Caddy, Traefik…) devant le port 8080. Le premier build Rust prend quelques minutes, les suivants réutilisent le cache des dépendances.
 
@@ -41,7 +48,7 @@ cd web && npm i && npm run dev                         # front sur :5173, proxy 
 
 - Quand une cote change, l'ancienne valeur est gardée (`coteHistory`). Un joueur qui quitte le championnat est retiré de la base.
 - Une blessure, une suspension ou un « hors groupe » prévus par MPG Stats pour le prochain match rendent le joueur indisponible ; « en reprise » ou « dans le groupe » le rendent incertain.
-- L'import manuel (onglet **Données**) reste possible : xlsx, csv ou json, colonnes reconnues automatiquement, y compris les cellules composées de MPG Stats (`6.32/11(6.88/4){5.95/29}`).
+- L'import manuel (Compte › **Données**) reste possible : xlsx, csv ou json, colonnes reconnues automatiquement, y compris les cellules composées de MPG Stats (`6.32/11(6.88/4){5.95/29}`).
 - L'API officielle MPG (`api.mpg.football/api/data/championship-players-pool/{1..7}`) donne aussi les joueurs sans connexion ; elle n'est pas utilisée car MPG Stats contient en plus les blessures, le calendrier et les prix d'enchères.
 - Quand une actu dont le titre cite un seul joueur contient un mot-clé (blessé, suspendu, incertain…), un signal est posé sur ce joueur pendant 7 jours. Le scoring en tient compte, et un « retour » efface le signal.
 - MPG Stats et Google Actualités n'ont pas d'API publique documentée : vérifie leurs conditions d'utilisation pour ton usage. L'app se limite à deux appels par jour et par championnat pour MPG Stats.

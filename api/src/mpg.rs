@@ -114,7 +114,8 @@ pub async fn sync(db: &Db, owner: &str, token: &str) -> Result<Value> {
             .unwrap_or_default();
         let name: String = name.chars().take(60).collect();
         imported.push(json!({"id": id, "league": league, "name": name, "players": ids.len(), "unknown": mpg_ids.len() - ids.len()}));
-        let d = SquadDoc { id: id.clone(), league, name, ids, owner: Some(owner.into()), bonuses };
+        let jersey = team["jerseyUrl"].as_str().filter(|u| u.starts_with("https://")).map(String::from);
+        let d = SquadDoc { id: id.clone(), league, name, ids, owner: Some(owner.into()), bonuses, jersey };
         db.squads.replace_one(doc! {"id": &id, "owner": owner}, &d).upsert(true).await?;
     }
     Ok(json!({"imported": imported, "skipped": skipped}))

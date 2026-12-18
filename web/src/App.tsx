@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Database, Gavel, LayoutDashboard, LogOut, Newspaper, Shirt, Trophy, Users } from 'lucide-react';
+import { CircleUser, Gavel, LogOut, Shield, Shirt, Trophy, Users } from 'lucide-react';
 import { api, LEAGUE_NAMES, type League } from '@/lib/api';
 import { useLoad, useSquads, useStored } from '@/lib/hooks';
 import { SquadPicker } from '@/components/squads';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Segmented } from '@/components/ui/segmented';
+import { Button } from '@/components/ui/button';
 import { Players } from '@/pages/Players';
 import { Teams } from '@/pages/Teams';
 import { Tournament } from '@/pages/Tournament';
@@ -15,17 +17,24 @@ import { Login, PasswordForm } from '@/pages/Login';
 import { MpgSync } from '@/components/mpgsync';
 import { cn } from '@/lib/utils';
 
+// 5 onglets (barre iPhone), plus la page Compte ouverte depuis l'en-tête
 const TABS = [
-  { k: 'equipes', title: 'Équipes', icon: LayoutDashboard },
+  { k: 'equipes', title: 'Équipes', icon: Shield },
   { k: 'compo', title: 'Compo', icon: Shirt },
+  { k: 'mercato', title: 'Mercato', icon: Gavel },
   { k: 'joueurs', title: 'Joueurs', icon: Users },
-  { k: 'tournoi', title: 'Tournoi', icon: Trophy },
-  { k: 'encheres', title: 'Enchères', icon: Gavel },
-  { k: 'championnat', title: 'Ligue', icon: Newspaper },
-  { k: 'donnees', title: 'Données', icon: Database },
+  { k: 'ligue', title: 'Ligue', icon: Trophy },
 ] as const;
-type Tab = (typeof TABS)[number]['k'];
-const fromHash = (): Tab => TABS.find((t) => `#${t.k}` === location.hash)?.k ?? 'equipes';
+const COMPTE = { k: 'compte', title: 'Compte', icon: CircleUser } as const;
+type Tab = (typeof TABS)[number]['k'] | 'compte';
+// anciennes ancres gardées : Mercato a deux vues, #encheres (ligue) et #tournoi
+const ALIASES: Record<string, Tab> = { encheres: 'mercato', tournoi: 'mercato', championnat: 'ligue', donnees: 'compte' };
+const hashKey = () => location.hash.slice(1);
+const fromHash = (): Tab => {
+  const h = hashKey();
+  return ALIASES[h] ?? [...TABS, COMPTE].find((t) => t.k === h)?.k ?? 'equipes';
+};
+const MERCATO = [['encheres', 'Enchères (ligue)'], ['tournoi', 'Tournoi']] as const;
 
 /** Connexion d'abord. */
 export function App() {
@@ -40,13 +49,14 @@ export function App() {
 function Coach({ user, logout }: { user: string; logout: () => void }) {
   const [league, setLeague] = useStored<League>('league', 'L1');
   const [tab, setTab] = useState<Tab>(fromHash);
+  const [view, setView] = useState(hashKey);
   const sq = useSquads(league);
   const { squad, setSquad } = sq;
   const players = useLoad(() => api.players(league), [league]);
   const round = useLoad(() => api.nextRound(league), [league]);
 
   useEffect(() => {
-    const onHash = () => { setTab(fromHash()); window.scrollTo(0, 0); };
+    const onHash = () => { setTab(fromHash()); setView(hashKey()); window.scrollTo(0, 0); };
     addEventListener('hashchange', onHash);
     return () => { removeEventListener('hashchange', onHash); };
   }, []);
@@ -61,7 +71,8 @@ function Coach({ user, logout }: { user: string; logout: () => void }) {
   }, [round.data]);
 
   const list = players.data ?? [];
-  const current = TABS.find((t) => t.k === tab)!;
+  const current = [...TABS, COMPTE].find((t) => t.k === tab)!;
+  const mercato = view === 'tournoi' ? 'tournoi' : 'encheres';
   // ouvre une équipe du tableau de bord : bascule de championnat si besoin, puis affiche sa compo
   const openTeam = (l: League, id: string) => {
     if (l === league) sq.select(id);
@@ -87,6 +98,10 @@ function Coach({ user, logout }: { user: string; logout: () => void }) {
             <Icon className="size-4" />{title}
           </a>
         ))}
+        <a href="#compte" aria-current={tab === 'compte' ? 'page' : undefined}
+          className={cn('mt-auto flex min-h-11 items-center gap-3 rounded-md px-3 text-sm font-medium', tab === 'compte' ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground')}>
+          <CircleUser className="size-4" /><span className="truncate">{user}</span>
+        </a>
       </aside>
 
       <div className="pb-24 lg:pb-10">
@@ -101,29 +116,39 @@ function Coach({ user, logout }: { user: string; logout: () => void }) {
                 {Object.entries(LEAGUE_NAMES).map(([k, n]) => <SelectItem key={k} value={k}>{n}</SelectItem>)}
               </SelectContent>
             </Select>
-            <button aria-label={`Se déconnecter (${user})`} title={user} className="grid size-11 place-items-center text-muted-foreground" onClick={logout}><LogOut className="size-5" /></button>
+            <a href="#compte" aria-label={`Compte (${user})`} title={user} className={cn('grid size-11 place-items-center lg:hidden', tab === 'compte' ? 'text-primary' : 'text-muted-foreground')}><CircleUser className="size-6" /></a>
             </div>
           </div>
         </header>
 
         <main className="mx-auto max-w-6xl px-4 lg:px-8">
           <h1 className="large-title mb-4 mt-4">{current.title}</h1>
-          {['compo', 'joueurs', 'tournoi', 'encheres'].includes(tab) && <SquadPicker sq={sq} />}
+          {tab === 'mercato' && <Segmented label="Mercato" value={mercato} onChange={(v) => { location.hash = `#${v}`; }} options={MERCATO} className="mb-4 w-full sm:w-auto" />}
+          {['compo', 'joueurs', 'mercato'].includes(tab) && <SquadPicker sq={sq} />}
           {players.error && <p className="mb-4 rounded-xl bg-destructive/10 p-4 text-destructive">API injoignable : {players.error}</p>}
+          {tab === 'equipes' && <div className="mb-6 max-w-xl"><MpgSync onDone={sq.reload} /></div>}
           {tab === 'equipes' && <Teams squads={sq.all} ready={sq.ready} open={openTeam} />}
-          {tab === 'equipes' && <div className="mt-6 max-w-xl"><MpgSync onDone={sq.reload} /></div>}
-          {tab === 'equipes' && <div className="mt-8 max-w-xl"><PasswordForm user={user} /></div>}
           {tab === 'compo' && <Lineup league={league} players={list} squad={squad} setSquad={setSquad} fixtures={fixtures} stock={sq.current?.bonuses} setStock={sq.setBonuses} />}
           {tab === 'joueurs' && <Players players={list} squad={squad} toggle={toggle} />}
-          {tab === 'tournoi' && <Tournament league={league} players={list} saveAs={(n, ids) => sq.create(n, ids)} />}
-          {tab === 'encheres' && <Auction league={league} players={list} setSquad={setSquad} />}
-          {tab === 'championnat' && <LeaguePage league={league} />}
-          {tab === 'donnees' && <Data league={league} onChange={() => { players.reload(); round.reload(); }} />}
+          {tab === 'mercato' && mercato === 'tournoi' && <Tournament league={league} players={list} saveAs={(n, ids) => sq.create(n, ids)} />}
+          {tab === 'mercato' && mercato === 'encheres' && <Auction league={league} players={list} setSquad={setSquad} />}
+          {tab === 'ligue' && <LeaguePage league={league} />}
+          {tab === 'compte' && (
+            <div className="grid max-w-xl gap-8">
+              <PasswordForm user={user} />
+              <Button variant="secondary" onClick={logout}><LogOut /> Se déconnecter</Button>
+              <div>
+                <h2 className="text-[17px] font-semibold">Données</h2>
+                <p className="text-[15px] text-muted-foreground">Réservé à l'administrateur du serveur : import manuel et rafraîchissement des données MPG Stats ({LEAGUE_NAMES[league]}).</p>
+                <Data league={league} onChange={() => { players.reload(); round.reload(); }} />
+              </div>
+            </div>
+          )}
         </main>
       </div>
 
       {/* barre d'onglets (iPhone) */}
-      <nav className="material pb-safe fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t lg:hidden" aria-label="Sections">
+      <nav className="material pb-safe fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t lg:hidden" aria-label="Sections">
         {TABS.map(({ k, title, icon: Icon }) => (
           <a key={k} href={`#${k}`} aria-current={tab === k ? 'page' : undefined}
             className={cn('flex min-h-[50px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium', tab === k ? 'text-primary' : 'text-muted-foreground')}>

@@ -42,6 +42,8 @@ pub struct TeamDoc {
     pub short_name: String,
     /// code club MPG (ex. OM), le même que celui des joueurs
     pub mpg_code: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub logo: Option<String>,
     pub position: i64,
     pub played: i64,
     pub points: i64,
@@ -121,6 +123,9 @@ pub struct SquadDoc {
     /// stock d'atouts de cette équipe (REGLES §7), par nom d'atout
     #[serde(default)]
     pub bonuses: std::collections::HashMap<String, u32>,
+    /// maillot de l'équipe MPG synchronisée
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub jersey: Option<String>,
 }
 
 #[derive(Clone)]
