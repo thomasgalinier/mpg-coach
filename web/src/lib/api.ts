@@ -97,8 +97,9 @@ export const api = {
   me: () => call<{ email: string }>('auth/me'),
   login: (email: string, password: string) => call<{ email: string }>('auth/login', { email, password }),
   mpgSync: (token: string) =>
-    call<{ imported: { id: string; league: League; name: string; players: number; unknown: number }[]; skipped: { name: string; type: string }[] }>('mpg/sync', { token }),
+    call<{ imported: { id: string; league: League; name: string; players: number; unknown: number }[]; skipped: { name: string; type: string; why: string }[] }>('mpg/sync', { token }),
   logout: () => call<{ ok: boolean }>('auth/logout', {}),
+  changePassword: (current: string, next: string) => call<{ ok: boolean }>('auth/password', { current, new: next }),
   deleteSquad: (id: string) => call<{ ok: boolean }>(`squads/${id}`, undefined, { method: 'DELETE' }),
   refresh: (l: League) => call<any>(`${l}/refresh`, {}),
 };

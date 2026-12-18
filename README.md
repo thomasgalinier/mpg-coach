@@ -17,7 +17,7 @@ cp .env.example .env              # ADMIN_KEY, ALLOWED_EMAILS
 docker compose up -d --build      # l'API charge les 7 championnats depuis MPG Stats au démarrage
 ```
 
-**Connexion** : e-mail et mot de passe, sans service externe. La première connexion d'une adresse de `ALLOWED_EMAILS` crée le compte avec le mot de passe saisi (haché en PBKDF2-HMAC-SHA256). 5 essais ratés bloquent le compte 5 minutes. Pas de « mot de passe oublié » : supprimer le compte dans la collection `users` de Mongo, ses équipes restent. Chaque compte a ses équipes et son stock d'atouts. Le premier compte créé récupère les équipes enregistrées avant la connexion.
+**Connexion** : e-mail et mot de passe, sans service externe. La première connexion d'une adresse de `ALLOWED_EMAILS` crée le compte avec le mot de passe saisi (haché en PBKDF2-HMAC-SHA256). 5 essais ratés bloquent le compte 5 minutes. Le mot de passe se change dans l'onglet Équipes (« Mon compte »), ce qui déconnecte les autres appareils. Pas de « mot de passe oublié » : supprimer le compte dans la collection `users` de Mongo, ses équipes restent. Chaque compte a ses équipes et son stock d'atouts. Le premier compte créé récupère les équipes enregistrées avant la connexion.
 
 **Synchro MPG** (onglet Équipes) : MPG n'accepte plus la connexion par mot de passe (`/user/sign-in` répond `legacySignInDisabled`, le site passe par Auth0). Un favori « Envoyer à MPG coach », lancé sur mpg.football, lit le jeton du site dans le `localStorage` et revient sur l'app, qui importe les équipes. On peut aussi coller le jeton. Il n'est pas stocké. Seuls les tournois sont importés pour l'instant.
 
@@ -67,7 +67,7 @@ Les poids sont dans `DEFAULT_WEIGHTS` (scoring) et dans `Style::alpha` (enchère
 - `GET /api/{league}/players`, `/standings`, `/next-round`, `/news?tag=&club=&player=`, `/players/{id}/history`
 - `POST /api/{league}/tournament`, `/auction/plan`, `/auction/sales`, `/lineup`
 - `GET /api/leagues`
-- Connexion : `POST /api/auth/login` `{email, password}` (crée le compte à la première connexion, pose le cookie de session), `GET /api/auth/me`, `POST /api/auth/logout`
+- Connexion : `POST /api/auth/login` `{email, password}` (crée le compte à la première connexion, pose le cookie de session), `GET /api/auth/me`, `POST /api/auth/logout`, `POST /api/auth/password` `{current, new}`
 - Compte connecté : `POST /api/mpg/sync` `{token}` (importe les équipes MPG), `GET /api/squads`, `PUT|DELETE /api/squads/{id}` (équipe et stock d'atouts)
 - Admin (en-tête `x-admin-key`) : `POST /api/{league}/import` (multipart `file`, `?dryRun=true`), `/refresh`
 

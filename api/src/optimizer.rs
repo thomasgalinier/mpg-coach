@@ -381,7 +381,9 @@ pub struct BonusTip {
 /// Jusqu'à 6 changements, jamais sur le gardien, remplaçant du même poste (REGLES §4.1).
 /// Le remplaçant entre si le titulaire fait moins que ce que le remplaçant devrait faire,
 /// en comptant les bonus perdus en sortant : défense (titulaires seulement, §2) et capitaine (§6).
-/// Le seuil se compare à la note brute (§7), arrondi à 0,5 en dessous.
+/// Le seuil se compare à la note brute (§7), arrondi à 0,5 en dessous, puis relevé d'un point :
+/// la simulation de matchs (`tests::simulation`, 2026/27) donne +0,09 pt par match avec +1,
+/// moins avec +0,5 ou +1,5.
 fn tactical_subs(xi: &HashMap<Line, Vec<Scored>>, bench: &[Scored], captain: Option<&str>) -> Vec<TacticalSub> {
     let def = defense_bonus(xi[&Line::D].len() as u32);
     let lost = |s: &Scored| {
@@ -396,7 +398,7 @@ fn tactical_subs(xi: &HashMap<Line, Vec<Scored>>, bench: &[Scored], captain: Opt
             subs.push(TacticalSub {
                 player_in: b.p.id.clone(),
                 player_out: s.p.id.clone(),
-                below: ((b.next_index - lost(s)) * 2.0).floor() / 2.0,
+                below: ((b.next_index - lost(s)) * 2.0).floor() / 2.0 + 1.0,
             });
         }
     }

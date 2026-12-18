@@ -11,7 +11,7 @@ import { Auction } from '@/pages/Auction';
 import { Lineup } from '@/pages/Lineup';
 import { League as LeaguePage } from '@/pages/League';
 import { Data } from '@/pages/Data';
-import { Login } from '@/pages/Login';
+import { Login, PasswordForm } from '@/pages/Login';
 import { MpgSync } from '@/components/mpgsync';
 import { cn } from '@/lib/utils';
 
@@ -112,6 +112,7 @@ function Coach({ user, logout }: { user: string; logout: () => void }) {
           {players.error && <p className="mb-4 rounded-xl bg-destructive/10 p-4 text-destructive">API injoignable : {players.error}</p>}
           {tab === 'equipes' && <Teams squads={sq.all} ready={sq.ready} open={openTeam} />}
           {tab === 'equipes' && <div className="mt-6 max-w-xl"><MpgSync onDone={sq.reload} /></div>}
+          {tab === 'equipes' && <div className="mt-8 max-w-xl"><PasswordForm user={user} /></div>}
           {tab === 'compo' && <Lineup league={league} players={list} squad={squad} setSquad={setSquad} fixtures={fixtures} stock={sq.current?.bonuses} setStock={sq.setBonuses} />}
           {tab === 'joueurs' && <Players players={list} squad={squad} toggle={toggle} />}
           {tab === 'tournoi' && <Tournament league={league} players={list} saveAs={(n, ids) => sq.create(n, ids)} />}

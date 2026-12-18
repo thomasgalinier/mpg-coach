@@ -120,6 +120,10 @@ struct Perf {
     s: u8,
     #[serde(default)]
     g: u32,
+    /// CSC, lu par la simulation
+    #[serde(default)]
+    #[cfg_attr(not(test), allow(dead_code))]
+    a: u32,
 }
 /// Absence prévue sur un match : I blessé, S suspendu, H hors groupe.
 #[derive(Deserialize)]
@@ -454,6 +458,10 @@ pub struct Sample {
     pub fx: Option<FixtureContext>,
     /// note réelle de la journée, None s'il n'a pas joué
     pub note: Option<f64>,
+    pub day: i64,
+    /// buts et CSC réels de la journée
+    pub goals: u32,
+    pub csc: u32,
 }
 
 #[cfg(test)]
@@ -494,7 +502,7 @@ pub fn backtest_samples(bytes: &[u8], l: League, first_day: i64) -> Result<Vec<S
     }
     let season_of: HashMap<i64, i64> = d.e.iter().map(|e| (e.i, e.s)).collect();
     let mut out = vec![];
-    for p in &d.p {
+    for (i, p) in d.p.iter().enumerate() {
         let Some(position) = Position::parse(&p.fp) else { continue };
         let (prev_avg_note, prev_nb_notes) = prev_season(p, &season_of, season);
         let perfs: Vec<&Perf> = p.p.iter().filter(|x| events.contains_key(&x.e)).collect();
@@ -507,7 +515,7 @@ pub fn backtest_samples(bytes: &[u8], l: League, first_day: i64) -> Result<Vec<S
             let notes: Vec<f64> = before.iter().filter_map(|x| x.n).collect();
             let club_matches = (day - 1).max(1) as f64;
             let stats = PlayerStats {
-                id: format!("{}-{}", p.n, day),
+                id: i.to_string(),
                 league: l,
                 name: p.n.clone(),
                 club: String::new(),
@@ -533,10 +541,14 @@ pub fn backtest_samples(bytes: &[u8], l: League, first_day: i64) -> Result<Vec<S
                 auction_avg: None,
                 mpg_id: None,
             };
+            let now = perfs.iter().find(|x| x.day == day);
             out.push(Sample {
                 stats,
                 fx: win.get(&(p.c, day)).copied(),
-                note: perfs.iter().find(|x| x.day == day).and_then(|x| x.n),
+                note: now.and_then(|x| x.n),
+                day,
+                goals: now.map_or(0, |x| x.g),
+                csc: now.map_or(0, |x| x.a),
             });
         }
     }

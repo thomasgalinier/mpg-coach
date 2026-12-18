@@ -22,7 +22,7 @@ export function MpgSync({ onDone }: { onDone: () => void }) {
       const n = r.imported.length;
       toast.success(n ? `${n} équipe(s) MPG importée(s)` : 'Aucune équipe MPG à importer');
       r.imported.filter((i) => i.unknown).forEach((i) => toast.warning(`${i.name} : ${i.unknown} joueur(s) introuvable(s) dans les données`));
-      if (r.skipped.length) toast.info(`Pas encore gérés : ${r.skipped.map((s) => s.name).join(', ')}`);
+      if (r.skipped.length) toast.info(`Non importés : ${r.skipped.map((s) => `${s.name} (${s.why})`).join(', ')}`);
       setToken('');
       onDone();
     } catch (e) {

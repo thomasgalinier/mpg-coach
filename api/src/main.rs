@@ -14,6 +14,8 @@ mod optimizer;
 mod routes;
 mod scoring;
 #[cfg(test)]
+mod sim;
+#[cfg(test)]
 mod tests;
 
 use anyhow::{Context, Result, bail};

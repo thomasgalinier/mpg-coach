@@ -48,25 +48,48 @@ fn squad_ids(team: &Value) -> Vec<i64> {
         .unwrap_or_default()
 }
 
-/// Importe les équipes MPG de l'utilisateur comme effectifs. Le stock d'atouts saisi est gardé.
+/// Équipe de l'utilisateur dans une ligue : sa division de la saison en cours (`divisionsIds`),
+/// puis son équipe (`usersTeams`) dans `teams/division`. None tant que le mercato n'a pas créé les divisions.
+async fn league_team(http: &reqwest::Client, token: &str, me: &str, league_id: &str) -> Result<Option<Value>> {
+    let league = get(http, token, &format!("/league/{league_id}")).await?;
+    for div in league["divisionsIds"].as_array().into_iter().flatten().filter_map(|d| d.as_str()) {
+        let d = get(http, token, &format!("/division/{div}")).await?;
+        let Some(team_id) = d["usersTeams"][me].as_str() else { continue };
+        let teams = get(http, token, &format!("/teams/division/{div}")).await?;
+        return Ok(teams.as_array().into_iter().flatten().find(|t| t["id"].as_str() == Some(team_id)).cloned());
+    }
+    Ok(None)
+}
+
+/// Importe les équipes MPG de l'utilisateur (tournois et ligues) comme effectifs. Le stock d'atouts saisi est gardé.
 pub async fn sync(db: &Db, owner: &str, token: &str) -> Result<Value> {
     let http = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(30))
         .build()?;
     let dash = get(&http, token, "/dashboard").await?;
     let tiles = dash["orderedTiles"].as_array().context("tableau de bord MPG inattendu")?;
+    let mut me: Option<String> = None;
     let mut imported = vec![];
     let mut skipped = vec![];
     for t in tiles {
         let name = t["name"].as_str().unwrap_or("Équipe MPG");
         let kind = t["type"].as_str().unwrap_or("");
         let league = t["championshipId"].as_i64().and_then(league_of);
-        // ponytail: tournois seulement ; les ligues (division) seront ajoutées sur un compte qui en a, pour voir leur format
-        let (Some(league), "tournament", Some(tid)) = (league, kind, t["tournamentId"].as_str()) else {
-            skipped.push(json!({"name": name, "type": kind}));
+        let team = match (league, kind, t["tournamentId"].as_str(), t["leagueId"].as_str()) {
+            (Some(_), "tournament", Some(tid), _) => Some(get(&http, token, &format!("/tournament/{tid}/team")).await?),
+            (Some(_), "league", _, Some(lid)) => {
+                if me.is_none() {
+                    me = get(&http, token, "/user").await?["id"].as_str().map(String::from);
+                }
+                league_team(&http, token, me.as_deref().context("compte MPG sans id")?, lid).await?
+            }
+            _ => None,
+        };
+        let (Some(league), Some(team)) = (league, team) else {
+            let why = if kind == "league" { "mercato pas encore commencé" } else { "pas géré" };
+            skipped.push(json!({"name": name, "type": kind, "why": why}));
             continue;
         };
-        let team = get(&http, token, &format!("/tournament/{tid}/team")).await?;
         let mpg_ids = squad_ids(&team);
         let ours: HashMap<i64, String> = db
             .players
@@ -78,7 +101,7 @@ pub async fn sync(db: &Db, owner: &str, token: &str) -> Result<Value> {
             .filter_map(|d| Some((d.stats.mpg_id?, d.stats.id)))
             .collect();
         let ids: Vec<String> = mpg_ids.iter().filter_map(|k| ours.get(k).cloned()).collect();
-        let id: String = format!("mpg-{}", t["shortId"].as_str().unwrap_or(tid))
+        let id: String = format!("mpg-{}", t["shortId"].as_str().unwrap_or(name))
             .chars()
             .filter(|c| c.is_ascii_alphanumeric() || *c == '-')
             .take(40)

@@ -23,6 +23,7 @@ Les prochains chantiers, dont la simulation de matchs entiers, sont dans `TODO.m
   - `news.rs` : actus en RSS.
   - `auth.rs` : comptes e-mail + mot de passe (PBKDF2 maison sur `sha2`), sessions par cookie. Les équipes (`squads`) appartiennent à un compte.
   - `mpg.rs` : synchro des équipes du compte MPG (api.mpg.football, jeton Auth0 venu du navigateur, jamais stocké). Joueurs reliés par `mpgId` (champ `k` de MPG Stats).
+  - `sim.rs` : moteur de match MPG (remplacements, Rotaldos, buts MPG, arrêt du gardien), pour la simulation.
   - `routes.rs` : API HTTP.
   - `tests.rs` : tests.
 - `web/` : React 18 + Vite + shadcn/ui (Radix, Tailwind v4), une page par onglet dans `src/pages/`, client API dans `src/lib/api.ts`.
@@ -38,9 +39,13 @@ cd web && npm i && npm run dev                      # :5173, proxy /api -> :3000
 cd web && npm run build                             # tsc + vite, à passer avant un commit front
 # backtest de l'indice et de la probabilité de jouer, sur les JSON bruts de backend.mpgstats.fr/leagues/{Ligue-1,Premier-League,Liga,Serie-A}.json
 BACKTEST_DIR=/dossier/des/json cargo test --release backtest -- --ignored --nocapture
+# simulation de matchs MPG entiers (sim.rs) sur les mêmes JSON : compare des variantes de compo à l'app actuelle
+BACKTEST_DIR=/dossier/des/json cargo test --release simulation -- --ignored --nocapture
+# moteur de match contre de vrais matchs de ligue MPG (JSON de GET /division/{id}/game-week/{n}/matches)
+MPG_MATCHES_DIR=/dossier cargo test matchs_reels -- --ignored --nocapture
 ```
 
-- Les poids de `DEFAULT_WEIGHTS` viennent de ce backtest. Relance-le avant d'y toucher.
+- Les poids de `DEFAULT_WEIGHTS` viennent du backtest, les seuils des changements tactiques de la simulation. Relance-les avant d'y toucher.
 - Dans le JSON MPG Stats, `Oa`/`On` cumulent la saison passée **et** la saison en cours. La saison passée se recalcule à partir des matchs (`prev_season`).
 
 ## Conventions

@@ -489,3 +489,289 @@ fn backtest() {
         println!("  {f:<16} {:.3} -> {:.3}", c(&index(DEFAULT_WEIGHTS)), c(&index(w)));
     }
 }
+
+/// Moteur de match : l'exemple du défenseur noté 8 de REGLES §5.2, l'arrêt MPG (§5.3),
+/// les Rotaldos et leurs CSC (§4.1).
+#[test]
+fn match_mpg() {
+    use crate::sim::*;
+    let slot = |line, note| Slot { line, note, goals: 0, csc: 0, rotaldo: false };
+    let team = |g: f64, d: f64, m: f64, a: f64| {
+        let mut v = vec![slot(Line::G, g)];
+        v.extend([slot(Line::D, d); 4]);
+        v.extend([slot(Line::M, m); 4]);
+        v.extend([slot(Line::A, a); 2]);
+        v
+    };
+    // un défenseur à 8 passe l'attaque (< 8), le milieu (< 7), la défense (< 6,5), puis le gardien (< 6)
+    let mut att = team(5.0, 4.0, 4.0, 4.0);
+    att[1].note = 8.0;
+    assert_eq!(goals(&att, &team(5.5, 6.0, 6.5, 7.5), false), 1);
+    assert_eq!(goals(&att, &team(6.0, 6.0, 6.5, 7.5), false), 0, "égalité avec le gardien, à l'extérieur");
+    assert_eq!(goals(&att, &team(6.0, 6.0, 6.5, 7.5), true), 1, "égalité, l'attaque gagne");
+    // arrêt MPG : un seul but réel annulé
+    let mut att = team(5.0, 4.0, 4.0, 4.0);
+    att[9].goals = 2;
+    assert_eq!(goals(&att, &team(8.0, 6.0, 6.0, 6.0), true), 1);
+    // compo : titulaire absent, remplacé au même poste ; sinon par un D à −1 ; sinon Rotaldo
+    let ids = |v: &[(Line, &str)]| v.iter().map(|(l, s)| (*l, s.to_string())).collect::<Vec<_>>();
+    let c = Compo {
+        xi: ids(&[(Line::G, "g"), (Line::D, "d1"), (Line::M, "m1"), (Line::M, "m2"), (Line::A, "a1")]),
+        bench: ids(&[(Line::D, "d2"), (Line::M, "m3")]),
+        captain: Some("d1".into()),
+        subs: vec![("m3".into(), "m1".into(), 5.0)],
+        def_bonus: 0.5,
+    };
+    let perf = |id: &str| match id {
+        "g" | "d1" => Some(Played { note: 6.0, goals: 0, csc: 0 }),
+        "m1" => Some(Played { note: 4.5, goals: 1, csc: 0 }),
+        "m3" | "d2" => Some(Played { note: 5.0, goals: 0, csc: 0 }),
+        _ => None,
+    };
+    let f = resolve(&c, &perf);
+    let notes: Vec<f64> = f.iter().map(|s| s.note).collect();
+    // d1 : 6 + 0,5 défense + 0,5 capitaine ; m1 sort (4,5 < 5), son but ne compte plus ; m2 absent → d2 à −1 ; a1 → Rotaldo
+    assert_eq!(notes, vec![6.0, 7.0, 5.0, 4.0, 2.5]);
+    assert_eq!(f.iter().map(|s| s.goals).sum::<u32>(), 0);
+    assert!(f[4].rotaldo);
+    let mut rot = team(5.0, 5.0, 5.0, 5.0);
+    for s in &mut rot[..7] {
+        s.rotaldo = true;
+    }
+    assert_eq!(goals(&team(1.0, 1.0, 1.0, 1.0), &rot, true), 2, "7 Rotaldos = 2 CSC");
+}
+
+/// Matchs MPG entiers rejoués sur les journées passées (TODO §1), entre effectifs tirés au hasard :
+/// BACKTEST_DIR=/chemin cargo test --release simulation -- --ignored --nocapture
+#[test]
+#[ignore]
+fn simulation() {
+    use crate::mpgstats::{Sample, backtest_samples};
+    use crate::sim::*;
+    use std::collections::HashMap;
+    let dir = std::env::var("BACKTEST_DIR").expect("BACKTEST_DIR");
+    let mut seed = 0x9E37_79B9_7F4A_7C15u64;
+    let mut rnd = move || {
+        seed ^= seed << 13;
+        seed ^= seed >> 7;
+        seed ^= seed << 17;
+        (seed >> 11) as f64 / (1u64 << 53) as f64
+    };
+    let compo = |l: Lineup, shift: Option<f64>, captain: bool| Compo {
+        xi: Line::ALL.iter().flat_map(|ln| l.xi[ln].iter().map(move |s| (*ln, s.p.id.clone()))).collect(),
+        bench: l.bench.iter().map(|s| (s.line, s.p.id.clone())).collect(),
+        captain: if captain { l.captain.clone() } else { None },
+        subs: shift.map_or(vec![], |k| {
+            l.subs.iter().map(|t| (t.player_in.clone(), t.player_out.clone(), t.below + k)).collect()
+        }),
+        def_bonus: defense_bonus(l.xi[&Line::D].len() as u32),
+    };
+    // pénalité de risque de lineup_score (2,2) remplacée par `risk`
+    let app = move |risk: f64, shift: Option<f64>, captain: bool| {
+        move |team: &[&Sample]| {
+            let squad: Vec<Scored> = team
+                .iter()
+                .map(|s| {
+                    let mut x = score(s.stats.clone(), s.fx, &DEFAULT_WEIGHTS);
+                    x.next_index -= (1.0 - x.play_prob) * (risk - 2.2);
+                    x
+                })
+                .collect();
+            compo(best_formation(&squad), shift, captain)
+        }
+    };
+    // manager « naïf » : moyenne de la saison, sans regarder les absences ni programmer de changement
+    let naive = move |team: &[&Sample]| {
+        let squad: Vec<Scored> = team
+            .iter()
+            .map(|s| {
+                let mut x = score(s.stats.clone(), s.fx, &DEFAULT_WEIGHTS);
+                x.next_index = if s.stats.nb_notes > 0 { s.stats.avg_note } else { 5.0 };
+                (x.play_prob, x.available) = (1.0, true);
+                x
+            })
+            .collect();
+        compo(best_formation(&squad), None, true)
+    };
+    let variants: Vec<(&str, Box<dyn Fn(&[&Sample]) -> Compo>)> = vec![
+        ("app actuelle (référence)", Box::new(app(2.2, Some(0.0), true))),
+        ("sans changements tactiques", Box::new(app(2.2, None, true))),
+        ("seuils −1", Box::new(app(2.2, Some(-1.0), true))),
+        ("seuils −0,5", Box::new(app(2.2, Some(-0.5), true))),
+        ("seuils +0,5", Box::new(app(2.2, Some(0.5), true))),
+        ("risque 1", Box::new(app(1.0, Some(0.0), true))),
+        ("risque 3,5", Box::new(app(3.5, Some(0.0), true))),
+        ("sans capitaine", Box::new(app(2.2, Some(0.0), false))),
+        ("naïf (moyenne saison)", Box::new(naive)),
+    ];
+    const TEAMS: usize = 10;
+    const DRAFTS: usize = 30;
+    // [variante] -> (points, victoires, nuls, écarts de points à la référence, buts)
+    let mut acc = vec![(0.0, 0u32, 0u32, Vec::<f64>::new(), 0u32); variants.len()];
+    let mut rotaldos = (0u32, 0u32);
+    for (f, l) in [("Ligue-1", League::L1), ("Premier-League", League::PL), ("Liga", League::LIGA), ("Serie-A", League::SA)] {
+        let Ok(bytes) = std::fs::read(format!("{dir}/{f}.json")) else { continue };
+        let first = 5;
+        let all = backtest_samples(&bytes, l, first).unwrap();
+        let last = all.iter().map(|s| s.day).max().unwrap();
+        let by: HashMap<(&str, i64), &Sample> = all.iter().map(|s| ((s.stats.id.as_str(), s.day), s)).collect();
+        let pool: Vec<&Sample> = all.iter().filter(|s| s.day == first).collect();
+        for _ in 0..DRAFTS {
+            // mercato : chaque ligne tirée par cote bruitée, distribuée en serpentin, 2 G 7 D 7 M 4 A
+            let mut squads: Vec<Vec<&str>> = vec![vec![]; TEAMS];
+            for (line, n) in [(Line::G, 2), (Line::D, 7), (Line::M, 7), (Line::A, 4)] {
+                let mut p: Vec<(f64, &str)> = pool
+                    .iter()
+                    .filter(|s| s.stats.position.line() == line)
+                    .map(|s| (s.stats.cote * (0.5 + rnd()), s.stats.id.as_str()))
+                    .collect();
+                p.sort_by(|a, b| b.0.total_cmp(&a.0));
+                for (i, (_, id)) in p.iter().take(n * TEAMS).enumerate() {
+                    let r = i / TEAMS;
+                    squads[if r % 2 == 0 { i % TEAMS } else { TEAMS - 1 - i % TEAMS }].push(id);
+                }
+            }
+            for day in first..=last {
+                let perf = |id: &str| {
+                    let s = by.get(&(id, day))?;
+                    Some(Played { note: s.note?, goals: s.goals, csc: s.csc })
+                };
+                let finals: Vec<Vec<Vec<Slot>>> = variants
+                    .iter()
+                    .map(|(_, v)| {
+                        squads
+                            .iter()
+                            .map(|sq| {
+                                let team: Vec<&Sample> = sq.iter().filter_map(|id| by.get(&(*id, day)).copied()).collect();
+                                resolve(&v(&team), &perf)
+                            })
+                            .collect()
+                    })
+                    .collect();
+                for t in &finals[0] {
+                    rotaldos.0 += t.iter().filter(|s| s.rotaldo).count() as u32;
+                    rotaldos.1 += 1;
+                }
+                // journée r du tournoi toutes rondes : méthode du cercle
+                let r = (day - first) as usize;
+                let mut order: Vec<usize> = (1..TEAMS).collect();
+                order.rotate_left(r % (TEAMS - 1));
+                order.insert(0, 0);
+                for i in 0..TEAMS / 2 {
+                    let (h, a) = if r % 2 == 0 { (order[i], order[TEAMS - 1 - i]) } else { (order[TEAMS - 1 - i], order[i]) };
+                    let pts = |gf: u32, ga: u32| match gf.cmp(&ga) {
+                        std::cmp::Ordering::Greater => 3.0,
+                        std::cmp::Ordering::Equal => 1.0,
+                        _ => 0.0,
+                    };
+                    // chaque variante joue contre la référence, à domicile puis à l'extérieur
+                    let res = |v: usize| {
+                        let (hv, ar) = (&finals[v][h], &finals[0][a]);
+                        let (hr, av) = (&finals[0][h], &finals[v][a]);
+                        let home = (goals(hv, ar, true), goals(ar, hv, false));
+                        let away = (goals(av, hr, false), goals(hr, av, true));
+                        [home, away]
+                    };
+                    let base = res(0);
+                    for (v, e) in acc.iter_mut().enumerate() {
+                        for ((gf, ga), (bf, bg)) in res(v).into_iter().zip(base) {
+                            let p = pts(gf, ga);
+                            e.0 += p;
+                            e.1 += (p == 3.0) as u32;
+                            e.2 += (p == 1.0) as u32;
+                            e.3.push(p - pts(bf, bg));
+                            e.4 += gf;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    let n = acc[0].3.len() as f64;
+    assert!(n > 0.0);
+    println!(
+        "{} matchs par variante, {:.2} Rotaldo par équipe et par journée (référence)",
+        n,
+        rotaldos.0 as f64 / rotaldos.1 as f64
+    );
+    println!("{:<30} {:>7} {:>6} {:>6} {:>6} {:>16}", "contre l'app actuelle", "pts/m", "V %", "N %", "buts", "écart (± 2 σ)");
+    for ((name, _), (p, w, d, diff, g)) in variants.iter().zip(&acc) {
+        let m = diff.iter().sum::<f64>() / n;
+        let sd = (diff.iter().map(|x| (x - m).powi(2)).sum::<f64>() / n).sqrt();
+        println!(
+            "{name:<30} {:>7.3} {:>6.1} {:>6.1} {:>6.2} {:>+8.3} ± {:.3}",
+            p / n,
+            100.0 * *w as f64 / n,
+            100.0 * *d as f64 / n,
+            *g as f64 / n,
+            m,
+            2.0 * sd / n.sqrt()
+        );
+    }
+}
+
+/// Moteur de match contre de vrais matchs de ligue MPG (`GET /division/{id}/game-week/{n}/matches`,
+/// un fichier JSON par journée) : MPG_MATCHES_DIR=/chemin cargo test matchs_reels -- --ignored --nocapture
+#[test]
+#[ignore]
+fn matchs_reels() {
+    use crate::sim::*;
+    use serde_json::Value;
+    let dir = std::env::var("MPG_MATCHES_DIR").expect("MPG_MATCHES_DIR");
+    // compo finale d'un camp : postes 1 à 11 de playersOnPitch, déjà remplacés, notes bonus compris
+    let slots = |side: &Value| -> Vec<Slot> {
+        let c: Vec<usize> = side["composition"].as_str().unwrap().bytes().map(|b| (b - b'0') as usize).collect();
+        let lines: Vec<Line> = std::iter::once(Line::G)
+            .chain(std::iter::repeat_n(Line::D, c[0]))
+            .chain(std::iter::repeat_n(Line::M, c[1]))
+            .chain(std::iter::repeat_n(Line::A, c[2]))
+            .collect();
+        (1..=11)
+            .map(|i| {
+                let line = lines[i - 1];
+                let id = side["playersOnPitch"][i.to_string()]["playerId"].as_str().unwrap_or("rotaldo");
+                let p = &side["players"][id];
+                if p.is_null() {
+                    return Slot { line, note: 2.5, goals: 0, csc: 0, rotaldo: true };
+                }
+                let f = |k: &str| p[k].as_f64().unwrap_or(0.0);
+                Slot { line, note: f("rating") + f("bonusRating"), goals: f("goals") as u32, csc: f("ownGoals") as u32, rotaldo: false }
+            })
+            .collect()
+    };
+    let (mut ok, mut all) = (0, 0);
+    for f in std::fs::read_dir(&dir).unwrap() {
+        let v: Value = serde_json::from_slice(&std::fs::read(f.unwrap().path()).unwrap()).unwrap();
+        for m in v["divisionMatches"].as_array().into_iter().flatten() {
+            let (h, a) = (&m["home"], &m["away"]);
+            if h["score"].is_null() {
+                continue;
+            }
+            let (hs, as_) = (slots(h), slots(a));
+            // Valise à Nanard (removeGoal) : vise un joueur adverse, qui ne marque plus de but MPG
+            // (REGLES §7, observé sur ces matchs) ; il garde ses buts réels et compte toujours en défense
+            let attack = |me: &Value, s: &[Slot], opp: &Value| {
+                let mut s = s.to_vec();
+                if let Some(t) = opp["bonuses"]["removeGoal"]["playerId"].as_str() {
+                    for i in 1..=11 {
+                        if me["playersOnPitch"][i.to_string()]["playerId"].as_str() == Some(t) {
+                            s[i - 1].note = s[i - 1].note.min(4.5);
+                        }
+                    }
+                }
+                s
+            };
+            let gh = goals(&attack(h, &hs, a), &as_, true);
+            let ga = goals(&attack(a, &as_, h), &hs, false);
+            let real = (h["score"].as_u64().unwrap() as u32, a["score"].as_u64().unwrap() as u32);
+            all += 1;
+            if (gh, ga) == real {
+                ok += 1;
+            } else {
+                println!("{} : simulé {gh}-{ga}, réel {}-{}", m["id"].as_str().unwrap_or("?"), real.0, real.1);
+            }
+        }
+    }
+    println!("{ok} scores exacts sur {all}");
+    assert!(all > 0 && ok * 100 >= all * 95, "moteur trop loin des vrais scores : {ok}/{all}");
+}

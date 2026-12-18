@@ -139,6 +139,7 @@ gardien : si n > note du gardien adverse → BUT MPG
 
 - Un gardien avec une note finale **≥ 8**, bonus compris, annule **un seul but réel** adverse par match [L1][T].
 - Il n'annule **ni un but MPG, ni un CSC** [T]. Avec 8 ou plus, il bloque de toute façon presque tous les duels de buts MPG.
+- **[à vérifier]** Contre-exemple relevé le 18/12/2026 dans les vrais matchs d'une ligue de Thomas (90 matchs de 2026/27, `tests::matchs_reels`) : un gardien noté **8** pile, sans bonus, face à 3 buts réels, n'en a annulé aucun (score réel 3, 2 attendu). C'est le seul cas de gardien à 8 ou plus face à un but réel dans ces données. Le seuil est peut-être **strictement supérieur à 8**, ou une autre condition s'applique.
 
 ## 6. Capitaine
 
@@ -157,7 +158,7 @@ gardien : si n > note du gardien adverse → BUT MPG
 
 | Bonus | Effet |
 |---|---|
-| **Valise à Nanard** | Annule **un but adverse**, réel ou MPG, **mais pas un CSC**. L'adversaire reçoit **5 M€** (utilisables en mode Expert), même si tu n'encaisses aucun but : le bonus est consommé quoi qu'il arrive. |
+| **Valise à Nanard** | Annule **un but adverse**, réel ou MPG, **mais pas un CSC**. **[à vérifier]** L'API MPG montre qu'on **vise un joueur adverse** (`removeGoal.playerId`). Dans les vrais matchs relevés le 18/12/2026, le joueur visé perd son **but MPG** (4 cas sur 4), mais garde son **but réel** (1 cas sur 1). L'adversaire reçoit **5 M€** (utilisables en mode Expert), même si tu n'encaisses aucun but : le bonus est consommé quoi qu'il arrive. |
 | **Zahia** | **+0,5** à chacun de tes titulaires **au coup d'envoi**. Les remplaçants qui entrent n'en profitent pas [G]. **Gardien compris** [T]. C'est un des rares bonus qui touchent le gardien. |
 | **Suarez** | **−1** sur la note du **gardien adverse**, et aussi sur son remplaçant s'il entre [G]. |
 | **Cheat code 18-26** | **−0,5** sur chaque joueur de champ adverse, appliqué **après les remplacements**, sur les 10 joueurs de champ présents à la fin, y compris en live. |
@@ -179,7 +180,7 @@ gardien : si n > note du gardien adverse → BUT MPG
      - Cheat code (−0,5 sur les 10 joueurs de champ finaux adverses). Il ne déclenche donc aucun remplacement.
   4. **Arrêt MPG** : gardien noté 8 ou plus après bonus, il annule 1 but réel.
   5. **Buts MPG** sur les notes finales : note ≥ 5, puis franchissement des lignes.
-  6. **Valise à Nanard** : −1 but adverse au score final, hors CSC.
+  6. **Valise à Nanard** : −1 but adverse au score final, hors CSC (d'après les vrais matchs : le but MPG du joueur visé, voir le tableau).
   7. Les **CSC de Rotaldo** s'ajoutent au score adverse.
 
 ## 8. Formats et options de ligue
@@ -237,7 +238,7 @@ gardien : si n > note du gardien adverse → BUT MPG
 | Buts MPG (franchissement des lignes) | ❌ la compo maximise un indice de note, pas des buts attendus |
 | Banc qui couvre G, D, M et A, rangé dans l'ordre du poste | ✅ compo |
 | Poste vide compté comme Rotaldo (2,5) | ✅ score de la compo, sans ses CSC |
-| Changements tactiques programmés (seuils) | ✅ conseillés : 6 max, même poste, seuil = indice du remplaçant − bonus perdus par le titulaire (défense, capitaine), arrondi au demi-point inférieur |
+| Changements tactiques programmés (seuils) | ✅ conseillés : 6 max, même poste, seuil = indice du remplaçant − bonus perdus par le titulaire (défense, capitaine), arrondi au demi-point inférieur, + 1 (réglé par la simulation de matchs) |
 | Capitaine (+0,5, hors gardien) | ✅ conseillé : meilleur joueur de champ selon l'indice et la probabilité de jouer |
 | Bonus (Valise, Zahia, Suarez, Cheat code, 4-2-4, Miroir, McDo+, Tonton Pat') | 🟡 conseil : Zahia, Cheat code, Suarez et McDo+ (cible) classés par gain attendu, filtrés par le stock saisi ; les autres dépendent de l'adversaire |
 | Arrêt MPG du gardien (note ≥ 8) | ❌ |

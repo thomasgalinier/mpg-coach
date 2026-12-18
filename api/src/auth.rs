@@ -9,7 +9,7 @@ use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode, header};
 use axum::response::{IntoResponse, Response};
 use axum::Json;
-use bson::doc;
+use bson::{Document, doc};
 use chrono::{Duration, Utc};
 use serde::Deserialize;
 use serde_json::json;
@@ -114,29 +114,58 @@ pub struct LoginBody {
     password: String,
 }
 
+fn valid_password(pw: &str) -> Result<(), ApiError> {
+    if pw.chars().count() < 8 || pw.len() > 200 {
+        return Err(err(StatusCode::BAD_REQUEST, "mot de passe de 8 caractères minimum"));
+    }
+    Ok(())
+}
+
+/// Vérifie le mot de passe d'un compte ; 5 échecs bloquent le compte 5 minutes.
+async fn verify(st: &AppState, u: &Document, pw: &str) -> Result<(), ApiError> {
+    let id = u.get_str("id")?;
+    if u.get_datetime("locked_until").is_ok_and(|d| *d > bson::DateTime::now()) {
+        return Err(err(StatusCode::TOO_MANY_REQUESTS, "trop d'essais, réessayez dans quelques minutes"));
+    }
+    if !check_password(pw, u.get_str("password").unwrap_or("")) {
+        let fails = u.get_i32("fails").unwrap_or(0) + 1;
+        let lock = if fails >= MAX_FAILS { doc! {"fails": 0, "locked_until": expires_in(Duration::minutes(5))} } else { doc! {"fails": fails} };
+        st.db.users.update_one(doc! {"id": id}, doc! {"$set": lock}).await?;
+        return Err(err(StatusCode::UNAUTHORIZED, "e-mail ou mot de passe incorrect"));
+    }
+    st.db.users.update_one(doc! {"id": id}, doc! {"$set": {"fails": 0}}).await?;
+    Ok(())
+}
+
+#[derive(Deserialize)]
+pub struct PasswordBody {
+    current: String,
+    new: String,
+}
+
+/// Changement de mot de passe : les autres sessions du compte sont fermées.
+pub async fn password(State(st): State<Arc<AppState>>, h: HeaderMap, Json(b): Json<PasswordBody>) -> Result<Json<serde_json::Value>, ApiError> {
+    let id = user(&st, &h).await?;
+    valid_password(&b.new)?;
+    let u = st.db.users.find_one(doc! {"id": &id}).await?.ok_or_else(|| err(StatusCode::UNAUTHORIZED, "compte supprimé"))?;
+    verify(&st, &u, &b.current).await.map_err(|e| if e.0 == StatusCode::UNAUTHORIZED { err(StatusCode::FORBIDDEN, "mot de passe actuel incorrect") } else { e })?;
+    st.db.users.update_one(doc! {"id": &id}, doc! {"$set": {"password": hash_password(&b.new)}}).await?;
+    let mine = session_token(&h).map(|t| hash(&t)).unwrap_or_default();
+    st.db.sessions.delete_many(doc! {"user": &id, "hash": {"$ne": mine}}).await?;
+    Ok(Json(json!({"ok": true})))
+}
+
 /// Connexion, ou création du compte à la première connexion d'une adresse invitée.
 pub async fn login(State(st): State<Arc<AppState>>, h: HeaderMap, Json(b): Json<LoginBody>) -> Result<Response, ApiError> {
     let email = b.email.trim().to_lowercase();
     if email.len() > 254 || !email.contains('@') || email.contains(char::is_whitespace) {
         return Err(err(StatusCode::BAD_REQUEST, "adresse e-mail invalide"));
     }
-    if b.password.chars().count() < 8 || b.password.len() > 200 {
-        return Err(err(StatusCode::BAD_REQUEST, "mot de passe de 8 caractères minimum"));
-    }
+    valid_password(&b.password)?;
     let users = &st.db.users;
     let id = match users.find_one(doc! {"email": &email}).await? {
         Some(u) => {
-            if u.get_datetime("locked_until").is_ok_and(|d| *d > bson::DateTime::now()) {
-                return Err(err(StatusCode::TOO_MANY_REQUESTS, "trop d'essais, réessayez dans quelques minutes"));
-            }
-            if !check_password(&b.password, u.get_str("password").unwrap_or("")) {
-                // 5 échecs : compte bloqué 5 minutes
-                let fails = u.get_i32("fails").unwrap_or(0) + 1;
-                let lock = if fails >= MAX_FAILS { doc! {"fails": 0, "locked_until": expires_in(Duration::minutes(5))} } else { doc! {"fails": fails} };
-                users.update_one(doc! {"email": &email}, doc! {"$set": lock}).await?;
-                return Err(err(StatusCode::UNAUTHORIZED, "e-mail ou mot de passe incorrect"));
-            }
-            users.update_one(doc! {"email": &email}, doc! {"$set": {"fails": 0}}).await?;
+            verify(&st, &u, &b.password).await?;
             u.get_str("id")?.to_string()
         }
         None => {

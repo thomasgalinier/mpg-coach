@@ -1,26 +1,28 @@
 # Chantiers
 
-## 1. Simuler des matchs MPG entiers (le gros chantier)
+## 1. Simulation de matchs MPG entiers
 
-Aujourd'hui, le backtest (`cargo test --release backtest -- --ignored`) mesure des notes isolées et la probabilité de jouer. Il ne dit pas si la compo conseillée **gagne des matchs**.
+Fait (18/12/2026) : `sim.rs` rejoue une journée passée avec les vraies notes, buts et CSC (changements tactiques, remplacements automatiques à −1 par ligne, Rotaldos et leurs CSC, bonus défense, capitaine, buts MPG, arrêt du gardien). `tests::simulation` tire 30 mercatos de 10 équipes par championnat et fait jouer chaque variante de compo contre l'app actuelle, sur les journées 5 et suivantes des 4 grands championnats (13 200 matchs par variante).
 
-But : rejouer les journées passées avec les vraies notes, pour une compo donnée et face à un adversaire, en appliquant les règles de `REGLES.md` :
-- remplacements automatiques dans l'ordre du banc, −1 par ligne sautée, puis Rotaldos à 2,5 et leurs CSC (§4.1) ;
-- bonus défense et capitaine (§2, §6) ;
-- buts réels, puis buts MPG par franchissement des lignes, égalités à domicile (§5.2) ;
-- arrêt MPG du gardien à 8 ou plus (§5.3).
+Résultats 2026/27 :
+- l'app bat un manager « naïf » (moyenne saison, absences ignorées) de **+0,23 pt par match** ;
+- les changements tactiques rapportent **+0,19 pt par match** ; seuils relevés d'un point grâce à la simulation (+0,09) ;
+- capitaine : +0,03 ; pénalité de risque de `lineup_score` (2,2) : déjà au meilleur réglage.
 
-Ce que ça permettra de régler sur des résultats, et non plus à l'intuition :
-- la pénalité de risque de `lineup_score` (`(1 − play_prob) × 2.2`) ;
-- le choix du dispositif (aujourd'hui une somme d'indices + bonus défense) ;
+Le moteur est vérifié sur 90 vrais matchs de ligue MPG (`tests::matchs_reels`, journées relevées par `GET /division/{id}/game-week/{n}/matches`) : 89 scores exacts. Le seul écart est un gardien à 8 sans arrêt MPG (REGLES §5.3, à vérifier).
+
+Reste à régler avec la simulation :
+- le choix du dispositif (aujourd'hui une somme d'indices + bonus défense, sans buts MPG) ;
 - la composition et l'ordre du banc ;
-- le choix du capitaine.
-
-Données : les JSON bruts MPG Stats contiennent les notes, minutes, buts et absences de chaque match (`backtest_samples` dans `mpgstats.rs`).
-Adversaire : un 11 « moyen » de la ligue, ou des compos tirées au hasard dans les effectifs.
+- les atouts (pas encore simulés) ;
+- l'arrêt MPG du gardien dans le choix de la compo.
 
 ## 2. Ensuite
 
-- Synchro MPG : les tournois sont importés (`mpg.rs`). Reste les **ligues** (`GET /division/{id}/coach`, `GET /team/division/{id}`, à relever sur un compte qui a une ligue en cours : le tableau de bord de Thomas n'en avait pas le 18/12/2026), puis le **stock d'atouts** et l'adversaire de la journée.
-- Changements tactiques et atouts : conseillés dans la Compo avec une heuristique. À régler par la simulation (seuils, atout selon le stock et l'adversaire).
+- Synchro MPG : les tournois sont importés (`mpg.rs`). Reste les **ligues**. Ce qu'on sait (18/12/2026) :
+  - tuile `type: "league"` du tableau de bord (`leagueId`, `championshipId`, `status`) ; `GET /league/{id}` donne `divisionsIds` de la saison en cours et `divisions.{n}.usersIds` ; `GET /user` donne l'id MPG du compte ;
+  - `GET /division/{id}` : `usersTeams` (utilisateur → équipe), `liveState`, `mercatoState` ; `GET /teams/division/{id}` : effectif de chaque équipe (`squad` par `mpg_championship_player_{k}`, prix payé) et budget restant ;
+  - `GET /division/{id}/game-week/{n}/matches` : compos finales, notes, buts, atouts utilisés, score ;
+  - la ligue de Thomas (Ligue 1+, saison 2) n'a pas encore de division : son mercato doit démarrer le 02/01/2027. À reprendre à ce moment-là, avec `/division/{id}/coach` (stock d'atouts, adversaire) qui répond 403 hors saison.
+- Atouts : conseillés dans la Compo avec une heuristique. À régler par la simulation (atout selon le stock et l'adversaire).
 - Mode Expert : ventes à la cote et achats au mercato quotidien (§9).

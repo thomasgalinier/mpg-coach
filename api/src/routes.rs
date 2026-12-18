@@ -182,6 +182,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/auth/login", post(auth::login))
         .route("/api/auth/me", get(auth::me))
         .route("/api/auth/logout", post(auth::logout))
+        .route("/api/auth/password", post(auth::password))
         .route("/api/mpg/sync", post(mpg_sync))
         .route("/api/squads", get(squads_list))
         .route("/api/squads/{id}", put(squad_put).delete(squad_delete))
