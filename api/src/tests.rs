@@ -1053,3 +1053,13 @@ fn taille_effectif() {
         println!("{name:<30} {:>+7.3} ± {:.3} {:>18.2}", m, 2.0 * sd / (d.len() as f64).sqrt(), *r as f64 / *n as f64);
     }
 }
+
+#[test]
+fn incertain_avec_duree_dabsence_est_indisponible() {
+    let mut p = pool().remove(0).p;
+    p.news_flag = Some(NewsFlag::Doubtful);
+    p.injury = None;
+    assert_eq!(availability(&p), (true, 0.8));
+    p.injury = Some("Lésion à la cuisse (FPL) (1 sem.)".into());
+    assert_eq!(availability(&p), (false, 0.0));
+}

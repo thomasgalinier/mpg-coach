@@ -63,12 +63,14 @@ pub fn availability(p: &PlayerStats) -> (bool, f64) {
     });
     static DOUBT: Lazy<Regex> =
         Lazy::new(|| Regex::new(r"(?i)(incertain|reprise|g[êe]ne|douleur)").unwrap());
+    let inj = p.injury.as_deref().unwrap_or("");
     match p.news_flag {
         Some(NewsFlag::Injured | NewsFlag::Suspended) => return (false, 0.0),
-        Some(NewsFlag::Doubtful) => return (true, DOUBT_PLAY),
+        // « incertain » + durée d'indisponibilité chiffrée (« 1 sem. ») : l'absence l'emporte
+        Some(NewsFlag::Doubtful) if !OUT.is_match(inj) => return (true, DOUBT_PLAY),
+        Some(NewsFlag::Doubtful) => return (false, 0.0),
         _ => {}
     }
-    let inj = p.injury.as_deref().unwrap_or("");
     if DOUBT.is_match(inj) {
         (true, DOUBT_PLAY)
     } else if OUT.is_match(inj) {
