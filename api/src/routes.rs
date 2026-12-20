@@ -137,28 +137,70 @@ struct MpgSyncBody {
     token: String,
 }
 
-/// Importe les équipes du compte MPG. Un jeton envoyé est gardé sur le compte jusqu'à son
-/// expiration ; sans jeton, on reprend celui gardé (synchro depuis le téléphone).
+fn token_ok(t: &str) -> bool {
+    t.len() <= 8192 && t.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+}
+
+/// Jeton MPG utilisable : celui gardé s'il est valide, sinon renouvelé avec le refresh token gardé
+/// (`force` : le jeton gardé vient d'être refusé par MPG).
+async fn mpg_access(db: &Db, me: &str, force: bool) -> Result<String, ApiError> {
+    let u = db.users.find_one(doc! {"id": me}).await?.ok_or_else(|| bad("compte supprimé"))?;
+    if let (Ok(t), Ok(exp), false) = (u.get_str("mpgToken"), u.get_i64("mpgTokenExp"), force) {
+        if exp > chrono::Utc::now().timestamp() {
+            return Ok(t.to_string());
+        }
+    }
+    let (Ok(iss), Ok(client), Ok(rt)) = (u.get_str("mpgIss"), u.get_str("mpgClient"), u.get_str("mpgRefresh")) else {
+        return Err(bad("jeton MPG absent ou expiré : renvoyez-le depuis mpg.football (favori)"));
+    };
+    match mpg::refresh(iss, client, rt).await {
+        Ok((access, exp, next)) => {
+            db.users.update_one(doc! {"id": me}, doc! {"$set": {"mpgToken": &access, "mpgTokenExp": exp, "mpgRefresh": next}}).await?;
+            Ok(access)
+        }
+        Err(e) => {
+            if e.to_string().starts_with("connexion MPG expirée") {
+                db.users.update_one(doc! {"id": me}, doc! {"$unset": {"mpgToken": "", "mpgTokenExp": "", "mpgRefresh": "", "mpgClient": "", "mpgIss": ""}}).await?;
+            }
+            Err(bad(e.to_string()))
+        }
+    }
+}
+
+/// Importe les équipes du compte MPG. Un jeton envoyé (`jeton~refresh~client`, les deux derniers facultatifs)
+/// est gardé sur le compte ; avec le refresh token, le serveur renouvelle seul le jeton. Sans jeton, on reprend celui gardé.
 async fn mpg_sync(State(st): S, h: HeaderMap, Json(b): Json<MpgSyncBody>) -> R {
     let me = auth::user(&st, &h).await?;
     let users = &st.db.users;
-    let t = b.token.trim();
-    let token = if t.is_empty() {
-        let u = users.find_one(doc! {"id": &me}).await?.ok_or_else(|| bad("compte supprimé"))?;
-        match (u.get_str("mpgToken"), u.get_i64("mpgTokenExp")) {
-            (Ok(t), Ok(exp)) if exp > chrono::Utc::now().timestamp() => t.to_string(),
-            _ => return Err(bad("jeton MPG absent ou expiré : renvoyez-le depuis mpg.football sur l'ordinateur")),
-        }
+    let mut parts = b.token.trim().split('~');
+    let (t, rt, client) = (parts.next().unwrap_or(""), parts.next().unwrap_or(""), parts.next().unwrap_or(""));
+    let mut sent_refresh = None;
+    let mut token = if t.is_empty() {
+        mpg_access(&st.db, &me, false).await?
     } else {
-        let exp = (t.len() <= 8192 && t.chars().all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c)))
-            .then(|| mpg::token_exp(t))
-            .flatten()
-            .ok_or_else(|| bad("jeton MPG invalide"))?;
+        let exp = token_ok(t).then(|| mpg::token_exp(t)).flatten().ok_or_else(|| bad("jeton MPG invalide"))?;
         users.update_one(doc! {"id": &me}, doc! {"$set": {"mpgToken": t, "mpgTokenExp": exp}}).await?;
+        if !rt.is_empty() && token_ok(rt) && !client.is_empty() && token_ok(client) {
+            sent_refresh = mpg::token_iss(t).map(|iss| (iss, client.to_string(), rt.to_string()));
+        }
         t.to_string()
     };
-    match mpg::sync(&st.db, &me, &token).await {
-        Ok(v) => Ok(Json(v)),
+    let mut res = mpg::sync(&st.db, &me, &token).await;
+    // jeton gardé refusé par MPG (révoqué) : un renouvellement, puis un second essai
+    if t.is_empty() && res.as_ref().is_err_and(|e| e.to_string().starts_with("jeton MPG refusé")) {
+        if let Ok(nt) = mpg_access(&st.db, &me, true).await {
+            token = nt;
+            res = mpg::sync(&st.db, &me, &token).await;
+        }
+    }
+    match res {
+        Ok(v) => {
+            // MPG a accepté le jeton : son émetteur est donc bien celui de MPG, on peut garder le refresh token
+            if let Some((iss, client, rt)) = sent_refresh {
+                users.update_one(doc! {"id": &me}, doc! {"$set": {"mpgIss": iss, "mpgClient": client, "mpgRefresh": rt}}).await?;
+            }
+            Ok(Json(v))
+        }
         Err(e) => {
             if e.to_string().starts_with("jeton MPG refusé") {
                 users.update_one(doc! {"id": &me}, doc! {"$unset": {"mpgToken": "", "mpgTokenExp": ""}}).await?;
@@ -207,11 +249,7 @@ async fn mpg_match(State(st): S, h: HeaderMap, Query(q): Query<MatchQ>) -> R {
     let me = auth::user(&st, &h).await?;
     let squad = st.db.squads.find_one(doc! {"id": &q.squad, "owner": &me}).await?.ok_or_else(|| bad("équipe introuvable"))?;
     let short = squad.id.strip_prefix("mpg-").filter(|_| squad.tournament).ok_or_else(|| bad("pas une équipe de tournoi synchronisée avec MPG"))?;
-    let u = st.db.users.find_one(doc! {"id": &me}).await?.ok_or_else(|| bad("compte supprimé"))?;
-    let token = match (u.get_str("mpgToken"), u.get_i64("mpgTokenExp")) {
-        (Ok(t), Ok(exp)) if exp > chrono::Utc::now().timestamp() => t.to_string(),
-        _ => return Err(bad("jeton MPG absent ou expiré : synchronisez depuis l'onglet Équipes")),
-    };
+    let token = mpg_access(&st.db, &me, false).await?;
     let (mine, opp) = mpg::coach(&token, &format!("mpg_tournament_{short}")).await.map_err(|e| bad(e.to_string()))?;
     let all: Vec<i64> = mine.xi.iter().chain(&mine.bench).chain(&opp.xi).chain(&opp.bench).copied().collect();
     let ours: HashMap<i64, String> = st
@@ -234,7 +272,7 @@ async fn mpg_match(State(st): S, h: HeaderMap, Query(q): Query<MatchQ>) -> R {
 
 async fn mpg_token_delete(State(st): S, h: HeaderMap) -> R {
     let me = auth::user(&st, &h).await?;
-    st.db.users.update_one(doc! {"id": &me}, doc! {"$unset": {"mpgToken": "", "mpgTokenExp": ""}}).await?;
+    st.db.users.update_one(doc! {"id": &me}, doc! {"$unset": {"mpgToken": "", "mpgTokenExp": "", "mpgRefresh": "", "mpgClient": "", "mpgIss": ""}}).await?;
     Ok(Json(json!({"ok": true})))
 }
 

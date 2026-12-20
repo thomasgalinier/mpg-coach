@@ -38,9 +38,8 @@ async fn get(http: &reqwest::Client, token: &str, path: &str) -> Result<Value> {
     }
 }
 
-/// Date d'expiration (`exp`, secondes Unix) lue dans la charge utile du jeton JWT, sans vérifier la signature :
-/// c'est MPG qui la vérifie.
-pub fn token_exp(token: &str) -> Option<i64> {
+/// Charge utile d'un jeton JWT, sans vérifier la signature : c'est MPG qui la vérifie.
+fn claims(token: &str) -> Option<Value> {
     let payload = token.split('.').nth(1)?;
     let mut bits = Vec::with_capacity(payload.len() * 3 / 4);
     let (mut acc, mut n) = (0u32, 0);
@@ -60,7 +59,40 @@ pub fn token_exp(token: &str) -> Option<i64> {
             bits.push((acc >> n) as u8);
         }
     }
-    serde_json::from_slice::<Value>(&bits).ok()?["exp"].as_i64()
+    serde_json::from_slice(&bits).ok()
+}
+
+/// Date d'expiration (`exp`, secondes Unix) du jeton.
+pub fn token_exp(token: &str) -> Option<i64> {
+    claims(token)?["exp"].as_i64()
+}
+
+/// Émetteur du jeton (`iss`) : l'adresse Auth0 de MPG, où se renouvelle le jeton.
+pub fn token_iss(token: &str) -> Option<String> {
+    claims(token)?["iss"].as_str().filter(|i| i.starts_with("https://")).map(String::from)
+}
+
+/// Renouvelle le jeton avec le refresh token (Auth0). Renvoie le nouveau jeton, son expiration et le
+/// refresh token à garder (Auth0 le renouvelle à chaque usage). Un 4xx veut dire refresh token périmé ou révoqué.
+pub async fn refresh(iss: &str, client_id: &str, refresh_token: &str) -> Result<(String, i64, String)> {
+    let http = reqwest::Client::builder().timeout(std::time::Duration::from_secs(20)).build()?;
+    let r = http
+        .post(format!("{}/oauth/token", iss.trim_end_matches('/')))
+        .json(&serde_json::json!({"grant_type": "refresh_token", "client_id": client_id, "refresh_token": refresh_token}))
+        .send()
+        .await?;
+    let status = r.status();
+    if status.is_client_error() {
+        bail!("connexion MPG expirée : relancez le favori sur mpg.football");
+    }
+    if !status.is_success() {
+        bail!("renouvellement MPG : HTTP {}", status.as_u16());
+    }
+    let v: Value = r.json().await?;
+    let access = v["access_token"].as_str().context("renouvellement MPG sans jeton")?.to_string();
+    let exp = token_exp(&access).context("jeton MPG renouvelé illisible")?;
+    let next = v["refresh_token"].as_str().unwrap_or(refresh_token).to_string();
+    Ok((access, exp, next))
 }
 
 /// Id numérique d'un joueur MPG (`mpg_championship_player_{k}`).

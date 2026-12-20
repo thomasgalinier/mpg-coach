@@ -16,10 +16,12 @@ export function MpgSync({ onDone }: { onDone: () => void }) {
   const [busy, setBusy] = useState(false);
   // expiration du jeton gardé sur le serveur (secondes Unix)
   const [exp, setExp] = useState<number | null>(null);
-  const refresh = () => api.me().then((u) => setExp(u.mpgTokenExp)).catch(() => {});
+  // refresh token gardé : le serveur renouvelle seul le jeton
+  const [auto, setAuto] = useState(false);
+  const refresh = () => api.me().then((u) => { setExp(u.mpgTokenExp); setAuto(u.mpgRefresh); }).catch(() => {});
   useEffect(() => { refresh(); }, []);
   // lancé sur mpg.football : copie le jeton dans le presse-papier (pour le coller ici si le renvoi échoue), puis revient sur l'appli
-  const bookmarklet = `javascript:(()=>{const t=Object.entries(localStorage).filter(([k])=>k.startsWith('@@auth0spajs@@')&&!k.includes('@@user@@')).map(([,v])=>JSON.parse(v).body?.access_token).find(Boolean);if(!t)return alert('Connectez-vous sur mpg.football puis relancez le favori');const go=()=>{location.href='${location.origin}/#mpg='+t};(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{}).then(go)})()`;
+  const bookmarklet = `javascript:(()=>{const e=Object.entries(localStorage).filter(([k])=>k.startsWith('@@auth0spajs@@')&&!k.includes('@@user@@')).map(([,v])=>JSON.parse(v).body).find((b)=>b?.access_token);if(!e)return alert('Connectez-vous sur mpg.football puis relancez le favori');const t=[e.access_token,e.refresh_token||'',e.client_id||''].join('~');const go=()=>{location.href='${location.origin}/#mpg='+t};(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{}).then(go)})()`;
   const copyScript = () => navigator.clipboard.writeText(bookmarklet).then(() => toast.success('Script copié : colle-le comme adresse d\'un favori')).catch(() => toast.error('Copie refusée par le navigateur'));
   const paste = () => navigator.clipboard.readText().then((t) => { if (t.trim()) sync(t); else toast.error('Presse-papier vide'); }).catch(() => toast.error('Collage refusé : colle le jeton dans le champ'));
 
@@ -45,23 +47,26 @@ export function MpgSync({ onDone }: { onDone: () => void }) {
   const forget = async () => {
     await api.forgetMpgToken();
     setExp(null);
+    setAuto(false);
     toast.success('Jeton MPG effacé');
   };
   const days = exp ? Math.ceil((exp * 1000 - Date.now()) / 86400000) : 0;
 
   // retour du favori : le jeton arrive dans l'ancre, on l'efface tout de suite de l'URL
   useEffect(() => {
-    const m = location.hash.match(/^#mpg=([\w.-]+)$/);
+    const m = location.hash.match(/^#mpg=([\w.~-]+)$/);
     if (!m) return;
     history.replaceState(null, '', `${location.pathname}#accueil`);
     sync(m[1]);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Section title="Synchro MPG" footer="Le jeton ne se lit que sur mpg.football : lance le favori une fois connecté. Il copie le jeton dans le presse-papier et revient ici ; si le retour échoue, touche « Coller ». Sur iPhone : crée un favori quelconque, puis modifie son adresse en collant « Copier le script ». Le jeton est gardé 30 jours sur ton compte : d'ici là, « Synchroniser » suffit, depuis le téléphone.">
-      {exp ? (
+    <Section title="Synchro MPG" footer="Le jeton ne se lit que sur mpg.football : lance le favori une fois connecté. Il copie le jeton dans le presse-papier et revient ici ; si le retour échoue, touche « Coller ». Sur iPhone : crée un favori quelconque, puis modifie son adresse en collant « Copier le script ». La connexion est gardée sur ton compte et renouvelée automatiquement : après ce premier passage, « Synchroniser » suffit, depuis le téléphone.">
+      {exp || auto ? (
         <Row>
-          <span className={`flex-1 text-sm ${days <= 5 ? 'font-medium text-warning' : ''}`}>Jeton MPG gardé encore {days} jour{days > 1 ? 's' : ''}{days <= 5 ? ' : renouvelle-le' : ''}</span>
+          <span className={`flex-1 text-sm ${!auto && days <= 5 ? 'font-medium text-warning' : ''}`}>
+            {auto ? 'Connexion MPG gardée, renouvelée automatiquement' : `Jeton MPG gardé encore ${days} jour${days > 1 ? 's' : ''}${days <= 5 ? ' : renouvelle-le' : ''}`}
+          </span>
           <Button size="sm" variant="ghost" onClick={forget}>Effacer</Button>
           <Button size="sm" disabled={busy} onClick={() => sync()}><RefreshCw className={busy ? 'animate-spin' : ''} /> Synchroniser</Button>
         </Row>

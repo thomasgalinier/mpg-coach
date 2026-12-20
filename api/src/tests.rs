@@ -1085,3 +1085,10 @@ fn compo_contre_adversaire_reel() {
     let adapted = best_formation_vs(&squad, 400, crate::sim::Mode::Ligue, &strong);
     assert_eq!(adapted.xi.values().map(Vec::len).sum::<usize>(), 11);
 }
+
+#[test]
+fn jeton_mpg_exp_et_emetteur() {
+    let t = "a.eyJleHAiOjE5MDAwMDAwMDAsImlzcyI6Imh0dHBzOi8veC5hdXRoMC5jb20vIn0.c";
+    assert_eq!(crate::mpg::token_exp(t), Some(1900000000));
+    assert_eq!(crate::mpg::token_iss(t).as_deref(), Some("https://x.auth0.com/"));
+}

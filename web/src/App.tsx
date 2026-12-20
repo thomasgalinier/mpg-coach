@@ -73,7 +73,7 @@ function Coach({ user, logout }: { user: string; logout: () => void }) {
   // synchro MPG automatique à l'ouverture, tant que le jeton gardé sur le compte est valide
   useEffect(() => {
     api.me().then((u) => {
-      if (location.hash.startsWith('#mpg=') || !u.mpgTokenExp || u.mpgTokenExp * 1000 < Date.now()) return;
+      if (location.hash.startsWith('#mpg=') || (!u.mpgRefresh && !u.mpgTokenExp)) return;
       setSyncing(true);
       return api.mpgSync().then(sq.reload).catch((e) => toast.error(`Synchro MPG : ${e.message}`)).finally(() => setSyncing(false));
     }).catch(() => {});

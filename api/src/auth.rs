@@ -201,7 +201,7 @@ pub async fn me(State(st): State<Arc<AppState>>, h: HeaderMap) -> Result<Json<se
     let u = st.db.users.find_one(doc! {"id": &id}).await?.ok_or_else(|| err(StatusCode::UNAUTHORIZED, "compte supprimé"))?;
     // expiration du jeton MPG gardé (secondes Unix), si encore valable
     let mpg = u.get_i64("mpgTokenExp").ok().filter(|e| *e > chrono::Utc::now().timestamp());
-    Ok(Json(json!({"email": u.get_str("email")?, "mpgTokenExp": mpg})))
+    Ok(Json(json!({"email": u.get_str("email")?, "mpgTokenExp": mpg, "mpgRefresh": u.get_str("mpgRefresh").is_ok()})))
 }
 
 pub async fn logout(State(st): State<Arc<AppState>>, h: HeaderMap) -> Result<Response, ApiError> {
