@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { RefreshCw, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { api, DEFAULT_RULES, type AuctionPlan, type League, type Line, type Player, type Rules } from '@/lib/api';
-import { useStored } from '@/lib/hooks';
+import { api, DEFAULT_RULES, type AuctionPlan, type Draft, type League, type Line, type Player } from '@/lib/api';
+import { useDrafts } from '@/lib/hooks';
+import { useAsk } from '@/components/ask';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Row, Section } from '@/components/ui/card';
@@ -12,35 +14,71 @@ import { RulesEditor } from '@/components/rules';
 import { Kpis } from './Tournament';
 import { byLine, fmt, LINE_NAMES } from '@/lib/utils';
 
-type Style = 'prudent' | 'equilibre' | 'agressif';
-interface Draft {
-  managers: number;
-  budget: number;
-  style: Style;
-  rules: Rules;
-  round: number;
-  owned: { id: string; price: number }[];
-  taken: { id: string; price?: number }[];
-}
-const fresh = (): Draft => ({ managers: 8, budget: 500, style: 'equilibre', rules: DEFAULT_RULES, round: 1, owned: [], taken: [] });
 type Outcome = { won: boolean | null; price: string };
 const STYLES = [['prudent', 'Prudent'], ['equilibre', 'Équilibré'], ['agressif', 'Agressif']] as const;
 
+/** Temps restant avant le prochain tour de mercato MPG. */
+function countdown(iso?: string, now = Date.now()) {
+  if (!iso) return null;
+  const m = Math.round((new Date(iso).getTime() - now) / 60000);
+  if (m <= 0) return 'tour en cours';
+  return m >= 1440 ? `${Math.floor(m / 1440)} j ${Math.floor((m % 1440) / 60)} h` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+}
+
 export function Auction({ league, players, setSquad }: { league: League; players: Player[]; setSquad: (ids: string[]) => void }) {
-  const [d, setD] = useStored<Draft>(`draft-${league}`, fresh());
+  const dr = useDrafts(league);
+  const [askNode, ask] = useAsk();
+  const d: Draft | undefined = dr.current;
   const [plan, setPlan] = useState<AuctionPlan | null>(null);
   const [bids, setBids] = useState<Record<string, number>>({});
   const [out, setOut] = useState<Record<string, Outcome>>({});
   const [busy, setBusy] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [now, setNow] = useState(Date.now());
   const byId = new Map(players.map((p) => [p.id, p]));
-  const spent = d.owned.reduce((s, o) => s + o.price, 0);
+  const setD = (nd: Draft) => dr.save(nd);
+
+  const sync = async (quiet = false) => {
+    setSyncing(true);
+    try {
+      const r = await api.mpgSync();
+      await dr.reload();
+      if (!quiet) toast.success(r.drafts.length ? `${r.drafts.length} draft(s) synchronisée(s) avec MPG` : 'Aucun mercato en cours sur MPG');
+    } catch (e) {
+      if (!quiet) toast.error((e as Error).message);
+    } finally {
+      setSyncing(false);
+    }
+  };
+  // draft MPG : rafraîchie toutes les 2 minutes tant que l'onglet est visible
+  useEffect(() => {
+    if (!d?.mpg) return;
+    const t = setInterval(() => { setNow(Date.now()); if (document.visibilityState === 'visible') sync(true); }, 120000);
+    return () => clearInterval(t);
+  }, [d?.id, d?.mpg]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!d) {
+    return (
+      <div className="max-w-xl">
+        {askNode}
+        <Empty>{dr.ready ? 'Aucune draft suivie. Synchronise ton mercato MPG, ou crées-en une à la main.' : 'Chargement…'}</Empty>
+        <div className="mt-3 flex gap-2">
+          <Button className="flex-1" disabled={syncing} onClick={() => sync()}><RefreshCw className={syncing ? 'animate-spin' : ''} /> Synchroniser avec MPG</Button>
+          <Button variant="secondary" onClick={async () => { const n = await ask('Nom de la draft', 'Ma draft'); if (n) dr.create(n); }}>Nouvelle draft</Button>
+        </div>
+      </div>
+    );
+  }
+  const rules = d.rules ?? DEFAULT_RULES;
+  const spent = d.owned.reduce((s, o) => s + (o.price ?? 0), 0);
   const left = d.budget - spent;
+  const next = countdown(d.nextTurn, now);
 
   const run = async () => {
     setBusy(true);
     try {
       const p = await api.auction(league, {
-        managers: d.managers, budget: d.budget, budgetLeft: left, style: d.style, rules: d.rules,
+        managers: d.managers, budget: d.budget, budgetLeft: left, style: d.style, rules,
         owned: d.owned.map((o) => o.id), unavailable: d.taken.map((t) => t.id),
       });
       setPlan(p);
@@ -64,11 +102,12 @@ export function Auction({ league, players, setSquad }: { league: League; players
     }
     const sales = [...won.map((w) => ({ playerId: w.id, price: w.price })), ...lost.filter((l) => l.price).map((l) => ({ playerId: l.id, price: l.price! }))];
     if (sales.length) await api.sales(league, { leagueSize: d.managers, sales }).catch(() => undefined);
-    const next = { ...d, round: d.round + 1, owned: [...d.owned, ...won], taken: [...d.taken, ...lost] };
-    setD(next);
-    setSquad(next.owned.map((o) => o.id));
+    const nextD: Draft = { ...d, round: d.round + 1, owned: [...d.owned, ...won], taken: [...d.taken, ...lost] };
+    setD(nextD);
+    // draft MPG : MPG fait foi, la prochaine synchro remplace l'effectif ; sinon on le recopie
+    if (!d.mpg) setSquad(nextD.owned.map((o) => o.id));
     setPlan(null);
-    toast.success(`${won.length} gagné(s), ${lost.length} perdu(s). Prêt pour le tour ${next.round}.`);
+    toast.success(`${won.length} gagné(s), ${lost.length} perdu(s). Prêt pour le tour ${nextD.round}.`);
   };
 
   const total = plan ? plan.bids.reduce((s, b) => s + (bids[b.player.id] ?? 0), 0) : 0;
@@ -77,36 +116,45 @@ export function Auction({ league, players, setSquad }: { league: League; players
   return (
     <div className="grid gap-6 lg:grid-cols-2">
       <div>
+        {askNode}
+        <div className="mb-3 flex items-center gap-2">
+          <Select value={d.id} onValueChange={dr.select}>
+            <SelectTrigger aria-label="Draft" className="min-w-0 flex-1"><SelectValue /></SelectTrigger>
+            <SelectContent>{dr.items.map((x) => <SelectItem key={x.id} value={x.id}>{x.name}{x.mpg ? ' · MPG' : ''}</SelectItem>)}</SelectContent>
+          </Select>
+          <Button variant="secondary" disabled={syncing} onClick={() => sync()} aria-label="Synchroniser avec MPG"><RefreshCw className={syncing ? 'animate-spin' : ''} /> MPG</Button>
+        </div>
         <p className="text-[15px] text-muted-foreground">Chaque tour, tu remets une liste « joueur → mise » et la plus haute mise gagne. L'algo estime le prix de marché selon la concurrence et tes ventes passées, puis répartit ton budget.</p>
         <div className="mt-4 rounded-xl bg-primary p-4 text-primary-foreground">
-          <div className="text-[13px] opacity-90">Tour {d.round} · {d.owned.length} joueurs gagnés</div>
+          <div className="text-[13px] opacity-90">Tour {d.round} · {d.owned.length} joueurs{next ? ` · prochain tour : ${next}` : ''}</div>
           <div className="text-[34px] font-bold leading-tight tabular">{left} M€</div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-black/15"><div className="h-full bg-white" style={{ width: `${Math.min(100, (spent / d.budget) * 100)}%` }} /></div>
-          <div className="mt-1 text-[13px] opacity-90">restants sur {d.budget} M€</div>
+          <div className="mt-1 text-[13px] opacity-90">restants sur {d.budget} M€{d.syncedAt ? ` · synchro ${new Date(d.syncedAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : ''}</div>
         </div>
         <Section title="Ligue">
           <Row className="justify-between"><span>Managers</span><Stepper label="managers" value={d.managers} step={2} min={2} max={10} onChange={(managers) => setD({ ...d, managers })} /></Row>
           <Row className="justify-between"><span>Budget de départ</span><Stepper label="budget" value={d.budget} step={10} min={100} max={2000} onChange={(budget) => setD({ ...d, budget })} /></Row>
           <Row className="flex-col items-stretch gap-2"><span>Style</span><Segmented label="Style" value={d.style} onChange={(style) => setD({ ...d, style })} options={STYLES} /></Row>
         </Section>
-        <RulesEditor rules={d.rules} set={(rules) => setD({ ...d, rules })} defaults={DEFAULT_RULES} />
+        <RulesEditor rules={rules} set={(r) => setD({ ...d, rules: r })} defaults={DEFAULT_RULES} />
         <Section title="Mon effectif">
           {d.owned.map((o) => {
             const p = byId.get(o.id);
-            return p ? <PlayerRow key={o.id} p={p} right={<span className="flex items-center gap-1 font-semibold tabular">{o.price} M€<button aria-label={`Retirer ${p.name}`} className="grid size-11 place-items-center font-normal text-muted-foreground" onClick={() => setD({ ...d, owned: d.owned.filter((x) => x.id !== o.id) })}><X className="size-5" /></button></span>} /> : null;
+            return p ? <PlayerRow key={o.id} p={p} right={<span className="flex items-center gap-1 font-semibold tabular">{o.price != null ? `${o.price} M€` : ''}<button aria-label={`Retirer ${p.name}`} className="grid size-11 place-items-center font-normal text-muted-foreground" onClick={() => setD({ ...d, owned: d.owned.filter((x) => x.id !== o.id) })}><X className="size-5" /></button></span>} /> : null;
           })}
           {!d.owned.length && <Row className="text-muted-foreground">Aucun joueur pour l'instant</Row>}
         </Section>
-        <Section title="Pris par d'autres" footer="Ajoute les joueurs partis ailleurs : ils ne seront plus proposés.">
+        <Section title={`Pris par d'autres · ${d.taken.length}`} footer={d.mpg ? "Rempli par la synchro MPG : ces joueurs ne sont plus proposés. Tu peux en ajouter à la main entre deux synchros." : "Ajoute les joueurs partis ailleurs : ils ne seront plus proposés."}>
           {d.taken.map((t) => {
             const p = byId.get(t.id);
-            return p ? <PlayerRow key={t.id} p={p} right={<button aria-label={`Retirer ${p.name}`} className="grid size-11 place-items-center text-muted-foreground" onClick={() => setD({ ...d, taken: d.taken.filter((x) => x.id !== t.id) })}><X className="size-5" /></button>} /> : null;
+            return p ? <PlayerRow key={t.id} p={p} sub={t.by || t.price != null ? [t.by, t.price != null ? `${t.price} M€` : null].filter(Boolean).join(' · ') : undefined} right={<button aria-label={`Retirer ${p.name}`} className="grid size-11 place-items-center text-muted-foreground" onClick={() => setD({ ...d, taken: d.taken.filter((x) => x.id !== t.id) })}><X className="size-5" /></button>} /> : null;
           })}
           <PlayerPicker players={players} label="Joueur parti ailleurs" exclude={[...d.taken.map((t) => t.id), ...d.owned.map((o) => o.id)]} onPick={(id) => setD({ ...d, taken: [...d.taken, { id }] })} />
         </Section>
         <div className="mt-5 flex gap-2">
           <Button size="lg" className="flex-1" onClick={run} disabled={busy || !players.length}>{busy ? 'Calcul…' : `Préparer le tour ${d.round}`}</Button>
-          <Button size="lg" variant="secondary" onClick={() => { setD(fresh()); setPlan(null); }}>Nouvelle draft</Button>
+          <Button size="lg" variant="secondary" onClick={async () => { const n = await ask('Nom de la draft', 'Ma draft'); if (n) { dr.create(n); setPlan(null); } }}>Nouvelle</Button>
+          <Button size="lg" variant="ghost" aria-label="Supprimer la draft" onClick={dr.remove}><X /></Button>
         </div>
       </div>
 

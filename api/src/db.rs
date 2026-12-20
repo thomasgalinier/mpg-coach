@@ -96,6 +96,50 @@ pub struct SaleDoc {
     pub cote: f64,
     pub price: f64,
     pub league_size: u32,
+    /// division MPG d'où viennent les prix observés par la synchro (remplacés à chaque synchro)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub src: Option<String>,
+}
+
+/// Un joueur d'une draft : acheté par moi (`owned`) ou parti chez un autre manager (`taken`).
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DraftPlayer {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub price: Option<f64>,
+    /// manager qui l'a acheté (synchro MPG)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
+}
+
+/// Une draft (mercato aux enchères) suivie : saisie à la main ou synchronisée depuis MPG.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DraftDoc {
+    pub id: String,
+    pub league: League,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
+    pub managers: u32,
+    pub budget: f64,
+    pub style: String,
+    /// règles d'effectif choisies dans l'éditeur du front (Null : valeurs par défaut)
+    #[serde(default)]
+    pub rules: serde_json::Value,
+    pub round: u32,
+    #[serde(default)]
+    pub owned: Vec<DraftPlayer>,
+    #[serde(default)]
+    pub taken: Vec<DraftPlayer>,
+    /// prochain tour de mercato MPG (ISO 8601)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_turn: Option<String>,
+    /// draft venue de la synchro MPG
+    #[serde(default)]
+    pub mpg: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub synced_at: Option<String>,
 }
 
 mod opt_date {
@@ -134,6 +178,7 @@ pub struct SquadDoc {
 #[derive(Clone)]
 pub struct Db {
     pub squads: Collection<SquadDoc>,
+    pub drafts: Collection<DraftDoc>,
     pub users: Collection<bson::Document>,
     pub sessions: Collection<bson::Document>,
     pub players: Collection<PlayerDoc>,
@@ -151,6 +196,7 @@ impl Db {
             .unwrap_or_else(|| client.database("mpg"));
         let me = Self {
             squads: db.collection("squads"),
+            drafts: db.collection("drafts"),
             users: db.collection("users"),
             sessions: db.collection("sessions"),
             players: db.collection("players"),
@@ -173,6 +219,7 @@ impl Db {
         // ancienne connexion par lien magique
         db.collection::<bson::Document>("logins").drop().await?;
         me.squads.create_index(IndexModel::builder().keys(doc! {"owner": 1}).build()).await?;
+        me.drafts.create_index(IndexModel::builder().keys(doc! {"owner": 1, "id": 1}).options(unique()).build()).await?;
         me.squads
             .create_index(
                 IndexModel::builder()

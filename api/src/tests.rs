@@ -1063,3 +1063,25 @@ fn incertain_avec_duree_dabsence_est_indisponible() {
     p.injury = Some("Lésion à la cuisse (FPL) (1 sem.)".into());
     assert_eq!(availability(&p), (false, 0.0));
 }
+
+#[test]
+fn compo_contre_adversaire_reel() {
+    let pool = pool();
+    let squad: Vec<Scored> = tournament(&pool, 500.0, &[], &[]).players.into_iter().map(|p| p.s).collect();
+    let l = best_formation_sim(&squad, 400, crate::sim::Mode::Ligue);
+    let xi11 = |boost: f64| -> Vec<Scored> {
+        let mut v: Vec<Scored> = Vec::new();
+        for (line, n) in [(Line::G, 1), (Line::D, 4), (Line::M, 4), (Line::A, 2)] {
+            v.extend(pool.iter().filter(|s| s.line == line && s.available).take(n).cloned().map(|mut s| { s.next_index += boost; s.play_prob = 1.0; s }));
+        }
+        v
+    };
+    let (weak, strong) = (xi11(-2.0), xi11(2.0));
+    assert_eq!((weak.len(), strong.len()), (11, 11));
+    let vs = |o: &[Scored]| crate::sim::expected_points_vs(&l.compo(), &squad, 2000, 7, crate::sim::Mode::Ligue, o);
+    assert!(vs(&weak) > vs(&strong) + 0.3, "{} contre {}", vs(&weak), vs(&strong));
+    // sans adversaire connu : l'adversaire type, comme avant
+    assert_eq!(vs(&[]), crate::sim::expected_points(&l.compo(), &squad, 2000, 7, crate::sim::Mode::Ligue));
+    let adapted = best_formation_vs(&squad, 400, crate::sim::Mode::Ligue, &strong);
+    assert_eq!(adapted.xi.values().map(Vec::len).sum::<usize>(), 11);
+}

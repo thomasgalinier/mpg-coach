@@ -1,6 +1,6 @@
 //! Routes HTTP (axum). Écritures protégées par l'en-tête x-admin-key si ADMIN_KEY est défini.
 
-use crate::db::{Db, SaleDoc, SquadDoc};
+use crate::db::{Db, DraftDoc, SaleDoc, SquadDoc};
 use crate::domain::*;
 use crate::optimizer::*;
 use crate::scoring::{DEFAULT_WEIGHTS, score};
@@ -165,6 +165,70 @@ async fn mpg_sync(State(st): S, h: HeaderMap, Json(b): Json<MpgSyncBody>) -> R {
     }
 }
 
+async fn drafts_list(State(st): S, h: HeaderMap) -> R {
+    let me = auth::user(&st, &h).await?;
+    let v: Vec<DraftDoc> = st.db.drafts.find(doc! {"owner": me}).await?.try_collect().await?;
+    Ok(Json(json!(v)))
+}
+
+async fn draft_put(State(st): S, h: HeaderMap, Path(id): Path<String>, Json(mut d): Json<DraftDoc>) -> R {
+    let me = auth::user(&st, &h).await?;
+    if id.is_empty() || id.len() > 40 || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
+        return Err(bad("identifiant de draft invalide"));
+    }
+    if d.name.trim().is_empty() || d.name.chars().count() > 60 {
+        return Err(bad("le nom doit faire 1 à 60 caractères"));
+    }
+    if d.owned.len() > 100 || d.taken.len() > 600 || d.rules.to_string().len() > 4000 || d.style.len() > 20 {
+        return Err(bad("draft trop grande"));
+    }
+    d.id = id.clone();
+    d.owner = Some(me.clone());
+    st.db.drafts.replace_one(doc! {"id": &id, "owner": &me}, &d).upsert(true).await?;
+    Ok(Json(json!(d)))
+}
+
+async fn draft_delete(State(st): S, h: HeaderMap, Path(id): Path<String>) -> R {
+    let me = auth::user(&st, &h).await?;
+    st.db.drafts.delete_one(doc! {"id": id, "owner": me}).await?;
+    Ok(Json(json!({"ok": true})))
+}
+
+#[derive(Deserialize)]
+struct MatchQ {
+    squad: String,
+}
+
+/// Mon match de tournoi en cours : ma compo validée sur MPG et celle de l'adversaire (ids de nos joueurs).
+async fn mpg_match(State(st): S, h: HeaderMap, Query(q): Query<MatchQ>) -> R {
+    let me = auth::user(&st, &h).await?;
+    let squad = st.db.squads.find_one(doc! {"id": &q.squad, "owner": &me}).await?.ok_or_else(|| bad("équipe introuvable"))?;
+    let short = squad.id.strip_prefix("mpg-").filter(|_| squad.tournament).ok_or_else(|| bad("pas une équipe de tournoi synchronisée avec MPG"))?;
+    let u = st.db.users.find_one(doc! {"id": &me}).await?.ok_or_else(|| bad("compte supprimé"))?;
+    let token = match (u.get_str("mpgToken"), u.get_i64("mpgTokenExp")) {
+        (Ok(t), Ok(exp)) if exp > chrono::Utc::now().timestamp() => t.to_string(),
+        _ => return Err(bad("jeton MPG absent ou expiré : synchronisez depuis l'onglet Équipes")),
+    };
+    let (mine, opp) = mpg::coach(&token, &format!("mpg_tournament_{short}")).await.map_err(|e| bad(e.to_string()))?;
+    let all: Vec<i64> = mine.xi.iter().chain(&mine.bench).chain(&opp.xi).chain(&opp.bench).copied().collect();
+    let ours: HashMap<i64, String> = st
+        .db
+        .players
+        .find(doc! {"league": squad.league.code(), "mpgId": {"$in": &all}})
+        .await?
+        .try_collect::<Vec<_>>()
+        .await?
+        .into_iter()
+        .filter_map(|d| Some((d.stats.mpg_id?, d.stats.id)))
+        .collect();
+    let map = |s: &mpg::Side| {
+        let ids = |v: &[i64]| v.iter().filter_map(|k| ours.get(k).cloned()).collect::<Vec<_>>();
+        json!({"name": s.name, "formation": s.formation, "score": s.score, "xi": ids(&s.xi), "bench": ids(&s.bench),
+               "captain": s.captain.and_then(|k| ours.get(&k)), "unknown": s.xi.len() + s.bench.len() - ids(&s.xi).len() - ids(&s.bench).len()})
+    };
+    Ok(Json(json!({"mine": map(&mine), "opponent": map(&opp)})))
+}
+
 async fn mpg_token_delete(State(st): S, h: HeaderMap) -> R {
     let me = auth::user(&st, &h).await?;
     st.db.users.update_one(doc! {"id": &me}, doc! {"$unset": {"mpgToken": "", "mpgTokenExp": ""}}).await?;
@@ -215,6 +279,9 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/auth/logout", post(auth::logout))
         .route("/api/auth/password", post(auth::password))
         .route("/api/mpg/sync", post(mpg_sync))
+        .route("/api/mpg/match", get(mpg_match))
+        .route("/api/drafts", get(drafts_list))
+        .route("/api/drafts/{id}", put(draft_put).delete(draft_delete))
         .route("/api/mpg/token", axum::routing::delete(mpg_token_delete))
         .route("/api/squads", get(squads_list))
         .route("/api/squads/{id}", put(squad_put).delete(squad_delete))
@@ -374,6 +441,7 @@ async fn sales(State(st): S, Path(l): Path<String>, Json(b): Json<SalesBody>) ->
                 price: s.price,
                 player_id: s.player_id,
                 league_size: b.league_size.unwrap_or(8),
+                src: None,
             })
         })
         .collect();
@@ -391,19 +459,20 @@ struct LineupBody {
     /// équipe de tournoi : égalités à l'attaque, départage à la moyenne, pas d'atouts (REGLES §10)
     #[serde(default)]
     tournament: bool,
+    /// onze de l'adversaire (ids), s'il est connu : le dispositif est choisi contre lui
+    #[serde(default)]
+    opponent: Vec<String>,
 }
 
 async fn lineup(State(st): S, Path(l): Path<String>, Json(b): Json<LineupBody>) -> R<Lineup> {
     let ids: HashSet<String> = b.squad.into_iter().collect();
-    let squad: Vec<Scored> = scored(&st, league(&l)?)
-        .await?
-        .into_iter()
-        .filter(|s| ids.contains(&s.p.id))
-        .collect();
+    let all = scored(&st, league(&l)?).await?;
+    let opp: Vec<Scored> = all.iter().filter(|s| b.opponent.contains(&s.p.id)).cloned().collect();
+    let squad: Vec<Scored> = all.into_iter().filter(|s| ids.contains(&s.p.id)).collect();
     let mode = if b.tournament { crate::sim::Mode::Tournoi } else { crate::sim::Mode::Ligue };
     let mut l = match b.formation.as_deref().filter(|f| !f.is_empty()) {
         Some(f) => best_lineup(&squad, f, 7).ok_or_else(|| bad("formation inconnue"))?,
-        None => best_formation_sim(&squad, 1000, mode),
+        None => best_formation_vs(&squad, 1000, mode, &opp),
     };
     if b.tournament {
         l.bonuses.clear();

@@ -231,10 +231,32 @@ pub(crate) fn opponent(r: &mut Rng) -> Vec<Slot> {
         .collect()
 }
 
+/// Adversaire réel : son onze de départ, tiré comme le nôtre (`draw`) ; un titulaire qui ne joue pas
+/// est remplacé par une note moyenne de sa ligne. Bonus défense selon son nombre de défenseurs.
+pub(crate) fn opponent_from(r: &mut Rng, xi: &[Scored]) -> Vec<Slot> {
+    let bonus = crate::optimizer::defense_bonus(xi.iter().filter(|s| s.line == Line::D).count() as u32);
+    xi.iter()
+        .map(|s| {
+            let l = s.line as usize;
+            let (note, goals) = match draw(r, s) {
+                Some(p) => (p.note, p.goals),
+                None => (OPP_NOTE[l], 0),
+            };
+            let b = if s.line == Line::D { bonus } else { 0.0 };
+            Slot { line: s.line, note: note + b, goals, csc: 0, rotaldo: false, def_bonus: b }
+        })
+        .collect()
+}
+
 /// Ce que rapporte en moyenne une compo contre l'adversaire type (`result` : points en ligue,
 /// probabilité de qualification en tournoi), sur `n` matchs tirés, moitié à domicile.
 /// Même graine = mêmes tirages : les compos d'un même effectif se comparent à armes égales.
 pub fn expected_points(c: &Compo, squad: &[Scored], n: usize, seed: u64, mode: Mode) -> f64 {
+    expected_points_vs(c, squad, n, seed, mode, &[])
+}
+
+/// Comme `expected_points`, contre le onze adverse `opp` s'il est connu (vide : adversaire type).
+pub fn expected_points_vs(c: &Compo, squad: &[Scored], n: usize, seed: u64, mode: Mode, opp: &[Scored]) -> f64 {
     let mut squad: Vec<&Scored> = squad.iter().collect();
     squad.sort_by(|a, b| a.p.id.cmp(&b.p.id));
     let index: std::collections::HashMap<&str, usize> = squad.iter().enumerate().map(|(i, s)| (s.p.id.as_str(), i)).collect();
@@ -243,8 +265,8 @@ pub fn expected_points(c: &Compo, squad: &[Scored], n: usize, seed: u64, mode: M
     for i in 0..n {
         let day: Vec<Option<Played>> = squad.iter().map(|s| draw(&mut r, s)).collect();
         let me = resolve(c, &|id: &str| index.get(id).and_then(|&k| day[k]));
-        let opp = opponent(&mut r);
-        pts += result(&me, &opp, i % 2 == 0, mode);
+        let adv = if opp.len() == 11 { opponent_from(&mut r, opp) } else { opponent(&mut r) };
+        pts += result(&me, &adv, i % 2 == 0, mode);
     }
     pts / n as f64
 }

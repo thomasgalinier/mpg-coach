@@ -26,6 +26,7 @@ export function MpgSync({ onDone }: { onDone: () => void }) {
       const r = await api.mpgSync(t?.trim());
       const n = r.imported.length;
       toast.success(n ? `${n} équipe(s) MPG importée(s)` : 'Aucune équipe MPG à importer');
+      if (r.drafts?.length) toast.success(`${r.drafts.length} draft(s) suivie(s) : ${r.drafts.map((d) => `${d.name} (tour ${d.round})`).join(', ')}`);
       r.imported.filter((i) => i.unknown).forEach((i) => toast.warning(`${i.name} : ${i.unknown} joueur(s) introuvable(s) dans les données`));
       if (r.skipped.length) toast.info(`Non importés : ${r.skipped.map((s) => `${s.name} (${s.why})`).join(', ')}`);
       setToken('');

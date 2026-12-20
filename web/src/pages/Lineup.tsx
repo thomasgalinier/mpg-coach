@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Copy, X } from 'lucide-react';
 import { toast } from 'sonner';
-import { api, type League, type LineupRes, type Player } from '@/lib/api';
+import { api, type League, type LineupRes, type MpgMatch, type Player } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Row, Section } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Empty, PlayerPicker, PlayerRow } from '@/components/player';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
+import { Switch } from '@/components/ui/switch';
 import { cn, fmt } from '@/lib/utils';
 import { useStored } from '@/lib/hooks';
 
@@ -28,6 +29,18 @@ export function Lineup({ squadId, league, players, squad, setSquad, fixtures, st
 }) {
   const [formation, setFormation] = useState('auto');
   const [res, setRes] = useState<LineupRes | null>(null);
+  // adversaire réel : seulement pour une équipe de tournoi synchronisée avec MPG (id « mpg-… »)
+  const canMatch = tournament && !!squadId?.startsWith('mpg-');
+  const [match, setMatch] = useState<MpgMatch | null>(null);
+  const [matchErr, setMatchErr] = useState('');
+  const [adapt, setAdapt] = useStored<boolean>(`adapt-${squadId ?? league}`, true);
+  useEffect(() => {
+    setMatch(null);
+    setMatchErr('');
+    if (!canMatch || !squadId) return;
+    api.mpgMatch(squadId).then(setMatch).catch((e) => setMatchErr(e.message));
+  }, [squadId, canMatch]);
+  const opponent = adapt && match ? match.opponent.xi : [];
   const known = stock && Object.keys(stock).length > 0;
   const bonuses = res?.bonuses.filter((b) => !known || (stock[b.name] ?? 0) > 0) ?? [];
   const byId = new Map(players.map((p) => [p.id, p]));
@@ -40,8 +53,8 @@ export function Lineup({ squadId, league, players, squad, setSquad, fixtures, st
 
   useEffect(() => {
     if (!squad.length) return setRes(null);
-    api.lineup(league, { squad, formation: formation === 'auto' ? undefined : formation, tournament }).then(setRes).catch((e) => toast.error(e.message));
-  }, [league, squad.join(','), formation, tournament]); // eslint-disable-line react-hooks/exhaustive-deps
+    api.lineup(league, { squad, formation: formation === 'auto' ? undefined : formation, tournament, opponent }).then(setRes).catch((e) => toast.error(e.message));
+  }, [league, squad.join(','), formation, tournament, opponent.join(',')]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const name = (id: string | null) => byId.get(id ?? '')?.name ?? '';
   const subText = (s: LineupRes['subs'][number]) => `${name(s.playerIn)} pour ${name(s.playerOut)} si < ${fmt(s.below, 1)}`;
@@ -70,6 +83,16 @@ export function Lineup({ squadId, league, players, squad, setSquad, fixtures, st
             {hurt.map((p) => `${p.name} (${p.injury ?? (p.available ? 'incertain' : 'absent')})`).join(', ')}.
             {' '}La compo ci-dessous en tient compte : recopie-la sur MPG.
           </div>
+        )}
+        {canMatch && (matchErr || match) && (
+          <Section title={match ? `Adversaire · ${match.opponent.name}` : 'Adversaire'} footer={match ? `Son onze sur MPG (${match.opponent.formation || 'dispositif inconnu'}, score ${match.opponent.score}). Ma compo validée : ${match.mine.formation || 'aucune'}.` : undefined}>
+            {match ? (
+              <>
+                <Row className="justify-between text-[15px]"><span>Adapter la compo à cet adversaire</span><Switch aria-label="Adapter la compo à l'adversaire" checked={adapt} onCheckedChange={setAdapt} /></Row>
+                <Row className="flex-col items-start gap-0.5"><span className="text-[13px] text-muted-foreground">Onze adverse</span><span className="text-[15px]">{match.opponent.xi.map((id) => byId.get(id)?.name ?? '?').join(' · ')}{match.opponent.unknown ? ` (+${match.opponent.unknown} inconnu(s))` : ''}</span></Row>
+              </>
+            ) : <Row className="text-[15px] text-muted-foreground">{matchErr}</Row>}
+          </Section>
         )}
         {squad.length > 0 && <Segmented label="Type de match" value={tournament ? 'tournoi' : 'ligue'} onChange={(v) => setTournament(v === 'tournoi')} options={MODES} className="mb-3 w-full sm:w-auto" />}
         <div className="mb-3 flex items-center justify-between gap-3">

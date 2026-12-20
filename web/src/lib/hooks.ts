@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { api, type League, type Squad } from '@/lib/api';
+import { api, DEFAULT_RULES, type Draft, type League, type Squad } from '@/lib/api';
 
 /** État gardé dans le navigateur (localStorage), relu quand la clé change. */
 export function useStored<T>(key: string, init: T): [T, (v: T) => void] {
@@ -82,6 +82,48 @@ export function useSquads(league: League) {
       setAll((a) => a.filter((x) => x.id !== cur.id));
       toast.success(`Équipe « ${cur.name} » supprimée`);
       api.deleteSquad(cur.id).catch((e) => { toast.error(e.message); reload(); });
+    },
+  };
+}
+
+export const freshDraft = (league: League, name = 'Ma draft'): Draft =>
+  ({ id: Date.now().toString(36), league, name, managers: 8, budget: 500, style: 'equilibre', rules: DEFAULT_RULES, round: 1, owned: [], taken: [] });
+
+/** Drafts suivies, stockées en base (saisies à la main ou synchronisées depuis MPG). Seule la draft affichée est gardée dans le navigateur. */
+export function useDrafts(league: League) {
+  const [all, setAll] = useState<Draft[]>([]);
+  const [ready, setReady] = useState(false);
+  const [curId, setCur] = useStored<string>(`draft-current-${league}`, '');
+  const reload = () => api.drafts().then((v) => { setAll(v); setReady(true); return v; }).catch((e) => { toast.error(e.message); return [] as Draft[]; });
+  useEffect(() => {
+    reload().then((v) => {
+      // ancien brouillon gardé dans le navigateur : repris une fois en base
+      try {
+        const old = localStorage.getItem(`draft-${league}`);
+        if (!old || v.some((d) => d.league === league)) return;
+        const o = JSON.parse(old);
+        const d: Draft = { ...freshDraft(league, 'Ma draft'), ...o, taken: (o.taken ?? []).map((t: Draft['taken'][number]) => t), league };
+        setAll((a) => [...a, d]);
+        setCur(d.id);
+        api.saveDraft(d).then(() => localStorage.removeItem(`draft-${league}`)).catch(() => undefined);
+      } catch { /* brouillon illisible : ignoré */ }
+    });
+  }, [league]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const items = all.filter((d) => d.league === league);
+  const current: Draft | undefined = items.find((d) => d.id === curId) ?? items[0];
+  const save = (d: Draft) => {
+    setAll((a) => (a.some((x) => x.id === d.id) ? a.map((x) => (x.id === d.id ? d : x)) : [...a, d]));
+    api.saveDraft(d).catch((e) => { toast.error(e.message); reload(); });
+  };
+  return {
+    items, current, ready, reload, select: setCur, save,
+    create: (name: string) => { const d = freshDraft(league, name); save(d); setCur(d.id); },
+    remove: () => {
+      if (!current) return;
+      setAll((a) => a.filter((x) => x.id !== current.id));
+      toast.success(`Draft « ${current.name} » supprimée`);
+      api.deleteDraft(current.id).catch((e) => { toast.error(e.message); reload(); });
     },
   };
 }

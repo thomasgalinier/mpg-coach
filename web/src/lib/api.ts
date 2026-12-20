@@ -65,7 +65,7 @@ async function call<T>(path: string, body?: unknown, init: RequestInit = {}, ret
     body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
     ...init,
   });
-  if (res.status === 401 && !retried && !path.startsWith('auth/') && !path.startsWith('squads')) {
+  if (res.status === 401 && !retried && !path.startsWith('auth/') && !path.startsWith('squads') && !path.startsWith('drafts') && !path.startsWith('mpg/')) {
     // écriture protégée : on demande la clé admin une fois, puis on réessaie
     const k = window.prompt('Clé admin (ADMIN_KEY du serveur)')?.trim();
     if (k) {
@@ -99,7 +99,11 @@ export const api = {
   forgetMpgToken: () => call<{ ok: boolean }>('mpg/token', undefined, { method: 'DELETE' }),
   login: (email: string, password: string) => call<{ email: string }>('auth/login', { email, password }),
   mpgSync: (token?: string) =>
-    call<{ imported: { id: string; league: League; name: string; players: number; unknown: number }[]; skipped: { name: string; type: string; why: string }[] }>('mpg/sync', { token: token ?? '' }),
+    call<{ imported: { id: string; league: League; name: string; players: number; unknown: number }[]; skipped: { name: string; type: string; why: string }[]; drafts: { id: string; name: string; round: number; owned: number; taken: number }[] }>('mpg/sync', { token: token ?? '' }),
+  drafts: () => call<Draft[]>('drafts'),
+  saveDraft: (d: Draft) => call<Draft>(`drafts/${d.id}`, d, { method: 'PUT' }),
+  deleteDraft: (id: string) => call<{ ok: boolean }>(`drafts/${id}`, undefined, { method: 'DELETE' }),
+  mpgMatch: (squad: string) => call<MpgMatch>(`mpg/match?squad=${encodeURIComponent(squad)}`),
   logout: () => call<{ ok: boolean }>('auth/logout', {}),
   changePassword: (current: string, next: string) => call<{ ok: boolean }>('auth/password', { current, new: next }),
   deleteSquad: (id: string) => call<{ ok: boolean }>(`squads/${id}`, undefined, { method: 'DELETE' }),
@@ -118,6 +122,28 @@ export interface Squad {
   /** stock d'atouts par nom (REGLES §7) ; absent tant qu'il n'est pas saisi */
   bonuses?: Record<string, number>;
 }
+
+/** Draft (mercato aux enchères) suivie, saisie à la main ou synchronisée depuis MPG. */
+export interface Draft {
+  id: string;
+  league: League;
+  name: string;
+  managers: number;
+  budget: number;
+  style: 'prudent' | 'equilibre' | 'agressif';
+  rules: Rules | null;
+  round: number;
+  owned: { id: string; price?: number }[];
+  taken: { id: string; price?: number; by?: string }[];
+  /** prochain tour de mercato MPG (ISO 8601) */
+  nextTurn?: string;
+  mpg?: boolean;
+  syncedAt?: string;
+}
+
+/** Un camp de mon match de tournoi MPG en cours (ids de nos joueurs). */
+export interface MpgSide { name: string; formation: string; score: number; xi: string[]; bench: string[]; captain: string | null; unknown: number }
+export interface MpgMatch { mine: MpgSide; opponent: MpgSide }
 
 export interface AuctionPlan {
   feasible: boolean;
