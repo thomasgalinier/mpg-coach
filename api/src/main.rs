@@ -11,6 +11,7 @@ mod mpg;
 mod mpgstats;
 mod news;
 mod optimizer;
+mod push;
 mod routes;
 mod scoring;
 mod sim;
@@ -33,6 +34,10 @@ async fn main() -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(env("RUST_LOG", "info,tower_http=info"))
         .init();
+    if std::env::args().nth(1).as_deref() == Some("vapid") {
+        println!("VAPID_PRIVATE={}", push::new_private_key());
+        return Ok(());
+    }
     let db = db::Db::connect(&env("MONGO_URL", "mongodb://localhost:27017/mpg"))
         .await
         .context("connexion MongoDB")?;
@@ -95,6 +100,9 @@ async fn refresh_mpg(st: &AppState) {
         if let Err(e) = mpgstats::refresh(&st.db, l).await {
             tracing::error!("MPG Stats {} : {e:#}", l.code());
         }
+    }
+    if let Err(e) = push::notify(&st.db).await {
+        tracing::error!("alertes push : {e:#}");
     }
 }
 

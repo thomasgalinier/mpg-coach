@@ -66,7 +66,7 @@ async function call<T>(path: string, body?: unknown, init: RequestInit = {}, ret
     body: body instanceof FormData ? body : body === undefined ? undefined : JSON.stringify(body),
     ...init,
   });
-  if (res.status === 401 && !retried && !path.startsWith('auth/') && !path.startsWith('squads') && !path.startsWith('drafts') && !path.startsWith('mpg/')) {
+  if (res.status === 401 && !retried && !path.startsWith('auth/') && !path.startsWith('squads') && !path.startsWith('drafts') && !path.startsWith('mpg/') && !path.startsWith('push')) {
     // écriture protégée : on demande la clé admin une fois, puis on réessaie
     const k = window.prompt('Clé admin (ADMIN_KEY du serveur)')?.trim();
     if (k) {
@@ -96,6 +96,9 @@ export const api = {
   },
   squads: () => call<Squad[]>('squads'),
   saveSquad: (s: Squad) => call<Squad>(`squads/${s.id}`, { league: s.league, name: s.name, ids: s.ids, bonuses: s.bonuses ?? {}, tournament: !!s.tournament }, { method: 'PUT' }),
+  pushKey: () => call<{ key: string }>('push'),
+  pushOn: (s: { endpoint: string; p256dh: string; auth: string }) => call<{ ok: boolean }>('push', s),
+  pushOff: (endpoint: string) => call<{ ok: boolean }>('push', { endpoint }, { method: 'DELETE' }),
   me: () => call<{ email: string; mpgTokenExp: number | null; mpgRefresh: boolean }>('auth/me'),
   forgetMpgToken: () => call<{ ok: boolean }>('mpg/token', undefined, { method: 'DELETE' }),
   login: (email: string, password: string) => call<{ email: string }>('auth/login', { email, password }),

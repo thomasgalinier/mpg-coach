@@ -276,6 +276,40 @@ async fn mpg_token_delete(State(st): S, h: HeaderMap) -> R {
     Ok(Json(json!({"ok": true})))
 }
 
+async fn push_key() -> R {
+    let kp = crate::push::vapid().ok_or_else(|| ApiError(StatusCode::NOT_FOUND, "alertes non configurées".into()))?;
+    Ok(Json(json!({"key": crate::push::public_key(&kp)})))
+}
+
+#[derive(Deserialize)]
+struct PushSub {
+    endpoint: String,
+    p256dh: String,
+    auth: String,
+}
+
+async fn push_subscribe(State(st): S, h: HeaderMap, Json(b): Json<PushSub>) -> R {
+    let me = auth::user(&st, &h).await?;
+    if !b.endpoint.starts_with("https://") || b.endpoint.len() > 1000 || b.p256dh.len() > 200 || b.auth.len() > 100 {
+        return Err(bad("abonnement invalide"));
+    }
+    // un abonnement par endpoint ; on repart d'un état vierge pour ne pas alerter sur l'existant
+    st.db.users.update_one(doc! {"id": &me}, doc! {"$pull": {"push": {"endpoint": &b.endpoint}}}).await?;
+    st.db.users.update_one(doc! {"id": &me}, doc! {"$push": {"push": {"endpoint": b.endpoint, "p256dh": b.p256dh, "auth": b.auth}}}).await?;
+    Ok(Json(json!({"ok": true})))
+}
+
+#[derive(Deserialize)]
+struct PushOff {
+    endpoint: String,
+}
+
+async fn push_unsubscribe(State(st): S, h: HeaderMap, Json(b): Json<PushOff>) -> R {
+    let me = auth::user(&st, &h).await?;
+    st.db.users.update_one(doc! {"id": &me}, doc! {"$pull": {"push": {"endpoint": b.endpoint}}}).await?;
+    Ok(Json(json!({"ok": true})))
+}
+
 fn admin(st: &AppState, h: &HeaderMap) -> Result<(), ApiError> {
     if st.admin_key.is_empty()
         || h.get("x-admin-key").and_then(|v| v.to_str().ok()) == Some(st.admin_key.as_str())
@@ -323,6 +357,7 @@ pub fn router(state: Arc<AppState>) -> Router {
         .route("/api/mpg/match", get(mpg_match))
         .route("/api/drafts", get(drafts_list))
         .route("/api/drafts/{id}", put(draft_put).delete(draft_delete))
+        .route("/api/push", get(push_key).post(push_subscribe).delete(push_unsubscribe))
         .route("/api/mpg/token", axum::routing::delete(mpg_token_delete))
         .route("/api/squads", get(squads_list))
         .route("/api/squads/{id}", put(squad_put).delete(squad_delete))
