@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Check, Plus, Search, SlidersHorizontal } from 'lucide-react';
+import { Check, Search, SlidersHorizontal } from 'lucide-react';
 import type { Line, Player } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -20,7 +20,7 @@ const SORTS: [SortKey, string][] = [
 const LINES = [['all', 'Tous'], ['G', 'G'], ['D', 'D'], ['M', 'M'], ['A', 'A']] as const;
 const vpm = (p: Player) => (p.seasonValue / Math.max(1, p.cote)) * 10;
 
-export function Players({ players, squad, toggle }: { players: Player[]; squad: string[]; toggle: (id: string) => void }) {
+export function Players({ players, squad }: { players: Player[]; squad: string[] }) {
   const [q, setQ] = useState('');
   const [line, setLine] = useState<'all' | Line>('all');
   const [club, setClub] = useState('all');
@@ -43,12 +43,7 @@ export function Players({ players, squad, toggle }: { players: Player[]; squad: 
       .sort((a, b) => key(b) - key(a));
   }, [players, q, line, club, maxCote, minTitu, hideOut, sort]);
 
-  const add = (p: Player) => (
-    <button aria-label={`${mine.has(p.id) ? 'Retirer' : 'Ajouter'} ${p.name}`} onClick={() => toggle(p.id)}
-      className={cn('grid size-9 shrink-0 place-items-center rounded-full transition-colors', mine.has(p.id) ? 'bg-primary text-primary-foreground' : 'bg-input text-link')}>
-      {mine.has(p.id) ? <Check className="size-4" strokeWidth={3} /> : <Plus className="size-4" strokeWidth={2.5} />}
-    </button>
-  );
+  const add = (p: Player) => mine.has(p.id) ? <span aria-label={`${p.name} est dans mon effectif`} className="grid size-9 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground"><Check className="size-4" strokeWidth={3} /></span> : null;
 
   return (
     <div>

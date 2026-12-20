@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CircleUser, Gavel, LogOut, Shield, Shirt, Trophy, Users } from 'lucide-react';
+import { toast } from 'sonner';
 import { api, LEAGUE_NAMES, type League } from '@/lib/api';
 import { useLoad, useSquads, useStored } from '@/lib/hooks';
 import { SquadPicker } from '@/components/squads';
@@ -14,12 +15,11 @@ import { Lineup } from '@/pages/Lineup';
 import { League as LeaguePage } from '@/pages/League';
 import { Data } from '@/pages/Data';
 import { Login, PasswordForm } from '@/pages/Login';
-import { MpgSync } from '@/components/mpgsync';
 import { cn } from '@/lib/utils';
 
 // 5 onglets (barre iPhone), plus la page Compte ouverte depuis l'en-tête
 const TABS = [
-  { k: 'equipes', title: 'Équipes', icon: Shield },
+  { k: 'accueil', title: 'Accueil', icon: Shield },
   { k: 'compo', title: 'Compo', icon: Shirt },
   { k: 'mercato', title: 'Mercato', icon: Gavel },
   { k: 'joueurs', title: 'Joueurs', icon: Users },
@@ -28,11 +28,11 @@ const TABS = [
 const COMPTE = { k: 'compte', title: 'Compte', icon: CircleUser } as const;
 type Tab = (typeof TABS)[number]['k'] | 'compte';
 // anciennes ancres gardées : Mercato a deux vues, #encheres (ligue) et #tournoi
-const ALIASES: Record<string, Tab> = { encheres: 'mercato', tournoi: 'mercato', championnat: 'ligue', donnees: 'compte' };
+const ALIASES: Record<string, Tab> = { equipes: 'accueil', encheres: 'mercato', tournoi: 'mercato', championnat: 'ligue', donnees: 'compte' };
 const hashKey = () => location.hash.slice(1);
 const fromHash = (): Tab => {
   const h = hashKey();
-  return ALIASES[h] ?? [...TABS, COMPTE].find((t) => t.k === h)?.k ?? 'equipes';
+  return ALIASES[h] ?? [...TABS, COMPTE].find((t) => t.k === h)?.k ?? 'accueil';
 };
 const MERCATO = [['encheres', 'Enchères (ligue)'], ['tournoi', 'Tournoi']] as const;
 
@@ -51,7 +51,16 @@ function Coach({ user, logout }: { user: string; logout: () => void }) {
   const [tab, setTab] = useState<Tab>(fromHash);
   const [view, setView] = useState(hashKey);
   const sq = useSquads(league);
-  const { squad, setSquad } = sq;
+  const { squad } = sq;
+  const [syncing, setSyncing] = useState(false);
+  // synchro MPG automatique à l'ouverture, tant que le jeton gardé sur le compte est valide
+  useEffect(() => {
+    api.me().then((u) => {
+      if (location.hash.startsWith('#mpg=') || !u.mpgTokenExp || u.mpgTokenExp * 1000 < Date.now()) return;
+      setSyncing(true);
+      return api.mpgSync().then(sq.reload).catch((e) => toast.error(`Synchro MPG : ${e.message}`)).finally(() => setSyncing(false));
+    }).catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const players = useLoad(() => api.players(league), [league]);
   const round = useLoad(() => api.nextRound(league), [league]);
 
@@ -82,7 +91,6 @@ function Coach({ user, logout }: { user: string; logout: () => void }) {
     }
     location.hash = '#compo';
   };
-  const toggle = (id: string) => setSquad(squad.includes(id) ? squad.filter((x) => x !== id) : [...squad, id]);
 
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[260px_minmax(0,1fr)]">
@@ -124,14 +132,13 @@ function Coach({ user, logout }: { user: string; logout: () => void }) {
         <main className="mx-auto max-w-6xl px-4 lg:px-8">
           <h1 className="large-title mb-4 mt-4">{current.title}</h1>
           {tab === 'mercato' && <Segmented label="Mercato" value={mercato} onChange={(v) => { location.hash = `#${v}`; }} options={MERCATO} className="mb-4 w-full sm:w-auto" />}
-          {['compo', 'joueurs', 'mercato'].includes(tab) && <SquadPicker sq={sq} />}
+          {tab === 'compo' && <SquadPicker sq={sq} />}
           {players.error && <p className="mb-4 rounded-xl bg-destructive/10 p-4 text-destructive">API injoignable : {players.error}</p>}
-          {tab === 'equipes' && <div className="mb-6 max-w-xl"><MpgSync onDone={sq.reload} /></div>}
-          {tab === 'equipes' && <Teams squads={sq.all} ready={sq.ready} open={openTeam} />}
-          {tab === 'compo' && <Lineup squadId={sq.current?.id} league={league} players={list} squad={squad} setSquad={setSquad} fixtures={fixtures} stock={sq.current?.bonuses} setStock={sq.setBonuses} tournament={!!sq.current?.tournament} setTournament={sq.setTournament} />}
-          {tab === 'joueurs' && <Players players={list} squad={squad} toggle={toggle} />}
-          {tab === 'mercato' && mercato === 'tournoi' && <Tournament league={league} players={list} saveAs={(n, ids) => sq.create(n, ids, true)} />}
-          {tab === 'mercato' && mercato === 'encheres' && <Auction league={league} players={list} setSquad={setSquad} />}
+          {tab === 'accueil' && <Teams squads={sq.all} ready={sq.ready} syncing={syncing} open={openTeam} reload={sq.reload} />}
+          {tab === 'compo' && <Lineup squadId={sq.current?.id} league={league} players={list} squad={squad} fixtures={fixtures} stock={sq.current?.bonuses} setStock={sq.setBonuses} tournament={!!sq.current?.tournament} setTournament={sq.setTournament} />}
+          {tab === 'joueurs' && <Players players={list} squad={squad} />}
+          {tab === 'mercato' && mercato === 'tournoi' && <Tournament league={league} players={list} />}
+          {tab === 'mercato' && mercato === 'encheres' && <Auction league={league} players={list} />}
           {tab === 'ligue' && <LeaguePage league={league} />}
           {tab === 'compte' && (
             <div className="grid max-w-xl gap-8">

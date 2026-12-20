@@ -4,7 +4,7 @@ Assistant Mon Petit Gazon pour les 7 championnats MPG : Ligue 1, Premier League,
 
 Cinq onglets (barre du bas sur iPhone, barre latérale sur grand écran), plus une page **Compte** ouverte depuis l'en-tête :
 
-- **Équipes** : la synchro MPG en haut, puis une carte par équipe (maillot MPG, formation, indisponibles).
+- **Accueil** : connexion MPG au premier lancement, puis synchro automatique à chaque ouverture. Les équipes ne se créent plus à la main : elles viennent de MPG. Une carte par mercato en cours et par équipe (maillot MPG, formation, indisponibles), le tournoi en premier.
 - **Compo** : la meilleure formation et le meilleur onze pour la prochaine journée, avec un banc de 7 (dont 1 gardien). Le dispositif est choisi en simulant 1 000 matchs MPG contre un adversaire type (buts MPG, remplacements, Rotaldos compris).
 - **Joueurs** : les meilleurs joueurs selon ton budget et le poste. Filtres par cote max, titularisation, club et disponibilité, tri par valeur, valeur par M€ ou indice du prochain match.
 - **Mercato**, en deux vues :

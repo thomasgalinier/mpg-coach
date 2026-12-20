@@ -48,41 +48,26 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[]) {
   return { data, error, loading, reload: () => setN((x) => x + 1) };
 }
 
-/** Effectifs nommés, stockés en base (API). Seul l'effectif affiché par championnat est gardé dans le navigateur. */
+/** Équipes venues de la synchro MPG (ids `mpg-…`), lecture seule sauf atouts et mode. Seule l'équipe affichée par championnat est gardée dans le navigateur. */
 export function useSquads(league: League) {
   const [all, setAll] = useState<Squad[]>([]);
   const [ready, setReady] = useState(false);
   const [curId, setCur] = useStored<string>(`squad-current-${league}`, '');
-  const reload = () => api.squads().then((v) => { setAll(v); setReady(true); }).catch((e) => toast.error(e.message));
+  const reload = () => api.squads().then((v) => { setAll(v.filter((s) => s.id.startsWith('mpg-'))); setReady(true); }).catch((e) => toast.error(e.message));
   useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const items = all.filter((s) => s.league === league);
   const cur: Squad | undefined = items.find((s) => s.id === curId) ?? items[0];
   const save = (s: Squad) => {
-    setAll((a) => (a.some((x) => x.id === s.id) ? a.map((x) => (x.id === s.id ? s : x)) : [...a, s]));
+    setAll((a) => a.map((x) => (x.id === s.id ? s : x)));
     api.saveSquad(s).catch((e) => { toast.error(e.message); reload(); });
-  };
-  const create = (name: string, ids: string[] = [], tournament = false) => {
-    const s: Squad = { id: Date.now().toString(36), league, name, ids, tournament };
-    save(s);
-    setCur(s.id);
   };
   return {
     all, items, current: cur, ready, reload,
     squad: cur?.ids ?? [],
-    // pas d'effectif encore : le premier ajout crée « Mon équipe »
-    setSquad: (ids: string[]) => (cur ? save({ ...cur, ids }) : create('Mon équipe', ids)),
     select: setCur,
     setBonuses: (bonuses: Record<string, number>) => cur && save({ ...cur, bonuses }),
     setTournament: (tournament: boolean) => cur && save({ ...cur, tournament }),
-    rename: (name: string) => { if (cur) { save({ ...cur, name }); toast.success('Équipe renommée'); } },
-    create,
-    remove: () => {
-      if (!cur) return;
-      setAll((a) => a.filter((x) => x.id !== cur.id));
-      toast.success(`Équipe « ${cur.name} » supprimée`);
-      api.deleteSquad(cur.id).catch((e) => { toast.error(e.message); reload(); });
-    },
   };
 }
 

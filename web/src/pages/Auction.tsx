@@ -25,7 +25,7 @@ function countdown(iso?: string, now = Date.now()) {
   return m >= 1440 ? `${Math.floor(m / 1440)} j ${Math.floor((m % 1440) / 60)} h` : m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
 }
 
-export function Auction({ league, players, setSquad }: { league: League; players: Player[]; setSquad: (ids: string[]) => void }) {
+export function Auction({ league, players }: { league: League; players: Player[] }) {
   const dr = useDrafts(league);
   const [askNode, ask] = useAsk();
   const d: Draft | undefined = dr.current;
@@ -104,8 +104,6 @@ export function Auction({ league, players, setSquad }: { league: League; players
     if (sales.length) await api.sales(league, { leagueSize: d.managers, sales }).catch(() => undefined);
     const nextD: Draft = { ...d, round: d.round + 1, owned: [...d.owned, ...won], taken: [...d.taken, ...lost] };
     setD(nextD);
-    // draft MPG : MPG fait foi, la prochaine synchro remplace l'effectif ; sinon on le recopie
-    if (!d.mpg) setSquad(nextD.owned.map((o) => o.id));
     setPlan(null);
     toast.success(`${won.length} gagné(s), ${lost.length} perdu(s). Prêt pour le tour ${nextD.round}.`);
   };

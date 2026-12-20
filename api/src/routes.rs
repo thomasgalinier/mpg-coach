@@ -108,17 +108,20 @@ struct SquadBody {
 
 async fn squad_put(State(st): S, h: HeaderMap, Path(id): Path<String>, Json(b): Json<SquadBody>) -> R {
     let me = auth::user(&st, &h).await?;
-    let name = b.name.trim().to_string();
-    check_squad(&id, &name, &b.ids)?;
+    check_squad(&id, b.name.trim(), &b.ids)?;
     if b.bonuses.len() > 20 || b.bonuses.iter().any(|(k, v)| k.len() > 40 || *v > 99) {
         return Err(bad("stock d'atouts invalide"));
     }
     if st.db.squads.find_one(doc! {"id": &id, "owner": {"$ne": &me}}).await?.is_some() {
         return Err(ApiError(StatusCode::FORBIDDEN, "équipe d'un autre compte".into()));
     }
-    let jersey = st.db.squads.find_one(doc! {"id": &id, "owner": &me}).await?.and_then(|s| s.jersey);
-    let d = SquadDoc { id: id.clone(), league: b.league, name, ids: b.ids, owner: Some(me.clone()), bonuses: b.bonuses, jersey, tournament: b.tournament };
-    st.db.squads.replace_one(doc! {"id": &id, "owner": &me}, &d).upsert(true).await?;
+    // les équipes viennent de la synchro MPG : seuls les atouts et le mode se modifient ici
+    let Some(mut d) = st.db.squads.find_one(doc! {"id": &id, "owner": &me}).await? else {
+        return Err(ApiError(StatusCode::NOT_FOUND, "équipe inconnue : elle vient de la synchro MPG".into()));
+    };
+    d.bonuses = b.bonuses;
+    d.tournament = b.tournament;
+    st.db.squads.replace_one(doc! {"id": &id, "owner": &me}, &d).await?;
     Ok(Json(json!(d)))
 }
 

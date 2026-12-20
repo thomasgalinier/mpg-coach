@@ -8,7 +8,6 @@ import { Card, Row, Section } from '@/components/ui/card';
 import { Empty, PlayerPicker, PlayerRow, Stepper } from '@/components/player';
 import { RulesEditor } from '@/components/rules';
 import { byLine, fmt, LINE_NAMES } from '@/lib/utils';
-import { useAsk } from '@/components/ask';
 
 type Result = Awaited<ReturnType<typeof api.tournament>>;
 
@@ -25,8 +24,7 @@ export function Kpis({ items }: { items: [string, string][] }) {
   );
 }
 
-export function Tournament({ league, players, saveAs }: { league: League; players: Player[]; saveAs: (name: string, ids: string[]) => void }) {
-  const [askNode, ask] = useAsk();
+export function Tournament({ league, players }: { league: League; players: Player[] }) {
   const [budget, setBudget] = useStored(`t-budget-${league}`, 250);
   const [rules, setRules] = useStored<Rules>(`t-rules-${league}`, TOURNAMENT_RULES);
   const [maxPerClub, setMaxPerClub] = useStored(`t-club-${league}`, 3);
@@ -55,7 +53,6 @@ export function Tournament({ league, players, saveAs }: { league: League; player
 
   return (
     <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
-      {askNode}
       <div>
         <p className="text-[15px] text-muted-foreground">Chaque joueur coûte sa cote MPG (règles du tournoi : 250 M€, 18 joueurs et 3 par club au maximum). L'algorithme cherche l'effectif qui rapporte le plus sous ton budget, en respectant les postes.</p>
         <Section title="Budget">
@@ -84,7 +81,6 @@ export function Tournament({ league, players, saveAs }: { league: League; player
                 {group.map((p) => <PlayerRow key={p.id} p={p} right={<span className="font-semibold tabular">{p.cost} M€</span>} />)}
               </Section>
             ))}
-            <Button variant="tinted" size="lg" className="mt-3 w-full" onClick={async () => { const n = await ask('Nom de cette équipe', 'Tournoi'); if (n) { saveAs(n, res.players.map((p) => p.id)); toast.success(`« ${n} » enregistrée, va voir la compo`); } }}>Enregistrer comme effectif</Button>
           </>
         )}
       </div>

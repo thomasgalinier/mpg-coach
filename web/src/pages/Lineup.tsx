@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Copy, X } from 'lucide-react';
+import { Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, type League, type LineupRes, type MpgMatch, type Player } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Row, Section } from '@/components/ui/card';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Empty, PlayerPicker, PlayerRow } from '@/components/player';
+import { Empty, PlayerRow } from '@/components/player';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { Switch } from '@/components/ui/switch';
@@ -18,10 +18,10 @@ const ATOUTS = ['Zahia', 'Cheat code 18-26', 'Suarez', 'McDo+', 'Valise à Nanar
 
 const MODES = [['ligue', 'Ligue'], ['tournoi', 'Tournoi']] as const;
 
-export function Lineup({ squadId, league, players, squad, setSquad, fixtures, stock, setStock, tournament, setTournament }: {
+export function Lineup({ squadId, league, players, squad, fixtures, stock, setStock, tournament, setTournament }: {
   /** id de l'équipe : la dernière compo copiée est retenue par équipe */
   squadId?: string;
-  league: League; players: Player[]; squad: string[]; setSquad: (ids: string[]) => void; fixtures: Map<string, string>;
+  league: League; players: Player[]; squad: string[]; fixtures: Map<string, string>;
   /** stock d'atouts de l'équipe ; vide tant qu'il n'est pas saisi (tout est proposé) */
   stock: Record<string, number> | undefined; setStock: (s: Record<string, number>) => void;
   /** équipe de tournoi : égalités à l'attaque, départage à la moyenne, pas d'atouts (REGLES §10) */
@@ -161,13 +161,10 @@ export function Lineup({ squadId, league, players, squad, setSquad, fixtures, st
         )}
         {res && <Button variant="tinted" className="mt-3 w-full" onClick={copy}><Copy /> Copier la compo</Button>}
         <Section title={`Mon effectif · ${mine.length}`}>
-          <PlayerPicker players={players} label="Ajouter un joueur" exclude={squad} onPick={(id) => setSquad([...squad, id])} />
           {mine.map((p) => (
-            <PlayerRow key={p.id} p={p} right={
-              <button aria-label={`Retirer ${p.name}`} className="grid size-11 place-items-center text-muted-foreground" onClick={() => setSquad(squad.filter((x) => x !== p.id))}><X className="size-5" /></button>
-            } />
+            <PlayerRow key={p.id} p={p} />
           ))}
-          {!mine.length && <Row className="text-muted-foreground">Effectif vide</Row>}
+          {!mine.length && <Row className="text-muted-foreground">Effectif vide : synchronise tes équipes MPG depuis l'accueil.</Row>}
         </Section>
         {!players.length && <Empty>Aucun joueur chargé : importez des données dans Compte › Données.</Empty>}
       </div>

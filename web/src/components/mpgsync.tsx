@@ -50,7 +50,7 @@ export function MpgSync({ onDone }: { onDone: () => void }) {
   useEffect(() => {
     const m = location.hash.match(/^#mpg=([\w.-]+)$/);
     if (!m) return;
-    history.replaceState(null, '', `${location.pathname}#equipes`);
+    history.replaceState(null, '', `${location.pathname}#accueil`);
     sync(m[1]);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
