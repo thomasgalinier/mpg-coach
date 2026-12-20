@@ -22,11 +22,28 @@ export function MpgSync({ onDone }: { onDone: () => void }) {
   useEffect(() => { refresh(); }, []);
   // lancé sur mpg.football : copie le jeton dans le presse-papier (pour le coller ici si le renvoi échoue), puis revient sur l'appli
   const bookmarklet = `javascript:(()=>{const e=Object.entries(localStorage).filter(([k])=>k.startsWith('@@auth0spajs@@')&&!k.includes('@@user@@')).map(([,v])=>JSON.parse(v).body).find((b)=>b?.access_token);if(!e)return alert('Connectez-vous sur mpg.football puis relancez le favori');const t=[e.access_token,e.refresh_token||'',e.client_id||''].join('~');const go=()=>{location.href='${location.origin}/#mpg='+t};(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{}).then(go)})()`;
+  // navigator.clipboard n'existe pas en http (page non sécurisée) : repli sur un champ caché + execCommand
+  const copyText = async (text: string) => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+    } catch { /* repli ci-dessous */ }
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;font-size:16px';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch { /* refusé */ }
+    ta.remove();
+    return ok;
+  };
   // alerte (et non un toast discret) : sur mobile, on doit être sûr que la copie a eu lieu
-  const copyScript = () => navigator.clipboard.writeText(bookmarklet)
-    .then(() => alert("Script copié ✅\n\nCrée un favori (n'importe quelle page), puis modifie son adresse : efface tout et colle le script. Donne-lui un nom court, par exemple « mpg »."))
-    .catch(() => alert("Copie refusée par le navigateur. Utilise le favori depuis un ordinateur."));
-  const paste = () => navigator.clipboard.readText().then((t) => { if (t.trim()) sync(t); else toast.error('Presse-papier vide'); }).catch(() => toast.error('Collage refusé : colle le jeton dans le champ'));
+  const copyScript = async () => {
+    if (await copyText(bookmarklet)) alert("Script copié ✅\n\nCrée un favori (n'importe quelle page), puis modifie son adresse : efface tout et colle le script. Donne-lui un nom court, par exemple « mpg ».");
+    else prompt('Copie refusée. Sélectionne ce texte, copie-le, puis colle-le comme adresse du favori :', bookmarklet);
+  };
+  const paste = () => (navigator.clipboard?.readText() ?? Promise.reject()).then((t) => { if (t.trim()) sync(t); else toast.error('Presse-papier vide'); }).catch(() => toast.error('Collage indisponible ici : colle le jeton dans le champ à côté'));
 
   const sync = async (t?: string) => {
     setBusy(true);
