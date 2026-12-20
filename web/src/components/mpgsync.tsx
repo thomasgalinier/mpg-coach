@@ -18,7 +18,10 @@ export function MpgSync({ onDone }: { onDone: () => void }) {
   const [exp, setExp] = useState<number | null>(null);
   const refresh = () => api.me().then((u) => setExp(u.mpgTokenExp)).catch(() => {});
   useEffect(() => { refresh(); }, []);
-  const bookmarklet = `javascript:(()=>{const t=Object.entries(localStorage).filter(([k])=>k.startsWith('@@auth0spajs@@')&&!k.includes('@@user@@')).map(([,v])=>JSON.parse(v).body?.access_token).find(Boolean);if(!t)return alert('Connectez-vous sur mpg.football puis relancez le favori');location.href='${location.origin}/#mpg='+t})()`;
+  // lancé sur mpg.football : copie le jeton dans le presse-papier (pour le coller ici si le renvoi échoue), puis revient sur l'appli
+  const bookmarklet = `javascript:(()=>{const t=Object.entries(localStorage).filter(([k])=>k.startsWith('@@auth0spajs@@')&&!k.includes('@@user@@')).map(([,v])=>JSON.parse(v).body?.access_token).find(Boolean);if(!t)return alert('Connectez-vous sur mpg.football puis relancez le favori');const go=()=>{location.href='${location.origin}/#mpg='+t};(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).catch(()=>{}).then(go)})()`;
+  const copyScript = () => navigator.clipboard.writeText(bookmarklet).then(() => toast.success('Script copié : colle-le comme adresse d\'un favori')).catch(() => toast.error('Copie refusée par le navigateur'));
+  const paste = () => navigator.clipboard.readText().then((t) => { if (t.trim()) sync(t); else toast.error('Presse-papier vide'); }).catch(() => toast.error('Collage refusé : colle le jeton dans le champ'));
 
   const sync = async (t?: string) => {
     setBusy(true);
@@ -55,10 +58,10 @@ export function MpgSync({ onDone }: { onDone: () => void }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Section title="Synchro MPG" footer="Sur l'ordinateur, glissez le bouton dans vos favoris, puis cliquez-le sur mpg.football une fois connecté : vos équipes de tournoi et de ligue arrivent ici, avec le stock d'atouts déjà saisi conservé. Le jeton MPG est gardé sur votre compte jusqu'à son expiration (30 jours) : d'ici là, « Synchroniser » suffit, depuis le téléphone.">
+    <Section title="Synchro MPG" footer="Le jeton ne se lit que sur mpg.football : lance le favori une fois connecté. Il copie le jeton dans le presse-papier et revient ici ; si le retour échoue, touche « Coller ». Sur iPhone : crée un favori quelconque, puis modifie son adresse en collant « Copier le script ». Le jeton est gardé 30 jours sur ton compte : d'ici là, « Synchroniser » suffit, depuis le téléphone.">
       {exp ? (
         <Row>
-          <span className="flex-1 text-sm">Jeton MPG gardé encore {days} jour{days > 1 ? 's' : ''}</span>
+          <span className={`flex-1 text-sm ${days <= 5 ? 'font-medium text-warning' : ''}`}>Jeton MPG gardé encore {days} jour{days > 1 ? 's' : ''}{days <= 5 ? ' : renouvelle-le' : ''}</span>
           <Button size="sm" variant="ghost" onClick={forget}>Effacer</Button>
           <Button size="sm" disabled={busy} onClick={() => sync()}><RefreshCw className={busy ? 'animate-spin' : ''} /> Synchroniser</Button>
         </Row>
@@ -66,8 +69,10 @@ export function MpgSync({ onDone }: { onDone: () => void }) {
       <Row>
         <a ref={(a) => a?.setAttribute('href', bookmarklet)} onClick={(e) => { e.preventDefault(); toast.info('Glissez ce bouton dans la barre de favoris'); }}
           className="text-link font-medium">⭐ Envoyer à MPG coach</a>
+        <Button size="sm" variant="ghost" className="ml-auto" onClick={copyScript}>Copier le script</Button>
       </Row>
       <Row>
+        <Button size="sm" variant="secondary" disabled={busy} onClick={paste}>Coller</Button>
         <Input aria-label="Jeton MPG" placeholder="ou collez le jeton MPG" value={token} onChange={(e) => setToken(e.target.value)} className="bg-transparent px-0" />
         <Button size="sm" disabled={!token.trim() || busy} onClick={() => sync(token)}><RefreshCw className={busy ? 'animate-spin' : ''} /> Importer</Button>
       </Row>
