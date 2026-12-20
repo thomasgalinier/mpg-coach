@@ -15,6 +15,7 @@ import { Lineup } from '@/pages/Lineup';
 import { League as LeaguePage } from '@/pages/League';
 import { Data } from '@/pages/Data';
 import { Login, PasswordForm } from '@/pages/Login';
+import { MpgSync } from '@/components/mpgsync';
 import { cn } from '@/lib/utils';
 
 // 5 onglets (barre iPhone), plus la page Compte ouverte depuis l'en-tête
@@ -160,6 +161,7 @@ function Coach({ user, logout }: { user: string; logout: () => void }) {
           {tab === 'ligue' && <LeaguePage league={league} />}
           {tab === 'compte' && (
             <div className="grid max-w-xl gap-8">
+              <MpgSync onDone={sq.reload} />
               <PasswordForm user={user} />
               <Button variant="secondary" onClick={logout}><LogOut /> Se déconnecter</Button>
               <div>
