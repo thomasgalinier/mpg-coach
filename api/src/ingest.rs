@@ -200,6 +200,7 @@ pub fn parse_players(rows: &[Row], league: League) -> ParseReport {
             league,
             club,
             club_logo: None,
+            club_jersey: None,
             position: pos,
             cote: num(&get(r, "cote")),
             avg_note: caps.as_ref().map_or(0.0, |c| num(&c[1])),

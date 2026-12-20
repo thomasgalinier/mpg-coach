@@ -17,6 +17,7 @@ export interface Player {
   name: string;
   club: string;
   clubLogo?: string;
+  clubJersey?: string;
   position: string;
   line: Line;
   cote: number;

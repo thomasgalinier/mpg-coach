@@ -18,10 +18,10 @@ const ATOUTS = ['Zahia', 'Cheat code 18-26', 'Suarez', 'McDo+', 'Valise à Nanar
 
 const MODES = [['ligue', 'Ligue'], ['tournoi', 'Tournoi']] as const;
 
-export function Lineup({ squadId, league, players, squad, fixtures, jersey, stock, setStock, tournament, setTournament }: {
+export function Lineup({ squadId, league, players, squad, fixtures, stock, setStock, tournament, setTournament }: {
   /** id de l'équipe : la dernière compo copiée est retenue par équipe */
   squadId?: string;
-  league: League; players: Player[]; squad: string[]; fixtures: Map<string, string>; jersey?: string;
+  league: League; players: Player[]; squad: string[]; fixtures: Map<string, string>;
   /** stock d'atouts de l'équipe ; vide tant qu'il n'est pas saisi (tout est proposé) */
   stock: Record<string, number> | undefined; setStock: (s: Record<string, number>) => void;
   /** équipe de tournoi : égalités à l'attaque, départage à la moyenne, pas d'atouts (REGLES §10) */
@@ -117,8 +117,8 @@ export function Lineup({ squadId, league, players, squad, fixtures, jersey, stoc
               {res.xi[l].map((p) => (
                 <div key={p.id} className="flex w-[22%] max-w-28 flex-col items-center gap-1 text-center text-white">
                   <span className="relative grid size-14 place-items-center">
-                    {jersey
-                      ? <img src={jersey} alt="" className={cn('size-14 object-contain drop-shadow-[0_3px_4px_rgba(0,0,0,.45)]', l === 'G' && 'hue-rotate-[150deg] saturate-150', !p.available && 'opacity-60 grayscale')} />
+                    {p.clubJersey
+                      ? <img src={p.clubJersey} alt="" className={cn('size-14 object-contain drop-shadow-[0_3px_4px_rgba(0,0,0,.45)]', !p.available && 'opacity-60 grayscale')} />
                       : <span className={cn('size-11 rounded-full shadow-lg ring-2', p.available ? 'ring-white/80' : 'ring-destructive ring-4', l === 'G' ? 'bg-[#5ac8fa]' : 'bg-white')} />}
                     <span className={cn('absolute -bottom-1 left-1/2 -translate-x-1/2 rounded-full px-1.5 text-[12px] font-bold leading-5 tabular shadow ring-1 ring-black/10', p.available ? 'bg-white text-black' : 'bg-destructive text-white')}>{fmt(p.nextIndex, 1)}</span>
                     {res.captain === p.id && <span aria-label="Capitaine" className="absolute -right-0.5 -top-0.5 grid size-5 place-items-center rounded-full bg-amber-400 text-[11px] font-bold text-black shadow">C</span>}

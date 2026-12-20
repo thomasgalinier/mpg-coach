@@ -153,7 +153,7 @@ function Coach({ user, logout }: { user: string; logout: () => void }) {
           {tab === 'compo' && <SquadPicker sq={sq} />}
           {players.error && <p className="mb-4 rounded-xl bg-destructive/10 p-4 text-destructive">API injoignable : {players.error}</p>}
           {tab === 'accueil' && <Teams squads={sq.all} ready={sq.ready} syncing={syncing} open={openTeam} reload={sq.reload} />}
-          {tab === 'compo' && <Lineup squadId={sq.current?.id} league={league} players={list} squad={squad} fixtures={fixtures} jersey={sq.current?.jersey} stock={sq.current?.bonuses} setStock={sq.setBonuses} tournament={!!sq.current?.tournament} setTournament={sq.setTournament} />}
+          {tab === 'compo' && <Lineup squadId={sq.current?.id} league={league} players={list} squad={squad} fixtures={fixtures} stock={sq.current?.bonuses} setStock={sq.setBonuses} tournament={!!sq.current?.tournament} setTournament={sq.setTournament} />}
           {tab === 'joueurs' && <Players players={list} squad={squad} />}
           {tab === 'mercato' && mercato === 'tournoi' && <Tournament league={league} players={list} />}
           {tab === 'mercato' && mercato === 'encheres' && <Auction league={league} players={list} />}

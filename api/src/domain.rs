@@ -140,6 +140,9 @@ pub struct PlayerStats {
     /// logo du club (MPG Stats)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub club_logo: Option<String>,
+    /// maillot du club (MPG)
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub club_jersey: Option<String>,
     pub position: Position,
     pub cote: f64,
     pub avg_note: f64,
