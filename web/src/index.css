@@ -1,11 +1,11 @@
 @import 'tailwindcss';
 
 /* Thème shadcn aux couleurs MPG : bleu marine / bleu, terrain vert. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+@custom-variant dark (&:where(.dark, .dark *));
 
 :root {
   --radius: 0.5rem;
-  --background: #f6f7fb;
+  --background: #f4f5f8;
   --foreground: #0b1533;
   --card: #ffffff;
   --card-foreground: #0b1533;
@@ -22,40 +22,39 @@
   --destructive: #dc2626;
   --warning: #b45309;
   --link: #1d4ed8;
-  --border: #dde1ec;
+  --border: #e3e6ee;
   --input: #eef0f6; /* fond des champs et contrôles */
   --ring: #1d4ed8;
-  --material: rgba(246, 247, 251, 0.96);
-  --pitch: #1f7a45;
-  --pitch-2: #23874d;
+  --material: rgba(255, 255, 255, 0.86);
+  --pitch: #2f8f57;
+  --pitch-2: #339a5e;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a1128;
-    --foreground: #f1f4fc;
-    --card: #111a3a;
-    --card-foreground: #f1f4fc;
-    --popover: #111a3a;
-    --popover-foreground: #f1f4fc;
-    --primary: #60a5fa;
-    --primary-foreground: #0a1128;
-    --secondary: #1b2750;
-    --secondary-foreground: #f1f4fc;
-    --muted: #16214a;
-    --muted-foreground: #9aa6c4;
-    --accent: #1b2a5c;
-    --accent-foreground: #bfdbfe;
-    --destructive: #f87171;
-    --warning: #fbbf24;
-    --link: #60a5fa;
-    --border: #243059;
-    --input: #16214a;
-    --ring: #60a5fa;
-    --material: rgba(10, 17, 40, 0.96);
-    --pitch: #155c33;
-    --pitch-2: #19663a;
-  }
+:root.dark {
+  color-scheme: dark;
+  --background: #0a1128;
+  --foreground: #f1f4fc;
+  --card: #111a3a;
+  --card-foreground: #f1f4fc;
+  --popover: #111a3a;
+  --popover-foreground: #f1f4fc;
+  --primary: #60a5fa;
+  --primary-foreground: #0a1128;
+  --secondary: #1b2750;
+  --secondary-foreground: #f1f4fc;
+  --muted: #16214a;
+  --muted-foreground: #9aa6c4;
+  --accent: #1b2a5c;
+  --accent-foreground: #bfdbfe;
+  --destructive: #f87171;
+  --warning: #fbbf24;
+  --link: #60a5fa;
+  --border: #243059;
+  --input: #16214a;
+  --ring: #60a5fa;
+  --material: rgba(10, 17, 40, 0.96);
+  --pitch: #155c33;
+  --pitch-2: #19663a;
 }
 
 @theme inline {
@@ -108,7 +107,7 @@
 @layer utilities {
   /* Titre de page */
   .large-title {
-    @apply text-2xl font-bold tracking-tight;
+    @apply text-[26px] font-bold tracking-tight;
   }
   /* En-tête de section de liste groupée */
   .section-header {

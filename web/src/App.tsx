@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { CircleUser, Gavel, LogOut, Shield, Shirt, Trophy, Users } from 'lucide-react';
+import { CircleUser, Gavel, LogOut, Moon, Shield, Shirt, Sun, Trophy, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { api, LEAGUE_NAMES, type League } from '@/lib/api';
 import { useLoad, useSquads, useStored } from '@/lib/hooks';
@@ -35,6 +35,23 @@ const fromHash = (): Tab => {
   return ALIASES[h] ?? [...TABS, COMPTE].find((t) => t.k === h)?.k ?? 'accueil';
 };
 const MERCATO = [['encheres', 'Enchères (ligue)'], ['tournoi', 'Tournoi']] as const;
+
+/** Clair / sombre : le choix est gardé, sinon on suit le réglage du système (voir index.html). */
+function ThemeToggle() {
+  const [dark, setDark] = useState(() => document.documentElement.classList.contains('dark'));
+  const flip = () => {
+    const d = !dark;
+    document.documentElement.classList.toggle('dark', d);
+    try { localStorage.setItem('theme', d ? 'dark' : 'light'); } catch { /* mode privé */ }
+    document.querySelectorAll('meta[name=theme-color]').forEach((m) => m.setAttribute('content', d ? '#0a1128' : '#f4f5f8'));
+    setDark(d);
+  };
+  return (
+    <button onClick={flip} aria-label={dark ? 'Passer en mode clair' : 'Passer en mode sombre'} className="grid size-11 place-items-center rounded-md text-muted-foreground hover:text-foreground">
+      {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}
+    </button>
+  );
+}
 
 /** Connexion d'abord. */
 export function App() {
@@ -124,6 +141,7 @@ function Coach({ user, logout }: { user: string; logout: () => void }) {
                 {Object.entries(LEAGUE_NAMES).map(([k, n]) => <SelectItem key={k} value={k}>{n}</SelectItem>)}
               </SelectContent>
             </Select>
+            <ThemeToggle />
             <a href="#compte" aria-label={`Compte (${user})`} title={user} className={cn('grid size-11 place-items-center lg:hidden', tab === 'compte' ? 'text-primary' : 'text-muted-foreground')}><CircleUser className="size-6" /></a>
             </div>
           </div>
@@ -135,7 +153,7 @@ function Coach({ user, logout }: { user: string; logout: () => void }) {
           {tab === 'compo' && <SquadPicker sq={sq} />}
           {players.error && <p className="mb-4 rounded-xl bg-destructive/10 p-4 text-destructive">API injoignable : {players.error}</p>}
           {tab === 'accueil' && <Teams squads={sq.all} ready={sq.ready} syncing={syncing} open={openTeam} reload={sq.reload} />}
-          {tab === 'compo' && <Lineup squadId={sq.current?.id} league={league} players={list} squad={squad} fixtures={fixtures} stock={sq.current?.bonuses} setStock={sq.setBonuses} tournament={!!sq.current?.tournament} setTournament={sq.setTournament} />}
+          {tab === 'compo' && <Lineup squadId={sq.current?.id} league={league} players={list} squad={squad} fixtures={fixtures} jersey={sq.current?.jersey} stock={sq.current?.bonuses} setStock={sq.setBonuses} tournament={!!sq.current?.tournament} setTournament={sq.setTournament} />}
           {tab === 'joueurs' && <Players players={list} squad={squad} />}
           {tab === 'mercato' && mercato === 'tournoi' && <Tournament league={league} players={list} />}
           {tab === 'mercato' && mercato === 'encheres' && <Auction league={league} players={list} />}

@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 
 /** Carte shadcn. */
 export const Card = ({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn('overflow-hidden rounded-lg border bg-card text-card-foreground shadow-sm', className)} {...p} />
+  <div className={cn('overflow-hidden rounded-xl border bg-card text-card-foreground shadow-[0_1px_2px_rgba(15,23,42,.04),0_4px_14px_-6px_rgba(15,23,42,.08)]', className)} {...p} />
 );
 export const CardContent = ({ className, ...p }: React.HTMLAttributes<HTMLDivElement>) => <div className={cn('p-4', className)} {...p} />;
 
