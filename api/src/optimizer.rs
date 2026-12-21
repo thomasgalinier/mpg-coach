@@ -137,14 +137,16 @@ pub enum Style {
 }
 
 impl Style {
-    /// Marge sur le prix de marché estimé. Simulation de mercatos (12/2026, prix du marché MPG large) :
-    /// une estimation 20 % plus haute perd 7 enchères sur 20 au lieu de 11 et gagne +0,12 pt par match
-    /// (+0,08 à +0,14 selon l'agitation du marché, aucune perte à 1,2). À 1,4 : −0,3 pt si le marché est calme.
-    fn margin(self) -> f64 {
-        match self {
-            Self::Prudent => 1.1,
-            Self::Equilibre => 1.2,
-            Self::Agressif => 1.3,
+    /// Marge sur le prix de marché estimé, selon le nombre de managers de la ligue. Simulation du 21/12/2026
+    /// (SIMULATIONS.md §2.7), marché calé sur les vrais mercatos : chaque autre manager vise ~15 joueurs, une mise
+    /// sur deux à la cote. Meilleure marge : ≤ 0,9 à 2 managers, 1,0 à 6, 1,05 à 10, entre +0,1 et +0,27 pt
+    /// par match face à l'ancienne marge fixe de 1,2. Prudent et agressif : 0,1 de moins ou de plus.
+    fn margin(self, managers: u32) -> f64 {
+        let base = 0.875 + 0.0175 * managers.clamp(2, 10) as f64;
+        base + match self {
+            Self::Prudent => -0.1,
+            Self::Equilibre => 0.0,
+            Self::Agressif => 0.1,
         }
     }
 }
@@ -168,13 +170,72 @@ pub struct PastSale {
 }
 
 pub struct Market<'a> {
-    /// plus utilisé par l'estimation des prix depuis la marge de style ; gardé pour l'API
-    #[allow(dead_code)]
     pub managers: u32,
     pub budget: f64,
     pub rules: &'a SquadRules,
     pub style: Style,
     pub history: &'a [PastSale],
+    /// les autres managers de la draft, connus par leurs achats (vide au 1er tour)
+    pub rivals: &'a [Rival],
+}
+
+/// Un autre manager de la draft : ce qu'il lui reste, ce qu'il doit encore acheter par ligne.
+#[derive(Debug, Clone)]
+pub struct Rival {
+    pub left: f64,
+    pub need: HashMap<Line, u32>,
+    /// n'a jamais payé plus que la cote (mercato laissé en automatique) : ne fait pas monter les prix
+    pub passive: bool,
+}
+
+/// Les autres managers d'après leurs achats `(joueur, prix, manager)`, comme la synchro MPG les donne.
+pub fn rivals_from(pool: &[Scored], taken: &[(String, Option<f64>, String)], budget: f64, rules: &SquadRules) -> Vec<Rival> {
+    let by_id: HashMap<&str, &Scored> = pool.iter().map(|s| (s.p.id.as_str(), s)).collect();
+    let mut buys: HashMap<&str, Vec<(&Scored, f64)>> = HashMap::new();
+    for (id, price, who) in taken {
+        if let (Some(s), Some(p)) = (by_id.get(id.as_str()), price) {
+            buys.entry(who.as_str()).or_default().push((s, *p));
+        }
+    }
+    buys.into_values()
+        .map(|b| Rival {
+            left: budget - b.iter().map(|(_, p)| p).sum::<f64>(),
+            need: Line::ALL
+                .iter()
+                .map(|l| (*l, rules.min_of(*l).saturating_sub(b.iter().filter(|(s, _)| s.line == *l).count() as u32)))
+                .collect(),
+            passive: b.len() >= 5 && b.iter().all(|(s, p)| *p <= s.p.cote),
+        })
+        .collect()
+}
+
+/// Prix poussé par les autres managers à partir du 2e tour (mercato LIGA du 21/12/2026) : un manager actif
+/// mise à peu près son argent restant par place à remplir, plus pour une grosse cote (référence 20).
+/// Sur les 15 ventes disputées du tour 2 : estimation médiane = prix payé, au lieu de 1,64 × moins.
+fn rival_pressure(s: &Scored, rivals: &[Rival]) -> f64 {
+    let per_slot = rivals
+        .iter()
+        .filter(|r| !r.passive && r.need.get(&s.line).is_some_and(|n| *n > 0))
+        .map(|r| r.left / r.need.values().sum::<u32>() as f64)
+        .fold(0.0, f64::max);
+    per_slot * (s.p.cote / 20.0).clamp(0.6, 1.5)
+}
+
+/// Plus que ce qu'un autre manager peut payer ne sert à rien : son reste moins ses autres places au prix plancher.
+/// None tant qu'un manager n'a rien acheté (son budget est inconnu de nous, donc entier).
+fn rival_ceiling(s: &Scored, m: &Market, floor: f64) -> Option<f64> {
+    if m.rivals.is_empty() || (m.rivals.len() as u32) + 1 < m.managers {
+        return None;
+    }
+    m.rivals
+        .iter()
+        .map(|r| {
+            let slots = r.need.values().sum::<u32>();
+            let others = if r.need.get(&s.line).is_some_and(|n| *n > 0) { slots - 1 } else { slots };
+            r.left - others as f64 * floor
+        })
+        .reduce(f64::max)
+        .map(|c| c + 1.0)
 }
 
 const TIERS: [(f64, f64); 4] = [(0.0, 9.0), (10.0, 19.0), (20.0, 29.0), (30.0, 999.0)];
@@ -199,6 +260,7 @@ fn learned_ratios(history: &[PastSale]) -> Vec<(usize, Option<f64>)> {
 pub fn estimate_prices(pool: &[Scored], m: &Market) -> HashMap<String, f64> {
     let scale = m.budget / 500.0;
     let ratios = learned_ratios(m.history);
+    let floor = pool.iter().map(|s| s.p.cote).filter(|c| *c > 0.0).fold(f64::INFINITY, f64::min).min(m.budget);
     let mut out = HashMap::new();
     for s in pool {
         let mut ratio = market_ratio(s);
@@ -214,7 +276,11 @@ pub fn estimate_prices(pool: &[Scored], m: &Market) -> HashMap<String, f64> {
             let w = (n as f64 / 20.0).min(0.7);
             ratio = ratio * (1.0 - w) + med * w;
         }
-        out.insert(s.p.id.clone(), (s.p.cote * ratio * m.style.margin() * scale).round().max(s.p.cote));
+        let mut est = (s.p.cote * ratio * scale).max(rival_pressure(s, m.rivals)) * m.style.margin(m.managers);
+        if let Some(c) = rival_ceiling(s, m, floor) {
+            est = est.min(c);
+        }
+        out.insert(s.p.id.clone(), est.round().max(s.p.cote));
     }
     out
 }

@@ -79,6 +79,7 @@ fn encheres_prix_et_styles() {
         rules: &rules,
         style,
         history: &[],
+        rivals: &[],
     };
     let a = estimate_prices(&pool, &m(Style::Agressif));
     let p = estimate_prices(&pool, &m(Style::Prudent));
@@ -101,6 +102,7 @@ fn encheres_tour_2() {
         rules: &rules,
         style: Style::Equilibre,
         history: &[],
+        rivals: &[],
     };
     let t0 = Instant::now();
     let plan = plan_bids(&pool, &m, 400.0, &owned, &["L1-esteban-lepaul".into()]);
@@ -321,7 +323,7 @@ fn mpgstats_json() {
 fn encheres_prix_reels_mpg() {
     let mut pool = pool();
     let rules = SquadRules::default();
-    let m = Market { managers: 8, budget: 500.0, rules: &rules, style: Style::Equilibre, history: &[] };
+    let m = Market { managers: 8, budget: 500.0, rules: &rules, style: Style::Equilibre, history: &[], rivals: &[] };
     let id = "L1-florian-thauvin";
     let before = estimate_prices(&pool, &m)[id];
     let s = pool.iter_mut().find(|s| s.p.id == id).unwrap();
@@ -1143,7 +1145,7 @@ fn prix_ls() {
                 let hist: Vec<PastSale> = if with_hist {
                     sales.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, h)| PastSale { cote: h.cote, price: h.price }).collect()
                 } else { vec![] };
-                let m = Market { managers: 10, budget: 500.0, rules: &rules, style, history: &hist };
+                let m = Market { managers: 10, budget: 500.0, rules: &rules, style, history: &hist, rivals: &[] };
                 let est = estimate_prices(&pool, &m);
                 let Some(e) = est.get(&s.player_id) else { continue };
                 ae += (e - s.price).abs(); bias += e - s.price; n += 1.0;
@@ -1168,11 +1170,14 @@ fn mercato() {
     let env = |k: &str, d: f64| std::env::var(k).ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(d);
     let dir = std::env::var("BACKTEST_DIR").expect("BACKTEST_DIR");
     let (drafts, sigma, hype, valnoise) = (env("DRAFTS", 3.0) as usize, env("SIGMA", 0.3), env("HYPE", 0.3), env("VALNOISE", 0.15));
-    struct Strat { name: String, k: [f64; 3], pow: f64, margin: f64, est: f64, cap: f64, stars: usize, star_min: f64 }
+    let (managers, picks, q, mu, sigma_b) = (env("MANAGERS", 0.0) as usize, env("PICKS", 15.0) as usize, env("Q", 0.55), env("MU", 0.1), env("SIGMA_B", 0.2));
+    let pnoise = env("PNOISE", 0.4);
+    let calib = std::env::var("CALIB").is_ok();
+    struct Strat { name: String, k: [f64; 3], pow: f64, margin: f64, est: f64, cap: f64, stars: usize, star_min: f64, lot: usize }
     let strats: Vec<Strat> = std::env::var("STRATS").unwrap().lines().filter(|l| !l.trim().is_empty()).map(|l| {
         let f: Vec<&str> = l.split('|').collect();
         let n = |i: usize| f[i].trim().parse::<f64>().unwrap();
-        Strat { name: f[0].trim().to_string(), k: [n(1), n(2), n(3)], pow: n(4), margin: n(5), est: n(6), cap: f.get(7).map_or(0.0, |_| n(7)), stars: f.get(8).map_or(0.0, |_| n(8)) as usize, star_min: f.get(9).map_or(0.0, |_| n(9)) }
+        Strat { name: f[0].trim().to_string(), k: [n(1), n(2), n(3)], pow: n(4), margin: n(5), est: n(6), cap: f.get(7).map_or(0.0, |_| n(7)), stars: f.get(8).map_or(0.0, |_| n(8)) as usize, star_min: f.get(9).map_or(0.0, |_| n(9)), lot: f.get(10).map_or(0.0, |_| n(10)) as usize }
     }).collect();
     let mut rng = Rng(0x2545_F491_4F6C_DD1D ^ (env("SEED", 0.0) as u64).wrapping_mul(0xD1B5_4A32_D192_ED03));
     let normal = |r: &mut Rng| (-2.0 * (1.0 - r.f()).ln()).sqrt() * (std::f64::consts::TAU * r.f()).cos();
@@ -1226,11 +1231,44 @@ fn mercato() {
         for _ in 0..drafts {
             let mut squads: Vec<Vec<Vec<String>>> = vec![vec![]; strats.len()];
             for _team in 0..TEAMS {
-                let tp: HashMap<&str, f64> = pool.iter().map(|s| {
-                    let z = normal(&mut rng);
-                    let h = if hot.contains(&s.p.id) { 1.0 + hype } else { 1.0 };
-                    (s.p.id.as_str(), (s.p.cote * ratio(s) * (sigma * z).exp() * h).round().max(s.p.cote))
-                }).collect();
+                // MANAGERS > 0 : marché des vrais mercatos (12/2026). Chacun des MANAGERS − 1 autres vise PICKS joueurs
+                // au 1er tour (les meilleures cotes à ses yeux, bruit 0,3) et mise la cote (part Q) ou cote × e^(MU + SIGMA_B z).
+                // Prix = plus grosse mise. Un joueur visé est perdu pour le rachat ; les autres restent à la cote.
+                let mut tp: HashMap<&str, f64> = HashMap::new();
+                let mut taken: HashSet<&str> = HashSet::new();
+                if managers > 0 {
+                    for _ in 1..managers {
+                        let mut v: Vec<(&Scored, f64)> = pool.iter().map(|s| (s, s.p.cote * (pnoise * normal(&mut rng)).exp())).collect();
+                        v.sort_by(|a, b| b.1.total_cmp(&a.1));
+                        // par poste, comme un effectif : 2 G, 5 D, 5 M, 3 A pour PICKS = 15
+                        let quota = |l: Line| ((match l { Line::G => 2.0, Line::D | Line::M => 5.0, Line::A => 3.0 }) * picks as f64 / 15.0).round() as usize;
+                        let mut cnt: HashMap<Line, usize> = HashMap::new();
+                        let chosen: Vec<&Scored> = v.into_iter().map(|x| x.0).filter(|s| { let c = cnt.entry(s.line).or_insert(0); *c += 1; *c <= quota(s.line) }).collect();
+                        for s in chosen {
+                            let bid = if rng.f() < q { s.p.cote } else { (s.p.cote * (mu + sigma_b * normal(&mut rng)).exp()).round().max(s.p.cote) };
+                            let e = tp.entry(s.p.id.as_str()).or_insert(0.0);
+                            *e = e.max(bid);
+                            taken.insert(s.p.id.as_str());
+                        }
+                    }
+                    for s in &pool {
+                        tp.entry(s.p.id.as_str()).or_insert(s.p.cote);
+                    }
+                    if calib && _team == 0 {
+                        for (lo, hi) in [(0.0, 19.0), (20.0, 29.0), (30.0, 999.0)] {
+                            let sold: Vec<f64> = pool.iter().filter(|s| taken.contains(s.p.id.as_str()) && s.p.cote >= lo && s.p.cote <= hi).map(|s| tp[s.p.id.as_str()] / s.p.cote).collect();
+                            let mut c: Vec<f64> = sold.iter().copied().filter(|r| *r > 1.0).collect();
+                            c.sort_by(f64::total_cmp);
+                            println!("calib {managers} managers cote {lo}-{hi}: vendus {} à la cote {:.0}% disputés méd {:.2}", sold.len(), 100.0 * (sold.len() - c.len()) as f64 / sold.len().max(1) as f64, c.get(c.len() / 2).copied().unwrap_or(0.0));
+                        }
+                    }
+                } else {
+                    for s in &pool {
+                        let z = normal(&mut rng);
+                        let h = if hot.contains(&s.p.id) { 1.0 + hype } else { 1.0 };
+                        tp.insert(s.p.id.as_str(), (s.p.cote * ratio(s) * (sigma * z).exp() * h).round().max(s.p.cote));
+                    }
+                }
                 let noise: HashMap<&str, f64> = pool.iter().map(|s| (s.p.id.as_str(), (valnoise * normal(&mut rng)).exp())).collect();
                 for (vi, st) in strats.iter().enumerate() {
                     let pv: Vec<Scored> = pool.iter().cloned().map(|mut s| { s.season_value = value(&s, st.k, st.pow) * noise[s.p.id.as_str()]; s }).collect();
@@ -1240,6 +1278,11 @@ fn mercato() {
                     let mut cand: Vec<&Scored> = pv.iter().filter(|s| st.stars > 0 && s.p.cote >= st.star_min).collect();
                     cand.sort_by(|a, b| b.season_value.total_cmp(&a.season_value));
                     let star_lock: Vec<String> = cand.iter().take(st.stars).map(|s| s.p.id.clone()).collect();
+                    // stars « à la loterie » : les `lot` meilleures valeurs au-dessus de star_min, misées à la cote + 1
+                    let mut lc: Vec<&Scored> = pv.iter().filter(|s| st.lot > 0 && s.p.cote >= st.star_min).collect();
+                    lc.sort_by(|a, b| b.season_value.total_cmp(&a.season_value));
+                    let lot: HashSet<String> = lc.iter().take(st.lot).map(|s| s.p.id.clone()).collect();
+                    let est = |s: &Scored| if lot.contains(&s.p.id) { s.p.cote + 1.0 } else { est(s) };
                     let r1 = optimize_squad(SquadInput { pool: &pv, budget: 500.0, rules: &rules, price: &est, locked: &star_lock, excluded: &cap_ex, max_per_club: 0 });
                     if !r1.feasible { diag[vi].3 += 1; continue }
                     let mut bids: Vec<(String, f64)> = if st.margin == 0.0 {
@@ -1250,12 +1293,16 @@ fn mercato() {
                     } else {
                         r1.players.iter().map(|p| (p.s.p.id.clone(), (p.cost * st.margin).round())).collect()
                     };
+                    for b in bids.iter_mut().filter(|b| lot.contains(&b.0)) {
+                        b.1 = pv.iter().find(|s| s.p.id == b.0).unwrap().p.cote + 1.0;
+                    }
                     let tot: f64 = bids.iter().map(|b| b.1).sum();
                     if tot > 500.0 { for b in bids.iter_mut() { b.1 = (b.1 * 500.0 / tot).floor() } }
                     let (won, lost): (Vec<_>, Vec<_>) = bids.iter().partition(|(id, b)| *b >= tp[id.as_str()]);
                     let paid: HashMap<&str, f64> = won.iter().map(|(id, b)| (id.as_str(), *b)).collect();
                     let locked: Vec<String> = won.iter().map(|(id, _)| id.clone()).collect();
-                    let excl: Vec<String> = lost.iter().map(|(id, _)| id.clone()).chain(cap_ex.iter().cloned()).collect();
+                    let excl: Vec<String> = lost.iter().map(|(id, _)| id.clone()).chain(cap_ex.iter().cloned())
+                        .chain(taken.iter().filter(|id| !paid.contains_key(*id)).map(|id| id.to_string())).collect();
                     let r2 = if locked.len() == 20 { r1.clone() } else {
                         let price = |s: &Scored| *paid.get(s.p.id.as_str()).unwrap_or(&tp[s.p.id.as_str()]);
                         let mut r = optimize_squad(SquadInput { pool: &pv, budget: 500.0, rules: &rules, price: &price, locked: &locked, excluded: &excl, max_per_club: 0 });
@@ -1318,4 +1365,47 @@ fn buts_dans_lindice_selon_la_ligne() {
         }
         assert!(a.line != Line::A || a.goal_edge >= 3.0 * a.p.goals as f64 / a.p.nb_notes.max(1) as f64 - 0.01);
     }
+}
+
+#[test]
+fn autres_managers_font_les_prix() {
+    use std::collections::HashMap;
+    let pool = pool();
+    let rules = SquadRules::default();
+    let id = "L1-florian-thauvin";
+    let s = pool.iter().find(|s| s.p.id == id).unwrap();
+    let others: Vec<_> = pool.iter().filter(|o| o.p.id != id).take(10).collect();
+    let buys = |who: &str, mult: f64| -> Vec<(String, Option<f64>, String)> {
+        others.iter().map(|o| (o.p.id.clone(), Some((o.p.cote * mult).round()), who.to_string())).collect()
+    };
+    let m = |rivals: &[Rival], managers| estimate_prices(&pool, &Market { managers, budget: 500.0, rules: &rules, style: Style::Equilibre, history: &[], rivals })[id];
+    let none = m(&[], 2);
+    // un manager actif à qui il reste beaucoup pour peu de places : le prix monte
+    let rich = rivals_from(&pool, &buys("riche", 1.0001), 500.0, &rules);
+    let mut rich_active = rich.clone();
+    rich_active[0].passive = false;
+    rich_active[0].left = 400.0;
+    rich_active[0].need = HashMap::from([(s.line, 1), (Line::G, 1)]);
+    assert!(m(&rich_active, 2) > none, "pression : {none} -> {}", m(&rich_active, 2));
+    // le même, passif (tout acheté à la cote) : rien ne change
+    let mut passive = rich_active.clone();
+    passive[0].passive = true;
+    assert_eq!(m(&passive, 2), none);
+    assert!(rivals_from(&pool, &buys("bot", 1.0), 500.0, &rules)[0].passive);
+    // un manager presque à sec : on ne mise pas plus que ce qu'il peut payer, ni sous la cote
+    let mut broke = rich_active.clone();
+    broke[0].left = 5.0;
+    assert_eq!(m(&broke, 2), s.p.cote);
+    // un manager sans achat (budget entier) : pas de plafond
+    assert_eq!(m(&broke, 3), m(&[], 3));
+}
+
+#[test]
+fn marge_selon_le_nombre_de_managers() {
+    let pool = pool();
+    let rules = SquadRules::default();
+    let id = "L1-florian-thauvin";
+    let m = |managers, style| estimate_prices(&pool, &Market { managers, budget: 500.0, rules: &rules, style, history: &[], rivals: &[] })[id];
+    assert!(m(2, Style::Equilibre) < m(6, Style::Equilibre) && m(6, Style::Equilibre) < m(10, Style::Equilibre));
+    assert!(m(8, Style::Prudent) < m(8, Style::Equilibre) && m(8, Style::Equilibre) < m(8, Style::Agressif));
 }

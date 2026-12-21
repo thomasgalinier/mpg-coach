@@ -79,7 +79,7 @@ export function Auction({ league, players }: { league: League; players: Player[]
     try {
       const p = await api.auction(league, {
         managers: d.managers, budget: d.budget, budgetLeft: left, style: d.style, rules,
-        owned: d.owned.map((o) => o.id), unavailable: d.taken.map((t) => t.id),
+        owned: d.owned.map((o) => o.id), unavailable: d.taken.map((t) => t.id), taken: d.taken, draft: d.id,
       });
       setPlan(p);
       setBids(Object.fromEntries(p.bids.map((b) => [b.player.id, b.bid])));
@@ -100,8 +100,9 @@ export function Auction({ league, players }: { league: League; players: Player[]
       if (o?.won === true) won.push({ id: b.player.id, price: bids[b.player.id] });
       if (o?.won === false) lost.push({ id: b.player.id, price: o.price ? +o.price : undefined });
     }
-    const sales = [...won.map((w) => ({ playerId: w.id, price: w.price })), ...lost.filter((l) => l.price).map((l) => ({ playerId: l.id, price: l.price! }))];
-    if (sales.length) await api.sales(league, { leagueSize: d.managers, sales }).catch(() => undefined);
+    // seulement les prix des autres : les miens viennent de mes mises
+    const sales = lost.filter((l) => l.price).map((l) => ({ playerId: l.id, price: l.price! }));
+    if (sales.length) await api.sales(league, { leagueSize: d.managers, draft: d.id, sales }).catch(() => undefined);
     const nextD: Draft = { ...d, round: d.round + 1, owned: [...d.owned, ...won], taken: [...d.taken, ...lost] };
     setD(nextD);
     setPlan(null);

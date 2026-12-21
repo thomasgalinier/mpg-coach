@@ -440,15 +440,27 @@ struct AuctionBody {
     owned: Vec<String>,
     #[serde(default)]
     unavailable: Vec<String>,
+    /// achats des autres managers (synchro MPG) : leur budget restant et leurs besoins font les prix des tours suivants
+    #[serde(default)]
+    taken: Vec<TakenIn>,
+    /// draft en cours : ses prix réels affinent l'estimation (sans draft, pas d'historique)
+    draft: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct TakenIn {
+    id: String,
+    price: Option<f64>,
+    by: Option<String>,
 }
 
 async fn auction(State(st): S, Path(l): Path<String>, Json(b): Json<AuctionBody>) -> R<BidPlan> {
     let l = league(&l)?;
     let pool = scored(&st, l).await?;
-    let history: Vec<PastSale> = st
-        .db
-        .sales_of(l)
-        .await?
+    let history: Vec<PastSale> = match &b.draft {
+        Some(d) => st.db.sales_of(l, d).await?,
+        None => vec![],
+    }
         .iter()
         .map(|s| PastSale {
             cote: s.cote,
@@ -465,12 +477,15 @@ async fn auction(State(st): S, Path(l): Path<String>, Json(b): Json<AuctionBody>
             .collect();
         let rules = b.rules.unwrap_or_default();
         let budget = b.budget.unwrap_or(500.0);
+        let taken: Vec<_> = b.taken.into_iter().filter_map(|t| Some((t.id, t.price, t.by?))).collect();
+        let rivals = rivals_from(&pool, &taken, budget, &rules);
         let m = Market {
             managers: b.managers.unwrap_or(8),
             budget,
             rules: &rules,
             style: b.style.unwrap_or(Style::Equilibre),
             history: &history,
+            rivals: &rivals,
         };
         plan_bids(
             &pool,
@@ -499,10 +514,11 @@ struct SaleIn {
 #[serde(rename_all = "camelCase")]
 struct SalesBody {
     league_size: Option<u32>,
+    draft: Option<String>,
     sales: Vec<SaleIn>,
 }
 
-/// Prix réels d'un tour (les vôtres et ceux des adversaires) pour affiner les estimations.
+/// Prix réels d'un tour payés par les adversaires, pour affiner les estimations de cette draft.
 async fn sales(State(st): S, Path(l): Path<String>, Json(b): Json<SalesBody>) -> R {
     let l = league(&l)?;
     let cotes: HashMap<String, f64> = st
@@ -523,7 +539,7 @@ async fn sales(State(st): S, Path(l): Path<String>, Json(b): Json<SalesBody>) ->
                 price: s.price,
                 player_id: s.player_id,
                 league_size: b.league_size.unwrap_or(8),
-                src: None,
+                src: b.draft.clone(),
             })
         })
         .collect();

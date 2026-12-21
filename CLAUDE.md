@@ -43,6 +43,8 @@ BACKTEST_DIR=/dossier/des/json cargo test --release backtest -- --ignored --noca
 BACKTEST_DIR=/dossier/des/json cargo test --release simulation -- --ignored --nocapture
 # moteur de match contre de vrais matchs de ligue MPG (JSON de GET /division/{id}/game-week/{n}/matches)
 MPG_MATCHES_DIR=/dossier cargo test matchs_reels -- --ignored --nocapture
+# rapport sur les vrais mercatos (mercato_log de prod, par ssh) : estimation des prix, marge, prix par tour
+python3 api/scripts/mercato_report.py
 ```
 
 - Les poids de `DEFAULT_WEIGHTS` viennent du backtest, les seuils des changements tactiques de la simulation. Relance-les avant d'y toucher.

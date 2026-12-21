@@ -58,6 +58,35 @@ Poids des buts dans `season_value` : sans effet net sur la qualification (380 ma
 
 Conclusion : l'algo achète déjà les stars rentables ; on ne les force pas (2 stars = trop de budget concentré), mais on ne les évite jamais (perte de 0,12 à 0,38). Pas de changement de code.
 
+### 2.6 Marché « tout ou rien » et stars à la loterie (21/12/2026, 12 tirages × 2 graines, 5 280 matchs par stratégie)
+Vrais mercatos (`mercato_log`, LS et LIGA) : 50 à 60 % des joueurs vendus au 1er tour partent **à la cote**, stars comprises en LS (Yamal 39, Raphinha 50, Haaland 46). Les autres partent à cote × 1,15 (cote < 20), × 1,4 (20 à 29), × 1,45 (30 et plus), σ log 0,2. Modèle de marché d'alors (`FREE`, `TAKEN`, remplacé par `MANAGERS` au §2.7) : les autres prennent `TAKEN` joueurs au 1er tour (grosses cotes surtout, perdus pour le rachat), une part `FREE` à la cote, le reste disputé.
+Écart en pt/match contre l'app (estimation × 1,2) :
+
+| Stratégie | tout ou rien (FREE 0,55, TAKEN 126) | tout ou rien (0,45, 160) | ancien modèle (σ 0,45) |
+|---|---|---|---|
+| 2 stars (cote ≥ 30) misées à la cote + 1 | +0,025 / −0,002 | −0,046 / −0,027 | −0,121 / −0,120 |
+| estimation × 1,15 | +0,077 / +0,057 | +0,057 / +0,051 | +0,003 / 0,000 |
+| estimation × 1,1 | +0,114 / +0,097 | +0,095 / +0,095 | −0,009 / −0,033 |
+| estimation × 1,1 + 2 stars à la loterie | +0,053 / +0,042 | −0,014 / −0,013 | −0,146 / −0,137 |
+| estimation × 1,0 | +0,172 / +0,143 | +0,116 / +0,115 | −0,063 / −0,077 |
+
+(± 0,023 à 0,033 à 2 σ.) Stars à la loterie : rien à gagner, perte nette dans l'ancien modèle. Une star perdue laisse un trou que le rachat comble mal. Pas de code. La marge, elle, gagne à baisser si le marché est vraiment « tout ou rien » : × 1,15 ne perd dans aucun modèle, × 1,1 gagne +0,1 en tout ou rien et perd 0,01 à 0,03 dans l'ancien. Limite : l'estimation du simulateur est cote × ratio de ligne, sans `auctionAvg` ni les autres managers.
+
+### 2.7 Marge selon le nombre de managers (21/12/2026, 12 tirages × 2 graines par taille de ligue)
+Modèle de marché du test `mercato` avec `MANAGERS` : chacun des autres managers vise 15 joueurs au 1er tour (2 G, 5 D, 5 M, 3 A ; les meilleures cotes à ses yeux, bruit `PNOISE` 0,4) et mise la cote une fois sur deux (`Q` 0,55), sinon cote × e^(0,1 + 0,2 z). Prix = la plus grosse mise ; joueur visé = perdu pour le rachat. Calage sur les vrais mercatos (`CALIB=1`) : à 6 managers, 68 / 51 / 25 % des vendus à la cote (cote < 20 / 20 à 29 / 30 et plus), contre 63 / 67 / 17 % au Mercato express (hors mes achats) ; prix disputés médians 1,28 / 1,29 / 1,33, contre 1,12 / 1,36 / 1,48.
+Écart en pt/match contre l'estimation × 1,2 (2 graines) :
+
+| Managers | × 0,9 | × 1,0 | × 1,05 | × 1,1 | × 1,15 | × 1,3 | 2 stars à la loterie |
+|---|---|---|---|---|---|---|---|
+| 2 | +0,27 | +0,24 | +0,21 | +0,15 | | | |
+| 4 | +0,21 | +0,21 | +0,19 | +0,12 à +0,15 | +0,07 | −0,17 | 0,00 / +0,04 |
+| 6 | +0,15 | +0,17 | +0,16 | +0,10 à +0,14 | +0,06 à +0,09 | −0,17 | −0,08 / −0,05 |
+| 8 | +0,09 | +0,13 | +0,13 | +0,10 | +0,07 | −0,17 | −0,11 |
+| 10 | +0,07 | +0,11 | +0,11 | +0,08 à +0,10 | +0,06 | −0,14 | −0,17 |
+
+(± 0,03 à 2 σ.) Moins il y a de managers, plus de joueurs partent à la cote, plus la marge doit être basse. Livré : `Style::margin(managers)` = 0,875 + 0,0175 × managers (0,91 à 2, 0,98 à 6, 1,05 à 10), prudent − 0,1, agressif + 0,1. L'estimation de l'app (avec `auctionAvg`) vaut 0,96 fois celle du simulateur (cote × ratio de ligne) sur les joueurs des vrais mercatos : les marges se transposent. Stars à la loterie : de pire en pire quand la ligue grossit.
+Limites : 2 ligues pour caler le marché ; tours 2 et suivants non simulés (le rachat se fait à la cote parmi les joueurs restants) ; les vrais managers ne choisissent pas qu'à la cote.
+
 ## 3. Limites
 - Prix du mercato simulés par un modèle, pas observés. La marge de 1,2 est calée sur ce modèle.
 - Le simulateur testait cote × ratio × 1,2, pas exactement l'ancien estimateur.
@@ -68,5 +97,5 @@ Conclusion : l'algo achète déjà les stars rentables ; on ne les force pas (2 
 ```
 BACKTEST_DIR=<dossier des JSON> cargo test --release <nom> --ignored --nocapture
 ```
-`mercato` : `STRATS` (une ligne par stratégie : `nom|kD|kM|kA|puissance|marge|estim|plafond cote|nb stars|cote min star`), `DRAFTS`, `SIGMA`, `HYPE`, `VALNOISE`, `SEED`.
+`mercato` : `STRATS` (une ligne par stratégie : `nom|kD|kM|kA|puissance|marge|estim|plafond cote|nb stars|cote min star|nb stars à la loterie`), `DRAFTS`, `SIGMA`, `HYPE`, `VALNOISE`, `SEED`, `MANAGERS`, `PICKS`, `Q`, `MU`, `SIGMA_B`, `PNOISE`, `CALIB` (marché des vrais mercatos, §2.7).
 `simulation` : `WAVE_SPEC`, `SEED`, `GOAL_PRIOR`, `SIM_MODE=tournoi`.

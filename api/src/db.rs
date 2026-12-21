@@ -96,7 +96,7 @@ pub struct SaleDoc {
     pub cote: f64,
     pub price: f64,
     pub league_size: u32,
-    /// division MPG d'où viennent les prix observés par la synchro (remplacés à chaque synchro)
+    /// draft d'où viennent les prix (id de la draft ; remplacés à chaque synchro MPG)
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub src: Option<String>,
 }
@@ -377,10 +377,11 @@ impl Db {
         }
     }
 
-    pub async fn sales_of(&self, l: League) -> Result<Vec<SaleDoc>> {
+    /// Prix payés par les autres managers dans une draft (pas les miens : ils viennent de mes propres mises).
+    pub async fn sales_of(&self, l: League, draft: &str) -> Result<Vec<SaleDoc>> {
         Ok(self
             .sales
-            .find(doc! {"league": l.code()})
+            .find(doc! {"league": l.code(), "src": draft})
             .await?
             .try_collect()
             .await?)

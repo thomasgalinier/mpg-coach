@@ -156,10 +156,12 @@ async fn league_draft(db: &Db, http: &reqwest::Client, token: &str, me: &str, ow
     let Some((div, team_id, d)) = my_division(http, token, me, league_id).await? else { return Ok(None) };
     let teams = get(http, token, &format!("/teams/division/{div}")).await?;
     let teams: &[Value] = teams.as_array().map(Vec::as_slice).unwrap_or_default();
+    let short = tile["shortId"].as_str().unwrap_or(league_id);
+    let draft_id: String = format!("mpg-{short}").chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(40).collect();
     let all: Vec<i64> = teams.iter().flat_map(squad_ids).collect();
     let ours = ours(db, league, &all).await?;
     let managers = d["usersTeams"].as_object().map_or(2, |m| m.len()).max(2) as u32;
-    let (mut owned, mut taken, mut sales) = (vec![], vec![], vec![]);
+    let (mut owned, mut taken, mut sales, mut mine_ids) = (vec![], vec![], vec![], std::collections::HashSet::new());
     for t in teams {
         let mine = t["id"].as_str() == Some(team_id.as_str());
         let by = ["name", "abbreviation", "userId"].iter().find_map(|k| t[*k].as_str()).map(String::from);
@@ -167,25 +169,38 @@ async fn league_draft(db: &Db, http: &reqwest::Client, token: &str, me: &str, ow
             let Some((id, cote)) = pid(k).and_then(|n| ours.get(&n)) else { continue };
             let price = v["price"].as_f64();
             if let Some(p) = price.filter(|p| *p > 0.0) {
-                sales.push(SaleDoc { league, player_id: id.clone(), cote: *cote, price: p, league_size: managers, src: Some(div.clone()) });
+                if mine {
+                    mine_ids.insert(id.clone());
+                }
+                sales.push(SaleDoc { league, player_id: id.clone(), cote: *cote, price: p, league_size: managers, src: Some(draft_id.clone()) });
             }
             let p = DraftPlayer { id: id.clone(), price, by: if mine { None } else { by.clone() } };
             if mine { owned.push(p) } else { taken.push(p) }
         }
     }
-    db.record("sales", league, doc! {
-        "src": &div,
-        "round": d["mercatoState"]["turn"].as_i64().unwrap_or(1),
-        "managers": managers as i64,
-        "budget": d["gameSettings"]["budget"].as_f64().unwrap_or(500.0),
-        "sales": sales.iter().map(|s| doc! {"id": &s.player_id, "cote": s.cote, "price": s.price}).collect::<Vec<_>>(),
-    }).await;
-    db.sales.delete_many(doc! {"src": &div}).await?;
+    // une photo seulement si elle a changé (la synchro auto tourne toutes les 5 min)
+    let round = d["mercatoState"]["turn"].as_i64().unwrap_or(1);
+    let last = db.log.find_one(doc! {"kind": "sales", "src": &div}).sort(doc! {"at": -1}).await.ok().flatten();
+    let same = last.is_some_and(|l| {
+        l.get_i64("round").ok() == Some(round) && l.get_array("sales").map(|a| a.len()).ok() == Some(sales.len())
+    });
+    if !same {
+        db.record("sales", league, doc! {
+            "src": &div,
+            "round": round,
+            "managers": managers as i64,
+            "budget": d["gameSettings"]["budget"].as_f64().unwrap_or(500.0),
+            "sales": sales.iter().map(|s| doc! {"id": &s.player_id, "cote": s.cote, "price": s.price, "mine": mine_ids.contains(&s.player_id)}).collect::<Vec<_>>(),
+        }).await;
+    }
+    // seulement les prix des autres : mes achats viennent de mes mises et gonfleraient les estimations suivantes
+    // (ancien format : src = division)
+    db.sales.delete_many(doc! {"src": {"$in": [&div, &draft_id]}}).await?;
+    sales.retain(|s| !mine_ids.contains(&s.player_id));
     if !sales.is_empty() {
         db.sales.insert_many(sales).await?;
     }
-    let short = tile["shortId"].as_str().unwrap_or(league_id);
-    let id: String = format!("mpg-{short}").chars().filter(|c| c.is_ascii_alphanumeric() || *c == '-').take(40).collect();
+    let id = draft_id;
     // style et règles choisis dans l'appli : conservés d'une synchro à l'autre
     let old = db.drafts.find_one(doc! {"id": &id, "owner": owner}).await?;
     let draft = DraftDoc {
