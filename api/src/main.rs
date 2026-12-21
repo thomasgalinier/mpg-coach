@@ -106,6 +106,36 @@ async fn refresh_mpg(st: &AppState) {
     }
 }
 
+/// Synchro MPG automatique après chaque tour de mercato (3 h de rattrapage au plus) : enregistre les
+/// prix réels dans `mercato_log` sans attendre l'ouverture de l'app.
+async fn mercato_sync(st: &AppState) {
+    use futures::TryStreamExt;
+    let now = chrono::Utc::now();
+    let Ok(cur) = st.db.drafts.find(mongodb::bson::doc! {"mpg": true, "nextTurn": {"$exists": true}}).await else { return };
+    let drafts: Vec<db::DraftDoc> = cur.try_collect().await.unwrap_or_default();
+    let mut owners: Vec<String> = drafts
+        .iter()
+        .filter(|d| {
+            d.next_turn.as_deref().and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok()).is_some_and(|t| {
+                let late = now.signed_duration_since(t);
+                late > chrono::Duration::minutes(2) && late < chrono::Duration::hours(3)
+            })
+        })
+        .filter_map(|d| d.owner.clone())
+        .collect();
+    owners.sort();
+    owners.dedup();
+    for o in owners {
+        let r = match routes::mpg_access(&st.db, &o, false).await {
+            Ok(t) => mpg::sync(&st.db, &o, &t).await.map(|_| ()),
+            Err(_) => Err(anyhow::anyhow!("jeton MPG indisponible")),
+        };
+        if let Err(e) = r {
+            tracing::error!("synchro mercato : {e:#}");
+        }
+    }
+}
+
 /// Tâches planifiées (cron à 6 champs, secondes en tête, heure UTC). Les données
 /// MPG Stats sont aussi chargées au démarrage.
 async fn schedule(st: Arc<AppState>) -> Result<()> {
@@ -137,6 +167,13 @@ async fn schedule(st: Arc<AppState>) -> Result<()> {
                 })
             },
         )?)
+        .await?;
+    let s = st.clone();
+    sched
+        .add(Job::new_async("0 */5 * * * *", move |_, _| {
+            let s = s.clone();
+            Box::pin(async move { mercato_sync(&s).await })
+        })?)
         .await?;
     sched.start().await?;
     Ok(())

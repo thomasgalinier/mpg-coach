@@ -212,7 +212,7 @@ pub fn draw(r: &mut Rng, s: &Scored) -> Option<Played> {
     let rate = ((s.p.goals as f64 + 2.0 * GOAL_RATE[l]) / (s.p.nb_notes as f64 + 2.0)).min(0.8);
     let goal = r.f() < rate;
     // un but fait monter la note : l'indice moyen est réparti entre matchs avec et sans but
-    let mu = s.next_index - rate + if goal { 1.0 } else { 0.0 };
+    let mu = s.next_index - s.goal_edge - rate + if goal { 1.0 } else { 0.0 };
     Some(Played { note: half(mu + NOTE_SD[l] * r.normal()), goals: goal as u32, csc: 0 })
 }
 

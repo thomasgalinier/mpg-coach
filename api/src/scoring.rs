@@ -19,6 +19,10 @@ pub struct Weights {
     pub prev_season_weight: f64,
     /// poids de la note neutre 5, en nombre de matchs (lisse les joueurs sans historique)
     pub prev_season_prior: f64,
+    /// poids du taux de buts par match dans l'indice du prochain match, par ligne (G, D, M, A).
+    /// Simulation de 14 100 matchs (4 championnats, 12/2026) : attaquants 3, milieux 1, défenseurs 0
+    /// gagnent +0,04 pt par match ; au-delà de 3 à 4 le gain plafonne, et seuls les milieux à poids 2 perdent.
+    pub goal_index: [f64; 4],
 }
 
 pub const DEFAULT_WEIGHTS: Weights = Weights {
@@ -28,6 +32,7 @@ pub const DEFAULT_WEIGHTS: Weights = Weights {
     goal_bonus: 1.0,
     prev_season_weight: 1.0,
     prev_season_prior: 8.0,
+    goal_index: [0.0, 0.0, 1.0, 3.0],
 };
 
 /// "(6.5*)" -> 6.5
@@ -90,7 +95,10 @@ pub fn score(p: PlayerStats, fx: Option<FixtureContext>, w: &Weights) -> Scored 
     } else {
         0.0
     };
-    let next_index = round2(w.season * base + w.recent * rec + fixture_bonus);
+    let line = p.position.line();
+    // un buteur vaut plus que sa note : le but compte en plus au score (REGLES §5.1)
+    let goal_edge = round2(w.goal_index[line as usize] * goal_rate);
+    let next_index = round2(w.season * base + w.recent * rec + fixture_bonus + goal_edge);
     // backtest : moitié saison, moitié 5 dernières journées (last_notes) prédit le mieux « a joué »
     let recent_play = (p.last_notes.len() as f64 / 5.0).min(1.0);
     let play_prob = round2((0.5 * p.play_rate + 0.5 * recent_play) * factor);
@@ -100,12 +108,12 @@ pub fn score(p: PlayerStats, fx: Option<FixtureContext>, w: &Weights) -> Scored 
             * p.play_rate
             * if available { 1.0 } else { 0.6 },
     );
-    let line = p.position.line();
     Scored {
         p,
         line,
         play_prob,
         next_index,
+        goal_edge,
         season_value,
         available,
     }

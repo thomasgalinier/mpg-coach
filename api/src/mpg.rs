@@ -173,6 +173,13 @@ async fn league_draft(db: &Db, http: &reqwest::Client, token: &str, me: &str, ow
             if mine { owned.push(p) } else { taken.push(p) }
         }
     }
+    db.record("sales", league, doc! {
+        "src": &div,
+        "round": d["mercatoState"]["turn"].as_i64().unwrap_or(1),
+        "managers": managers as i64,
+        "budget": d["gameSettings"]["budget"].as_f64().unwrap_or(500.0),
+        "sales": sales.iter().map(|s| doc! {"id": &s.player_id, "cote": s.cote, "price": s.price}).collect::<Vec<_>>(),
+    }).await;
     db.sales.delete_many(doc! {"src": &div}).await?;
     if !sales.is_empty() {
         db.sales.insert_many(sales).await?;

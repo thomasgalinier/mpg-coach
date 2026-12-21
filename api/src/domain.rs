@@ -189,8 +189,11 @@ pub struct Scored {
     pub line: Line,
     /// probabilité estimée d'être titulaire au prochain match, 0..1
     pub play_prob: f64,
-    /// note attendue au prochain match
+    /// indice de sélection du prochain match : note attendue + `goal_edge`
     pub next_index: f64,
+    /// part de `next_index` qui vient du taux de buts (pas de la note)
+    #[serde(default)]
+    pub goal_edge: f64,
     /// valeur saison (mercato, tournoi), échelle arbitraire
     pub season_value: f64,
     pub available: bool,

@@ -143,7 +143,7 @@ fn token_ok(t: &str) -> bool {
 
 /// Jeton MPG utilisable : celui gardé s'il est valide, sinon renouvelé avec le refresh token gardé
 /// (`force` : le jeton gardé vient d'être refusé par MPG).
-async fn mpg_access(db: &Db, me: &str, force: bool) -> Result<String, ApiError> {
+pub async fn mpg_access(db: &Db, me: &str, force: bool) -> Result<String, ApiError> {
     let u = db.users.find_one(doc! {"id": me}).await?.ok_or_else(|| bad("compte supprimé"))?;
     if let (Ok(t), Ok(exp), false) = (u.get_str("mpgToken"), u.get_i64("mpgTokenExp"), force) {
         if exp > chrono::Utc::now().timestamp() {
@@ -456,6 +456,7 @@ async fn auction(State(st): S, Path(l): Path<String>, Json(b): Json<AuctionBody>
         })
         .collect();
     let owned_ids: HashSet<String> = b.owned.into_iter().collect();
+    let (style, budget_left) = (b.style.unwrap_or(Style::Equilibre), b.budget_left.or(b.budget));
     let res = tokio::task::spawn_blocking(move || {
         let owned: Vec<Scored> = pool
             .iter()
@@ -480,6 +481,11 @@ async fn auction(State(st): S, Path(l): Path<String>, Json(b): Json<AuctionBody>
         )
     })
     .await?;
+    st.db.record("plan", l, doc! {
+        "style": format!("{style:?}"),
+        "budgetLeft": budget_left,
+        "bids": res.bids.iter().map(|x| doc! {"id": &x.player.p.id, "cote": x.player.p.cote, "market": x.market_price, "bid": x.bid}).collect::<Vec<_>>(),
+    }).await;
     Ok(Json(res))
 }
 

@@ -562,7 +562,7 @@ fn simulation() {
     use crate::sim::*;
     use std::collections::HashMap;
     let dir = std::env::var("BACKTEST_DIR").expect("BACKTEST_DIR");
-    let mut seed = 0x9E37_79B9_7F4A_7C15u64;
+    let mut seed = 0x9E37_79B9_7F4A_7C15u64 ^ std::env::var("SEED").ok().and_then(|v| v.parse::<u64>().ok()).unwrap_or(0).wrapping_mul(0xD1B5_4A32_D192_ED03);
     let mut rnd = move || {
         seed ^= seed << 13;
         seed ^= seed >> 7;
@@ -626,6 +626,34 @@ fn simulation() {
         ("sans capitaine", Box::new(app(2.2, Some(0.0), false))),
         ("naïf (moyenne saison)", Box::new(naive)),
     ];
+    // WAVE_SPEC : une variante par ligne, "nom|season|recent|fixture|prior|prevw|kD|kM|kA|risque|seuils"
+    // (kX = poids du taux de buts dans l'indice, par ligne ; la première ligne sert de référence)
+    if let Ok(spec) = std::env::var("WAVE_SPEC") {
+        variants.clear();
+        for line in spec.lines().filter(|l| !l.trim().is_empty()) {
+            let f: Vec<&str> = line.split('|').collect();
+            let n = |i: usize| f[i].trim().parse::<f64>().unwrap();
+            let w = Weights { season: n(1), recent: n(2), fixture: n(3), prev_season_prior: n(4), prev_season_weight: n(5), goal_index: [0.0; 4], ..DEFAULT_WEIGHTS };
+            let (kd, km, ka, risk, shift) = (n(6), n(7), n(8), n(9), n(10));
+            let gp: f64 = std::env::var("GOAL_PRIOR").ok().and_then(|v| v.parse().ok()).unwrap_or(0.0);
+            let name: &'static str = Box::leak(f[0].trim().to_string().into_boxed_str());
+            let v = move |team: &[&Sample]| {
+                let squad: Vec<Scored> = team
+                    .iter()
+                    .map(|s| {
+                        let mut x = score(s.stats.clone(), s.fx, &w);
+                        let gr = s.stats.goals as f64 / (s.stats.nb_notes as f64 + gp).max(1.0);
+                        x.next_index += gr * match x.line { Line::D => kd, Line::M => km, Line::A => ka, Line::G => 0.0 };
+                        x.next_index -= (1.0 - x.play_prob) * (risk - 2.2);
+                        x
+                    })
+                    .collect();
+                compo(best_formation(&squad), Some(shift), true)
+            };
+            variants.push((name, Box::new(v)));
+        }
+    }
+
     if mode == Mode::Tournoi {
         // les variantes par simulation sont lentes : en tournoi on ne garde que les réglages rapides
         variants.retain(|(n, _)| !n.contains("simulation") && !n.starts_with("naïf"));
@@ -829,18 +857,21 @@ fn effectif_tournoi() {
     const ROUNDS: i64 = 4;
     // valeur utilisée par le sac à dos, à partir du joueur noté à la journée d
     type Val = fn(&Scored) -> f64;
-    let court = |s: &Scored| (s.next_index - 4.5 + s.p.goals as f64 / s.p.nb_notes.max(1) as f64).max(0.0) * s.play_prob;
+    // valeur saison avec un poids de buts par ligne (D, M, A)
+    fn sv(s: &Scored, kd: f64, km: f64, ka: f64) -> f64 {
+        let k = match s.line { Line::D => kd, Line::M => km, Line::A => ka, Line::G => 0.0 };
+        let gr = s.p.goals as f64 / s.p.nb_notes.max(1) as f64;
+        (shrunk_average(&s.p, &DEFAULT_WEIGHTS) - 4.5 + gr * k).max(0.0) * s.p.play_rate * if s.available { 1.0 } else { 0.6 }
+    }
     let variants: Vec<(&str, Val)> = vec![
-        ("valeur saison (actuel)", |s| s.season_value),
-        ("court terme (indice × proba de jouer)", court),
-        ("court terme au carré (stars)", |s| {
-            let v = (s.next_index - 4.5 + s.p.goals as f64 / s.p.nb_notes.max(1) as f64).max(0.0) * s.play_prob;
-            v * v
-        }),
-        ("court terme, proba de jouer au carré", |s| {
-            (s.next_index - 4.5 + s.p.goals as f64 / s.p.nb_notes.max(1) as f64).max(0.0) * s.play_prob * s.play_prob
-        }),
-        ("court terme, sans les buts", |s| (s.next_index - 4.5).max(0.0) * s.play_prob),
+        ("valeur saison (actuel, buts x1)", |s| s.season_value),
+        ("buts x0", |s| sv(s, 0.0, 0.0, 0.0)),
+        ("buts x0,25", |s| sv(s, 0.25, 0.25, 0.25)),
+        ("buts x0,5", |s| sv(s, 0.5, 0.5, 0.5)),
+        ("buts x-1 (contrôle)", |s| sv(s, -1.0, -1.0, -1.0)),
+        ("buts A0 M0 D1", |s| sv(s, 1.0, 0.0, 0.0)),
+        ("buts A0 M1 D0", |s| sv(s, 0.0, 1.0, 0.0)),
+        ("buts A1 M0 D0", |s| sv(s, 0.0, 0.0, 1.0)),
     ];
     let rules = SquadRules { size_max: 18, ..Default::default() };
     // [variante] -> (qualifs, matchs, écarts de note du XI final à l'effectif actuel,
@@ -1091,4 +1122,200 @@ fn jeton_mpg_exp_et_emetteur() {
     let t = "a.eyJleHAiOjE5MDAwMDAwMDAsImlzcyI6Imh0dHBzOi8veC5hdXRoMC5jb20vIn0.c";
     assert_eq!(crate::mpg::token_exp(t), Some(1900000000));
     assert_eq!(crate::mpg::token_iss(t).as_deref(), Some("https://x.auth0.com/"));
+}
+
+/// Backtest du prix estimé sur les ventes réelles d'une ligue (leave-one-out), fichiers dans bt/ :
+/// cargo test --release prix_ls -- --ignored --nocapture
+#[test]
+#[ignore]
+fn prix_ls() {
+    #[derive(serde::Deserialize)]
+    #[serde(rename_all = "camelCase")]
+    struct Sale { player_id: String, cote: f64, price: f64 }
+    let pool: Vec<Scored> = serde_json::from_slice::<Vec<PlayerStats>>(&std::fs::read("bt/players-ls.json").unwrap())
+        .unwrap().into_iter().map(|p| score(p, None, &DEFAULT_WEIGHTS)).collect();
+    let sales: Vec<Sale> = serde_json::from_slice(&std::fs::read("bt/sales-ls.json").unwrap()).unwrap();
+    let rules = SquadRules::default();
+    for style in [Style::Prudent, Style::Equilibre, Style::Agressif] {
+        for with_hist in [false, true] {
+            let (mut ae, mut bias, mut n) = (0.0, 0.0, 0.0);
+            for (i, s) in sales.iter().enumerate() {
+                let hist: Vec<PastSale> = if with_hist {
+                    sales.iter().enumerate().filter(|(j, _)| *j != i).map(|(_, h)| PastSale { cote: h.cote, price: h.price }).collect()
+                } else { vec![] };
+                let m = Market { managers: 10, budget: 500.0, rules: &rules, style, history: &hist };
+                let est = estimate_prices(&pool, &m);
+                let Some(e) = est.get(&s.player_id) else { continue };
+                ae += (e - s.price).abs(); bias += e - s.price; n += 1.0;
+            }
+            println!("{style:?} historique={with_hist}: MAE {:.2}  biais {:+.2}  (n={n})", ae / n, bias / n);
+        }
+    }
+    let mae = sales.iter().map(|s| (s.cote - s.price).abs()).sum::<f64>() / sales.len() as f64;
+    println!("référence prix = cote : MAE {mae:.2}");
+}
+
+/// Mercato simulé (prix du marché MPG, enchères perdues, rachat) puis saison jouée, par stratégie d'achat.
+/// STRATS : une stratégie par ligne "nom|kD|kM|kA|puissance|marge|estim" (marge 0 = mises de plan_bids ;
+/// la première ligne sert de référence). Variables : DRAFTS, SIGMA, HYPE, VALNOISE, SEED.
+/// BACKTEST_DIR=/chemin STRATS="$(cat f)" cargo test --release mercato -- --ignored --nocapture
+#[test]
+#[ignore]
+fn mercato() {
+    use crate::mpgstats::{Sample, backtest_samples};
+    use crate::sim::*;
+    use std::collections::{HashMap, HashSet};
+    let env = |k: &str, d: f64| std::env::var(k).ok().and_then(|v| v.parse::<f64>().ok()).unwrap_or(d);
+    let dir = std::env::var("BACKTEST_DIR").expect("BACKTEST_DIR");
+    let (drafts, sigma, hype, valnoise) = (env("DRAFTS", 3.0) as usize, env("SIGMA", 0.3), env("HYPE", 0.3), env("VALNOISE", 0.15));
+    struct Strat { name: String, k: [f64; 3], pow: f64, margin: f64, est: f64, cap: f64, stars: usize, star_min: f64 }
+    let strats: Vec<Strat> = std::env::var("STRATS").unwrap().lines().filter(|l| !l.trim().is_empty()).map(|l| {
+        let f: Vec<&str> = l.split('|').collect();
+        let n = |i: usize| f[i].trim().parse::<f64>().unwrap();
+        Strat { name: f[0].trim().to_string(), k: [n(1), n(2), n(3)], pow: n(4), margin: n(5), est: n(6), cap: f.get(7).map_or(0.0, |_| n(7)), stars: f.get(8).map_or(0.0, |_| n(8)) as usize, star_min: f.get(9).map_or(0.0, |_| n(9)) }
+    }).collect();
+    let mut rng = Rng(0x2545_F491_4F6C_DD1D ^ (env("SEED", 0.0) as u64).wrapping_mul(0xD1B5_4A32_D192_ED03));
+    let normal = |r: &mut Rng| (-2.0 * (1.0 - r.f()).ln()).sqrt() * (std::f64::consts::TAU * r.f()).cos();
+    // ratio prix moyen / cote observé sur MPG (champ auctionAvg, ~5 000 joueurs, 7 championnats)
+    let ratio = |s: &Scored| {
+        let by_line = match s.line { Line::G => 1.07, Line::D => 1.10, Line::M => 1.12, Line::A => 1.28 };
+        by_line * if s.p.cote >= 40.0 { 1.3 } else if s.p.cote >= 30.0 { 1.1 } else { 1.0 }
+    };
+    let value = |s: &Scored, k: [f64; 3], pow: f64| {
+        let kk = match s.line { Line::D => k[0], Line::M => k[1], Line::A => k[2], Line::G => 0.0 };
+        let gr = s.p.goals as f64 / s.p.nb_notes.max(1) as f64;
+        ((shrunk_average(&s.p, &DEFAULT_WEIGHTS) - 4.5 + gr * kk).max(0.0) * s.p.play_rate * if s.available { 1.0 } else { 0.6 }).powf(pow)
+    };
+    let rules = SquadRules {
+        min: HashMap::from([(Line::G, 2), (Line::D, 7), (Line::M, 7), (Line::A, 4)]),
+        max: HashMap::from([(Line::G, 2), (Line::D, 7), (Line::M, 7), (Line::A, 4)]),
+        size_min: 20,
+        size_max: 20,
+    };
+    // compo : indice + buts (attaquants 3, milieux 1), comme la compo proposée
+    let compo_of = |team: &[&Sample]| {
+        let squad: Vec<Scored> = team.iter().map(|s| {
+            score(s.stats.clone(), s.fx, &DEFAULT_WEIGHTS)
+        }).collect();
+        let l = best_formation(&squad);
+        Compo {
+            xi: Line::ALL.iter().flat_map(|ln| l.xi[ln].iter().map(move |s| (*ln, s.p.id.clone()))).collect(),
+            bench: l.bench.iter().map(|s| (s.line, s.p.id.clone())).collect(),
+            captain: l.captain.clone(),
+            subs: l.subs.iter().map(|t| (t.player_in.clone(), t.player_out.clone(), t.below)).collect(),
+            def_bonus: defense_bonus(l.xi[&Line::D].len() as u32),
+        }
+    };
+    const TEAMS: usize = 10;
+    let first = 5;
+    let mut acc = vec![(0.0, Vec::<f64>::new()); strats.len()];
+    let mut diag = vec![(0.0, 0.0, 0.0, 0u32, 0u32); strats.len()]; // perdues, inutilisé, dépensé, infaisable, effectifs
+    for (f, l) in [("Ligue-1", League::L1), ("Premier-League", League::PL), ("Liga", League::LIGA), ("Serie-A", League::SA)] {
+        let Ok(bytes) = std::fs::read(format!("{dir}/{f}.json")) else { continue };
+        let all = backtest_samples(&bytes, l, first).unwrap();
+        let last = all.iter().map(|s| s.day).max().unwrap();
+        let by: HashMap<(&str, i64), &Sample> = all.iter().map(|s| ((s.stats.id.as_str(), s.day), s)).collect();
+        let pool: Vec<Scored> = all.iter().filter(|s| s.day == first).map(|s| score(s.stats.clone(), s.fx, &DEFAULT_WEIGHTS)).collect();
+        // les 10 % meilleures cotes de chaque ligne : les joueurs « chauds » dont le prix s'envole
+        let mut hot: HashSet<String> = HashSet::new();
+        for ln in Line::ALL {
+            let mut v: Vec<&Scored> = pool.iter().filter(|s| s.line == ln).collect();
+            v.sort_by(|a, b| b.p.cote.total_cmp(&a.p.cote));
+            hot.extend(v.iter().take(v.len() / 10).map(|s| s.p.id.clone()));
+        }
+        for _ in 0..drafts {
+            let mut squads: Vec<Vec<Vec<String>>> = vec![vec![]; strats.len()];
+            for _team in 0..TEAMS {
+                let tp: HashMap<&str, f64> = pool.iter().map(|s| {
+                    let z = normal(&mut rng);
+                    let h = if hot.contains(&s.p.id) { 1.0 + hype } else { 1.0 };
+                    (s.p.id.as_str(), (s.p.cote * ratio(s) * (sigma * z).exp() * h).round().max(s.p.cote))
+                }).collect();
+                let noise: HashMap<&str, f64> = pool.iter().map(|s| (s.p.id.as_str(), (valnoise * normal(&mut rng)).exp())).collect();
+                for (vi, st) in strats.iter().enumerate() {
+                    let pv: Vec<Scored> = pool.iter().cloned().map(|mut s| { s.season_value = value(&s, st.k, st.pow) * noise[s.p.id.as_str()]; s }).collect();
+                    let est = |s: &Scored| (s.p.cote * ratio(s) * st.est).round().max(s.p.cote);
+                    // plafond de cote (aucun joueur au-dessus) et stars imposées (les meilleures valeurs au-dessus de star_min)
+                    let cap_ex: Vec<String> = pv.iter().filter(|s| st.cap > 0.0 && s.p.cote > st.cap).map(|s| s.p.id.clone()).collect();
+                    let mut cand: Vec<&Scored> = pv.iter().filter(|s| st.stars > 0 && s.p.cote >= st.star_min).collect();
+                    cand.sort_by(|a, b| b.season_value.total_cmp(&a.season_value));
+                    let star_lock: Vec<String> = cand.iter().take(st.stars).map(|s| s.p.id.clone()).collect();
+                    let r1 = optimize_squad(SquadInput { pool: &pv, budget: 500.0, rules: &rules, price: &est, locked: &star_lock, excluded: &cap_ex, max_per_club: 0 });
+                    if !r1.feasible { diag[vi].3 += 1; continue }
+                    let mut bids: Vec<(String, f64)> = if st.margin == 0.0 {
+                        let surplus = (500.0 - r1.total_cost).max(0.0);
+                        let spread = surplus - (surplus * 0.2).round();
+                        let tv = r1.players.iter().map(|p| p.s.season_value).sum::<f64>().max(1e-9);
+                        r1.players.iter().map(|p| (p.s.p.id.clone(), p.cost + (spread * p.s.season_value / tv).floor())).collect()
+                    } else {
+                        r1.players.iter().map(|p| (p.s.p.id.clone(), (p.cost * st.margin).round())).collect()
+                    };
+                    let tot: f64 = bids.iter().map(|b| b.1).sum();
+                    if tot > 500.0 { for b in bids.iter_mut() { b.1 = (b.1 * 500.0 / tot).floor() } }
+                    let (won, lost): (Vec<_>, Vec<_>) = bids.iter().partition(|(id, b)| *b >= tp[id.as_str()]);
+                    let paid: HashMap<&str, f64> = won.iter().map(|(id, b)| (id.as_str(), *b)).collect();
+                    let locked: Vec<String> = won.iter().map(|(id, _)| id.clone()).collect();
+                    let excl: Vec<String> = lost.iter().map(|(id, _)| id.clone()).chain(cap_ex.iter().cloned()).collect();
+                    let r2 = if locked.len() == 20 { r1.clone() } else {
+                        let price = |s: &Scored| *paid.get(s.p.id.as_str()).unwrap_or(&tp[s.p.id.as_str()]);
+                        let mut r = optimize_squad(SquadInput { pool: &pv, budget: 500.0, rules: &rules, price: &price, locked: &locked, excluded: &excl, max_per_club: 0 });
+                        if !r.feasible {
+                            diag[vi].3 += 1;
+                            r = optimize_squad(SquadInput { pool: &pv, budget: 1e9, rules: &rules, price: &price, locked: &locked, excluded: &excl, max_per_club: 0 });
+                        }
+                        r
+                    };
+                    let spent: f64 = r2.players.iter().map(|p| *paid.get(p.s.p.id.as_str()).unwrap_or(&tp[p.s.p.id.as_str()])).sum();
+                    diag[vi].0 += lost.len() as f64;
+                    diag[vi].1 += (500.0 - spent).max(0.0);
+                    diag[vi].2 += spent;
+                    diag[vi].4 += 1;
+                    squads[vi].push(r2.players.into_iter().map(|p| p.s.p.id).collect());
+                }
+            }
+            if squads.iter().any(|s| s.len() != TEAMS) { continue }
+            for day in first..=last {
+                let perf = |id: &str| { let s = by.get(&(id, day))?; Some(Played { note: s.note?, goals: s.goals, csc: s.csc }) };
+                let finals: Vec<Vec<Vec<Slot>>> = squads.iter().map(|sv| sv.iter().map(|sq| {
+                    let team: Vec<&Sample> = sq.iter().filter_map(|id| by.get(&(id.as_str(), day)).copied()).collect();
+                    resolve(&compo_of(&team), &perf)
+                }).collect()).collect();
+                let r = (day - first) as usize;
+                let mut order: Vec<usize> = (1..TEAMS).collect();
+                order.rotate_left(r % (TEAMS - 1));
+                order.insert(0, 0);
+                for i in 0..TEAMS / 2 {
+                    let (h, a) = if r % 2 == 0 { (order[i], order[TEAMS - 1 - i]) } else { (order[TEAMS - 1 - i], order[i]) };
+                    let res = |v: usize| [result(&finals[v][h], &finals[0][a], true, Mode::Ligue), result(&finals[v][a], &finals[0][h], false, Mode::Ligue)];
+                    let base = res(0);
+                    for (v, e) in acc.iter_mut().enumerate() {
+                        for (p, b) in res(v).into_iter().zip(base) { e.0 += p; e.1.push(p - b); }
+                    }
+                }
+            }
+        }
+    }
+    let n = acc[0].1.len() as f64;
+    println!("{n} matchs par stratégie (σ prix {sigma}, chaleur {hype}, bruit de valeur {valnoise})");
+    println!("{:<34} {:>6} {:>16} {:>8} {:>8} {:>8} {:>6}", "contre la référence", "pts/m", "écart (± 2 σ)", "perdues", "inutilisé", "dépensé", "infais.");
+    for ((st, (p, d)), g) in strats.iter().zip(&acc).zip(&diag) {
+        let m = d.iter().sum::<f64>() / n;
+        let sd = (d.iter().map(|x| (x - m).powi(2)).sum::<f64>() / n).sqrt();
+        let c = g.4.max(1) as f64;
+        println!("{:<34} {:>6.3} {:>+8.3} ± {:.3} {:>8.1} {:>8.0} {:>8.0} {:>6}", st.name, p / n, m, 2.0 * sd / n.sqrt(), g.0 / c, g.1 / c, g.2 / c, g.3);
+    }
+}
+
+#[test]
+fn buts_dans_lindice_selon_la_ligne() {
+    let sans = Weights { goal_index: [0.0; 4], ..DEFAULT_WEIGHTS };
+    for p in ingest::load(&std::fs::read("seed/l1-2026-12-17.json").unwrap(), "seed.json", League::L1).unwrap().players {
+        let (a, b) = (score(p.clone(), None, &DEFAULT_WEIGHTS), score(p, None, &sans));
+        assert_eq!(b.goal_edge, 0.0);
+        match a.line {
+            Line::G | Line::D => assert_eq!((a.goal_edge, a.next_index), (0.0, b.next_index)),
+            _ => assert!(a.goal_edge >= 0.0 && (a.next_index - b.next_index - a.goal_edge).abs() < 0.011),
+        }
+        assert!(a.line != Line::A || a.goal_edge >= 3.0 * a.p.goals as f64 / a.p.nb_notes.max(1) as f64 - 0.01);
+    }
 }

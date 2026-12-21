@@ -27,10 +27,35 @@ Reste à régler avec la simulation :
 
 ## 2. Ensuite
 
-- Synchro MPG : les tournois sont importés (`mpg.rs`). Reste les **ligues**. Ce qu'on sait (18/12/2026) :
-  - tuile `type: "league"` du tableau de bord (`leagueId`, `championshipId`, `status`) ; `GET /league/{id}` donne `divisionsIds` de la saison en cours et `divisions.{n}.usersIds` ; `GET /user` donne l'id MPG du compte ;
-  - `GET /division/{id}` : `usersTeams` (utilisateur → équipe), `liveState`, `mercatoState` ; `GET /teams/division/{id}` : effectif de chaque équipe (`squad` par `mpg_championship_player_{k}`, prix payé) et budget restant ;
+- Synchro MPG : tournois et **mercato des ligues** importés (`mpg.rs`, 21/12/2026) : draft (tour, mes achats, ceux des autres avec leur prix) et effectif de ligue, vérifiés sur la Ligue des ratés (tour 3 : 20 achats à moi, 119 aux autres) et le Mercato express (tour 1, vide). Reste, une fois la saison lancée :
   - `GET /division/{id}/game-week/{n}/matches` : compos finales, notes, buts, atouts utilisés, score ;
-  - la ligue de Thomas (Ligue 1+, saison 2) n'a pas encore de division : son mercato doit démarrer le 02/01/2027. À reprendre à ce moment-là, avec `/division/{id}/coach` (stock d'atouts, adversaire) qui répond 403 hors saison.
+  - `/division/{id}/coach` (stock d'atouts, adversaire réel) : répond 403 hors saison, à brancher pour jouer contre le vrai adversaire et lire le stock d'atouts au lieu de le saisir ;
+  - Ligue 1+ et Ligue ain : pas encore de mercato (21/12/2026).
 - Atouts : conseillés dans la Compo avec une heuristique. À régler par la simulation (atout selon le stock et l'adversaire).
 - Mode Expert : ventes à la cote et achats au mercato quotidien (§9).
+
+
+## 3. Réglages par simulation du 20/12/2026 (livrés)
+
+Buts dans l'indice du prochain match (`Weights.goal_index`, `Scored.goal_edge`) : taux de buts par match × (G 0, D 0, M 1, A 3). 14 100 matchs, 4 championnats : +0,04 pt par match face à l'indice sans buts (+0,030 à poids 1 partout ; plateau à 3 à 4 pour les attaquants ; milieux seuls à poids 2 : −0,023 ; défenseurs : neutre). Gain dans chaque championnat (Liga plus faible, +0,025 ± 0,019), avec 2 autres tirages, et en tournoi (51,0 % de qualification). `sim.rs` retire `goal_edge` pour simuler la note, sinon les attaquants seraient surestimés. Lisser le taux de buts (préfixe de 5 ou 15 matchs) ne sert à rien. Poids saison/forme, contexte, préfixe saison passée, risque (2,2), seuils des changements : déjà au meilleur réglage (aucun ne bat l'actuel). Le poids des buts dans `season_value` (mercato, tournoi) ne change rien de net. Contrôle après livraison : le manager naïf perd de 0,252 pt par match contre l'app (0,23 avant).
+
+Enchères (`Style::margin`, `market_ratio`) : mercato simulé avec des prix de marché (ratio auctionAvg/cote par ligne, bruit 0,3, joueurs « chauds » +30 %). Le plan d'avant perdait 11 enchères sur 20 et laissait 47 crédits inutilisés. Estimation relevée de 20 % : 7 enchères perdues, 21 crédits inutilisés, +0,117 pt par match (± 0,041). Selon le marché : très agité +0,139, dispersé +0,078, calme −0,003 à +0,023. À 1,4 : −0,29 à −0,37 pt si le marché est calme. Marges livrées : prudent 1,1, équilibre 1,2, agressif 1,3. Forme de l'effectif (stars, équilibré) : sans effet net. Limites : prix du mercato simulés par modèle, cotes du JSON de test = celles d'aujourd'hui. L'ancienne prime de « chaleur » par rang est remplacée par `market_ratio` ; `auction_avg` et l'historique de ventes de la ligue restent mélangés. Le simulateur testait cote × ratio × 1,2, pas exactement l'ancien estimateur : à revérifier sur le premier vrai mercato.
+
+Journal des mercatos réels (`mercato_log`, jamais effacé) : à chaque synchro de ligue, une photo des prix payés (`kind: "sales"`, tour, nombre de managers, budget) ; à chaque plan d'enchères, ce qui a été proposé (`kind: "plan"`, estimation et mise de chaque joueur). Reste à faire : un rapport qui compare plan et prix réels (erreur d'estimation, enchères qui auraient gagné, écart type des ratios prix/cote) et règle la marge selon l'agitation observée de la ligue.
+
+Banc d'essai (tests ignorés de `tests.rs`) : `simulation` avec `WAVE_SPEC`, `SEED`, `GOAL_PRIOR` ; `mercato` avec `STRATS`, `DRAFTS`, `SIGMA`, `HYPE`, `VALNOISE` ; `prix_ls` pour rejouer les ventes d'une ligue (fichiers dans `bt/`, absents du dépôt).
+
+### Synchro MPG automatique du mercato (21/12/2026)
+Tâche toutes les 5 min (`mercato_sync`, main.rs) : si le prochain tour d une draft est passé depuis 2 min à 3 h,
+synchro du compte propriétaire (jeton renouvelé via refresh token). Alimente `mercato_log` (ventes réelles) sans ouvrir l app.
+Sauvegarde : /root/backups/mpg-coach-api-src-2026-12-21-avant-synchro-auto
+Le code des §3 (buts dans l'indice, marges d'enchères, `mercato_log`, `mercato_sync`) est déployé sur le VPS et commité.
+
+### Mercato du 02/01/2027 (Ligue 1+) et suite (21/12/2026)
+Plus rien à lancer en simulation d'ici là. `mercato_log` se remplit tout seul (synchro toutes les 5 min après chaque tour).
+Tours à surveiller : LS 21/12 02:00 UTC, LIGA 21/12 10:00 UTC, puis la ligue Ligue 1+ du 02/01/2027.
+1. Après chaque tour : vérifier qu'une ligne `kind: "sales"` est arrivée dans `mercato_log` (sinon, voir `docker logs mpg-coach-api-1 | grep synchro`).
+2. Après le 02/01 : écrire le rapport plan / prix réels (erreur d'estimation, enchères qui auraient gagné, écart type des ratios prix/cote) et régler `Style::margin` (1,1 / 1,2 / 1,3) sur ces données réelles.
+3. Faut-il une star ? Simulé le 21/12 : on ne force pas, on n'évite pas (voir SIMULATIONS.md §2.5). À revérifier avec les vrais prix.
+4. Pistes non faites, gain attendu faible : atouts, composition et ordre du banc, réglage conjoint validé entre championnats, régularité propre à chaque joueur, adversaire réel.
+Explication complète des simulations : `SIMULATIONS.md`.

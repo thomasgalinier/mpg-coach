@@ -137,13 +137,28 @@ pub enum Style {
 }
 
 impl Style {
-    fn alpha(self) -> f64 {
+    /// Marge sur le prix de marché estimé. Simulation de mercatos (12/2026, prix du marché MPG large) :
+    /// une estimation 20 % plus haute perd 7 enchères sur 20 au lieu de 11 et gagne +0,12 pt par match
+    /// (+0,08 à +0,14 selon l'agitation du marché, aucune perte à 1,2). À 1,4 : −0,3 pt si le marché est calme.
+    fn margin(self) -> f64 {
         match self {
-            Self::Prudent => 0.35,
-            Self::Equilibre => 0.65,
-            Self::Agressif => 1.0,
+            Self::Prudent => 1.1,
+            Self::Equilibre => 1.2,
+            Self::Agressif => 1.3,
         }
     }
+}
+
+/// Prix moyen payé / cote observé sur MPG (champ `auctionAvg`, ~5 000 joueurs, 7 championnats, 12/2026) :
+/// médiane par ligne, plus 10 % à partir de 30 de cote et 30 % à partir de 40.
+fn market_ratio(s: &Scored) -> f64 {
+    let by_line = match s.line {
+        Line::G => 1.07,
+        Line::D => 1.10,
+        Line::M => 1.12,
+        Line::A => 1.28,
+    };
+    by_line * if s.p.cote >= 40.0 { 1.3 } else if s.p.cote >= 30.0 { 1.1 } else { 1.0 }
 }
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
@@ -153,6 +168,8 @@ pub struct PastSale {
 }
 
 pub struct Market<'a> {
+    /// plus utilisé par l'estimation des prix depuis la marge de style ; gardé pour l'API
+    #[allow(dead_code)]
     pub managers: u32,
     pub budget: f64,
     pub rules: &'a SquadRules,
@@ -178,37 +195,26 @@ fn learned_ratios(history: &[PastSale]) -> Vec<(usize, Option<f64>)> {
         .collect()
 }
 
-/// Prix de marché estimé. La prime vient de la concurrence : un joueur classé
-/// dans les N meilleurs de sa ligne (N = managers × besoin minimum) sera disputé.
+/// Prix de marché estimé : cote × ratio observé sur MPG par ligne, × la marge du style (`Style::margin`).
 pub fn estimate_prices(pool: &[Scored], m: &Market) -> HashMap<String, f64> {
     let scale = m.budget / 500.0;
     let ratios = learned_ratios(m.history);
     let mut out = HashMap::new();
-    for l in Line::ALL {
-        let mut list: Vec<&Scored> = pool.iter().filter(|s| s.line == l).collect();
-        list.sort_by(|a, b| b.season_value.total_cmp(&a.season_value));
-        let contested = (m.managers * m.rules.min_of(l)).max(1) as f64;
-        for (rank, s) in list.into_iter().enumerate() {
-            let heat = (1.0 - rank as f64 / contested).max(0.0);
-            let mut ratio = 1.0 + m.style.alpha() * heat.powf(1.5);
-            // prix moyen réellement payé sur MPG : il pèse plus que l'heuristique, le style garde la main sur le reste
-            if let Some(avg) = s.p.auction_avg.filter(|_| s.p.cote > 0.0) {
-                ratio = 0.3 * ratio + 0.7 * avg / s.p.cote;
-            }
-            if let Some(t) = TIERS
-                .iter()
-                .position(|(lo, hi)| s.p.cote >= *lo && s.p.cote <= *hi)
-                && let (n, Some(med)) = ratios[t]
-                && n >= 3
-            {
-                let w = (n as f64 / 20.0).min(0.7);
-                ratio = ratio * (1.0 - w) + med * w;
-            }
-            out.insert(
-                s.p.id.clone(),
-                (s.p.cote * ratio * scale).round().max(s.p.cote),
-            );
+    for s in pool {
+        let mut ratio = market_ratio(s);
+        // prix moyen réellement payé sur ce joueur : il pèse plus que le ratio de sa ligne
+        if let Some(avg) = s.p.auction_avg.filter(|_| s.p.cote > 0.0) {
+            ratio = 0.3 * ratio + 0.7 * avg / s.p.cote;
         }
+        // prix réellement payés dans cette ligue (ventes synchronisées), si on en a assez dans la tranche
+        if let Some(t) = TIERS.iter().position(|(lo, hi)| s.p.cote >= *lo && s.p.cote <= *hi)
+            && let (n, Some(med)) = ratios[t]
+            && n >= 3
+        {
+            let w = (n as f64 / 20.0).min(0.7);
+            ratio = ratio * (1.0 - w) + med * w;
+        }
+        out.insert(s.p.id.clone(), (s.p.cote * ratio * m.style.margin() * scale).round().max(s.p.cote));
     }
     out
 }

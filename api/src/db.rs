@@ -186,6 +186,9 @@ pub struct Db {
     pub matches: Collection<MatchDoc>,
     pub news: Collection<NewsDoc>,
     pub sales: Collection<SaleDoc>,
+    /// journal des mercatos réels, jamais effacé : `kind` = "sales" (prix observés à chaque synchro)
+    /// ou "plan" (ce que le plan d'enchères a proposé). Sert à calibrer les prix et la marge.
+    pub log: Collection<bson::Document>,
 }
 
 impl Db {
@@ -204,6 +207,7 @@ impl Db {
             matches: db.collection("fixtures"),
             news: db.collection("news"),
             sales: db.collection("sales"),
+            log: db.collection("mercato_log"),
         };
         // anciennes collections football-data (index uniques sur fdId), remplacées par clubs et fixtures
         for old in ["teams", "matches"] {
@@ -266,6 +270,7 @@ impl Db {
                     .build(),
             )
             .await?;
+        me.log.create_index(IndexModel::builder().keys(doc! {"kind": 1, "league": 1, "at": -1}).build()).await?;
         me.news
             .create_index(
                 IndexModel::builder()
@@ -360,6 +365,16 @@ impl Db {
             )
             .await?;
         Ok(())
+    }
+
+    /// Ajoute une entrée au journal. Un échec ne doit jamais bloquer la synchro ni le plan.
+    pub async fn record(&self, kind: &str, league: League, mut d: bson::Document) {
+        d.insert("kind", kind);
+        d.insert("league", league.code());
+        d.insert("at", bson::DateTime::now());
+        if let Err(e) = self.log.insert_one(d).await {
+            eprintln!("journal du mercato : {e}");
+        }
     }
 
     pub async fn sales_of(&self, l: League) -> Result<Vec<SaleDoc>> {
