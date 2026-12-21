@@ -535,6 +535,7 @@ fn match_mpg() {
         captain: Some("d1".into()),
         subs: vec![("m3".into(), "m1".into(), 5.0)],
         def_bonus: 0.5,
+        atout: None,
     };
     let perf = |id: &str| match id {
         "g" | "d1" => Some(Played { note: 6.0, goals: 0, csc: 0 }),
@@ -588,6 +589,7 @@ fn simulation() {
             l.subs.iter().map(|t| (t.player_in.clone(), t.player_out.clone(), t.below + k)).collect()
         }),
         def_bonus: defense_bonus(l.xi[&Line::D].len() as u32),
+        atout: None,
     };
     // pénalité de risque de lineup_score (2,2) remplacée par `risk`
     let app = move |risk: f64, shift: Option<f64>, captain: bool| {
@@ -624,6 +626,35 @@ fn simulation() {
             best_formation_sim(&squad, 400, m).compo()
         }
     };
+    // la compo de référence, plus un atout (McDo+ sur la cible conseillée par l'app)
+    // gain prévu de l'atout conseillé, dans l'ordre des appels (équipe 0 à 9 de chaque journée)
+    let pred = std::rc::Rc::new(std::cell::RefCell::new(Vec::<f64>::new()));
+    let pred_in = pred.clone();
+    let with_atout = move |a: &'static str| {
+        let pred = pred_in.clone();
+        move |team: &[&Sample]| {
+            let squad: Vec<Scored> = team.iter().map(|s| score(s.stats.clone(), s.fx, &DEFAULT_WEIGHTS)).collect();
+            let l = best_formation(&squad);
+            let mut l = l;
+            if a == "conseillé" {
+                rank_bonuses(&mut l, &squad, 400, &[]);
+            }
+            let mcdo = l.bonuses.iter().find(|b| b.name == "McDo+").and_then(|b| b.target.clone());
+            if a == "conseillé" {
+                pred.borrow_mut().push(l.bonuses[0].gain);
+            }
+            let a = if a == "conseillé" { l.bonuses[0].name } else { a };
+            let mut c = compo(l, Some(0.0), true);
+            c.atout = match a {
+                "Cheat code 18-26" => Some(Atout::Cheat),
+                "Zahia" => Some(Atout::Zahia),
+                "Suarez" => Some(Atout::Suarez),
+                "Cheat" => Some(Atout::Cheat),
+                _ => mcdo.map(Atout::McDo),
+            };
+            c
+        }
+    };
     let mut variants: Vec<(&str, Box<dyn Fn(&[&Sample]) -> Compo>)> = vec![
         ("dispositif par somme (référence)", Box::new(app(2.2, Some(0.0), true))),
         ("dispositif par simulation, ligue", Box::new(by_sim(Mode::Ligue))),
@@ -636,7 +667,16 @@ fn simulation() {
         ("risque 3,5", Box::new(app(3.5, Some(0.0), true))),
         ("sans capitaine", Box::new(app(2.2, Some(0.0), false))),
         ("naïf (moyenne saison)", Box::new(naive)),
+        ("atout Zahia", Box::new(with_atout("Zahia"))),
+        ("atout McDo+", Box::new(with_atout("McDo+"))),
+        ("atout Suarez", Box::new(with_atout("Suarez"))),
+        ("atout Cheat code", Box::new(with_atout("Cheat"))),
+        ("atout conseillé (rank_bonuses)", Box::new(with_atout("conseillé"))),
     ];
+    // ATOUTS=1 : la référence et les atouts seulement (REGLES §7)
+    if std::env::var("ATOUTS").is_ok() {
+        variants.retain(|(n, _)| n.contains("référence") || n.starts_with("atout"));
+    }
     // WAVE_SPEC : une variante par ligne, "nom|season|recent|fixture|prior|prevw|kD|kM|kA|risque|seuils"
     // (kX = poids du taux de buts dans l'indice, par ligne ; la première ligne sert de référence)
     if let Ok(spec) = std::env::var("WAVE_SPEC") {
@@ -674,6 +714,20 @@ fn simulation() {
     // [variante] -> (points, victoires, nuls, écarts de points à la référence, buts)
     let mut acc = vec![(0.0, 0u32, 0u32, Vec::<f64>::new(), 0u32); variants.len()];
     let mut rotaldos = (0u32, 0u32);
+    let adv = variants.iter().position(|(n, _)| n.starts_with("atout conseillé"));
+    // ATOUTS : par stock/journées, (premières journées, meilleures prévues, meilleures après coup, au hasard) en points
+    let ratios = [0.2, 0.33, 0.5];
+    let mut stock_acc = vec![[0.0f64; 5]; ratios.len()];
+    // dispositif contre l'adversaire type / contre sa compo : écarts de points à la référence
+    let mut formation_vs: [Vec<f64>; 2] = [vec![], vec![]];
+    let mut seasons = 0usize;
+    // par équipe et par journée : (prévu type, réel type, prévu contre l'adversaire, réel, Zahia, meilleur après coup)
+    let mut pred_all: Vec<[f64; 6]> = vec![];
+    // variante de chaque atout, dans l'ordre des noms de `rank_bonuses`
+    let kinds: Vec<(&str, usize)> = [("Zahia", "atout Zahia"), ("McDo+", "atout McDo+"), ("Suarez", "atout Suarez"), ("Cheat code 18-26", "atout Cheat code")]
+        .iter()
+        .filter_map(|(b, v)| Some((*b, variants.iter().position(|(n, _)| n == v)?)))
+        .collect();
     for (f, l) in [("Ligue-1", League::L1), ("Premier-League", League::PL), ("Liga", League::LIGA), ("Serie-A", League::SA)] {
         let Ok(bytes) = std::fs::read(format!("{dir}/{f}.json")) else { continue };
         let first = 5;
@@ -682,6 +736,8 @@ fn simulation() {
         let by: HashMap<(&str, i64), &Sample> = all.iter().map(|s| ((s.stats.id.as_str(), s.day), s)).collect();
         let pool: Vec<&Sample> = all.iter().filter(|s| s.day == first).collect();
         for _ in 0..DRAFTS {
+            // par équipe : (gain prévu, gain réel) de l'atout conseillé à chaque journée
+            let mut season: Vec<Vec<[f64; 6]>> = vec![vec![]; TEAMS];
             // mercato : chaque ligne tirée par cote bruitée, distribuée en serpentin, 2 G 7 D 7 M 4 A
             let mut squads: Vec<Vec<&str>> = vec![vec![]; TEAMS];
             for (line, n) in [(Line::G, 2), (Line::D, 7), (Line::M, 7), (Line::A, 4)] {
@@ -701,19 +757,35 @@ fn simulation() {
                     let s = by.get(&(id, day))?;
                     Some(Played { note: s.note?, goals: s.goals, csc: s.csc })
                 };
-                let finals: Vec<Vec<Vec<Slot>>> = variants
+                let finals: Vec<Vec<(Vec<Slot>, Option<Atout>)>> = variants
                     .iter()
                     .map(|(_, v)| {
                         squads
                             .iter()
                             .map(|sq| {
                                 let team: Vec<&Sample> = sq.iter().filter_map(|id| by.get(&(*id, day)).copied()).collect();
-                                resolve(&v(&team), &perf)
+                                let c = v(&team);
+                                (resolve(&c, &perf), c.atout)
                             })
                             .collect()
                     })
                     .collect();
-                for t in &finals[0] {
+                let day_pred: Vec<f64> = pred.borrow_mut().drain(..).collect();
+                let mut day_real = vec![[0.0; 6]; TEAMS];
+                // effectif et compo de référence de chaque équipe : l'adversaire du jour est connu
+                let lu: Vec<(Vec<Scored>, Lineup)> = if adv.is_some() {
+                    squads
+                        .iter()
+                        .map(|sq| {
+                            let sc: Vec<Scored> = sq.iter().filter_map(|id| by.get(&(*id, day))).map(|s| score(s.stats.clone(), s.fx, &DEFAULT_WEIGHTS)).collect();
+                            let l = best_formation(&sc);
+                            (sc, l)
+                        })
+                        .collect()
+                } else {
+                    vec![]
+                };
+                for (t, _) in &finals[0] {
                     rotaldos.0 += t.iter().filter(|s| s.rotaldo).count() as u32;
                     rotaldos.1 += 1;
                 }
@@ -726,8 +798,12 @@ fn simulation() {
                     let (h, a) = if r % 2 == 0 { (order[i], order[TEAMS - 1 - i]) } else { (order[TEAMS - 1 - i], order[i]) };
                     // chaque variante joue contre la référence, à domicile puis à l'extérieur : (points, buts)
                     let res = |v: usize| {
-                        let (hv, ar) = (&finals[v][h], &finals[0][a]);
-                        let (hr, av) = (&finals[0][h], &finals[v][a]);
+                        // l'atout de la variante touche aussi la compo finale adverse (Suarez, Cheat code)
+                        let ((hv, ah), mut ar) = (&finals[v][h], finals[0][a].0.clone());
+                        let (mut hr, (av, aa)) = (finals[0][h].0.clone(), &finals[v][a]);
+                        strike(&mut ar, ah.as_ref());
+                        strike(&mut hr, aa.as_ref());
+                        let (ar, hr) = (&ar, &hr);
                         let tie = |home: bool| mode == Mode::Tournoi || home;
                         [
                             (result(hv, ar, true, mode), goals(hv, ar, tie(true))),
@@ -736,6 +812,26 @@ fn simulation() {
                     };
                     let win = if mode == Mode::Ligue { 3.0 } else { 1.0 };
                     let base = res(0);
+                    if let Some(k) = adv {
+                        let r = res(k);
+                        let real: Vec<(&str, [f64; 2])> = kinds.iter().map(|(b, v)| {
+                            let x = res(*v);
+                            (*b, [x[0].0 - base[0].0, x[1].0 - base[1].0])
+                        }).collect();
+                        for (side, me, opp) in [(0, h, a), (1, a, h)] {
+                            let opp_xi: Vec<Scored> = lu[opp].1.xi.values().flatten().cloned().collect();
+                            let mut l = lu[me].1.clone();
+                            rank_bonuses(&mut l, &lu[me].0, 400, &opp_xi);
+                            let pick = real.iter().find(|(b, _)| *b == l.bonuses[0].name).map_or(0.0, |x| x.1[side]);
+                            let best = real.iter().map(|x| x.1[side]).fold(f64::MIN, f64::max);
+                            day_real[me] = [0.0, r[side].0 - base[side].0, l.bonuses[0].gain, pick, real[0].1[side], best];
+                            // notre dispositif choisi contre l'adversaire type, puis contre sa compo, sans atout
+                            for (j, lx) in [best_formation_sim(&lu[me].0, 400, Mode::Ligue), best_formation_vs(&lu[me].0, 400, Mode::Ligue, &opp_xi)].iter().enumerate() {
+                                let mine = resolve(&lx.compo(), &perf);
+                                formation_vs[j].push(result(&mine, &finals[0][opp].0, side == 0, mode) - base[side].0);
+                            }
+                        }
+                    }
                     for (v, e) in acc.iter_mut().enumerate() {
                         for ((p, gf), (b, _)) in res(v).into_iter().zip(base) {
                             e.0 += p;
@@ -746,7 +842,53 @@ fn simulation() {
                         }
                     }
                 }
+                if adv.is_some() && day_pred.len() == TEAMS {
+                    for t in 0..TEAMS {
+                        day_real[t][0] = day_pred[t];
+                        season[t].push(day_real[t]);
+                    }
+                }
             }
+            // stock limité : S atouts pour R journées, joués de 4 façons
+            for seq in season.iter().filter(|q| !q.is_empty()) {
+                seasons += 1;
+                pred_all.extend(seq);
+                for (i, ratio) in ratios.iter().enumerate() {
+                    let k = ((seq.len() as f64 * ratio).round() as usize).max(1);
+                    // les k journées au plus grand `by`, en comptant le gain réel `real`
+                    let top = |by: usize, real: usize| {
+                        let mut v = seq.clone();
+                        v.sort_by(|x, y| y[by].total_cmp(&x[by]));
+                        v.iter().take(k).map(|x| x[real]).sum::<f64>()
+                    };
+                    let s = &mut stock_acc[i];
+                    s[0] += seq.iter().take(k).map(|x| x[1]).sum::<f64>();
+                    s[1] += top(0, 1);
+                    s[2] += top(2, 3);
+                    s[3] += top(5, 5);
+                    s[4] += seq.iter().take(k).map(|x| x[3]).sum::<f64>();
+                }
+            }
+        }
+    }
+    if adv.is_some() && seasons > 0 {
+        let n = pred_all.len() as f64;
+        let mean = |i: usize| pred_all.iter().map(|x| x[i]).sum::<f64>() / n;
+        let sd = |i: usize| (pred_all.iter().map(|x| (x[i] - mean(i)).powi(2)).sum::<f64>() / n).sqrt();
+        let corr = |p: usize, r: usize| pred_all.iter().map(|x| (x[p] - mean(p)) * (x[r] - mean(r))).sum::<f64>() / n / (sd(p) * sd(r));
+        println!("gain réel par match de l'atout joué : toujours Zahia {:.3}, conseillé contre l'adversaire type {:.3}, contre l'adversaire réel {:.3}, meilleur après coup {:.3}", mean(4), mean(1), mean(3), mean(5));
+        println!("gain prévu contre l'adversaire type {:.3} (σ {:.3}), corrélation avec le réel {:.3}", mean(0), sd(0), corr(0, 1));
+        println!("gain prévu contre l'adversaire réel {:.3} (σ {:.3}), corrélation avec le réel {:.3}", mean(2), sd(2), corr(2, 3));
+        for (name, d) in ["dispositif par simulation, adversaire type", "dispositif contre la compo adverse"].iter().zip(&formation_vs) {
+            let (n, m) = (d.len() as f64, d.iter().sum::<f64>() / d.len() as f64);
+            let sd = (d.iter().map(|x| (x - m).powi(2)).sum::<f64>() / n).sqrt();
+            println!("{name} : {m:+.3} ± {:.3} pt par match contre la référence", 2.0 * sd / n.sqrt());
+        }
+        println!("{seasons} saisons de {} journées, points gagnés par saison grâce aux atouts :", pred_all.len() / seasons);
+        println!("{:<8} {:>14} {:>16} {:>16} {:>16} {:>12}", "stock", "d'abord (type)", "meilleures type", "meilleures adv.", "d'abord (adv.)", "après coup");
+        for (r, s) in ratios.iter().zip(&stock_acc) {
+            let f = |x: f64| x / seasons as f64;
+            println!("{:<8} {:>14.3} {:>16.3} {:>16.3} {:>16.3} {:>12.3}", format!("{:.0} %", r * 100.0), f(s[0]), f(s[1]), f(s[2]), f(s[4]), f(s[3]));
         }
     }
     let n = acc[0].3.len() as f64;
@@ -853,6 +995,12 @@ fn compo_par_simulation() {
     let low = crate::sim::expected_points(&l.compo(), &weak, 2000, 7, crate::sim::Mode::Ligue);
     assert!(strong > low + 0.3, "{strong} contre {low}");
     assert!((0.5..2.8).contains(&strong), "points attendus plausibles : {strong}");
+    // atouts (REGLES §7) : chacun rapporte, le meilleur au moins 0,1 pt, classés du meilleur au moins bon
+    let mut l = l;
+    rank_bonuses(&mut l, &squad, 2000, &[]);
+    println!("atouts : {:?}", l.bonuses.iter().map(|b| (b.name, b.gain)).collect::<Vec<_>>());
+    assert!(l.bonuses.iter().all(|b| b.gain > 0.0) && l.bonuses[0].gain >= 0.1);
+    assert!(l.bonuses.windows(2).all(|w| w[0].gain >= w[1].gain));
 }
 
 /// Effectif de tournoi (250 M€, 18 joueurs, 3 par club) construit de plusieurs façons à la journée d,
@@ -1221,6 +1369,7 @@ fn mercato() {
             captain: l.captain.clone(),
             subs: l.subs.iter().map(|t| (t.player_in.clone(), t.player_out.clone(), t.below)).collect(),
             def_bonus: defense_bonus(l.xi[&Line::D].len() as u32),
+            atout: None,
         }
     };
     const TEAMS: usize = 10;

@@ -103,6 +103,34 @@ Marché `MARKET=mpgstats` du test `mercato` : un autre manager veut le joueur av
 Dans l'ancien marché fait main (§2.7), les mêmes cibles perdent (−0,03 à −0,47) : il fait payer les joueurs disputés bien moins cher que les vrais prix MPG Stats. On retient le marché MPG Stats, contrôlé sur les vrais mercatos ci-dessus.
 Limites : les autres managers sont indépendants entre eux et sans contrainte de budget ; une enchère perdue se rattrape à la cote parmi les joueurs restants (vrai en Ligue des ratés, faux au tour 2 du Mercato express) ; prix de décembre appliqués à un mercato de la 5e journée.
 
+### 2.9 Atouts (21/12/2026, `simulation` avec ATOUTS=1, 13 200 matchs, vraies notes des 4 championnats)
+Même compo que la référence, plus un atout, contre la référence sans atout (gain ± 2 σ) :
+
+| Atout | pts/match | Victoires |
+|---|---|---|
+| Zahia (+0,5 aux 11 titulaires, gardien compris) | **+0,308 ± 0,013** | 40,8 → 51,5 % |
+| Cheat code (−0,5 aux 10 joueurs de champ adverses) | +0,226 ± 0,011 | 48,4 % |
+| Suarez (−1 au gardien adverse) | +0,135 ± 0,009 | 45,5 % |
+| McDo+ (+1 au titulaire le plus sûr de jouer) | +0,059 ± 0,005 | 42,8 % |
+| Conseillé par la simulation, effectif par effectif (`rank_bonuses`, 400 matchs) | +0,308 ± 0,013 | 51,5 % |
+
+L'ancienne heuristique (gain en points de note) classait Cheat code devant Zahia : −0,08 pt par match quand on suivait son conseil. Le conseil vient désormais de la simulation contre l'adversaire type, effectif par effectif. Sur ces effectifs tirés au mercato, il choisit presque toujours Zahia. Sur un effectif de stars (test `compo_par_simulation`), il préfère Cheat code (+0,22 contre +0,18).
+Stock limité (même banc d'essai, 1 200 saisons de 11 journées, un atout conseillé par journée choisie) : le gain prévu varie peu d'une journée à l'autre (0,39 ± 0,07) et ne prédit pas le gain réel (corrélation 0,02). Points gagnés par saison selon la façon de dépenser le stock :
+
+| Stock / journées | Dès les premières journées | Journées au meilleur gain prévu | Au hasard | Après coup (inatteignable) |
+|---|---|---|---|---|
+| 20 % | 0,60 | 0,58 | 0,62 | 2,76 |
+| 33 % | 1,14 | 1,10 | 1,15 | 3,31 |
+| 50 % | 1,77 | 1,73 | 1,77 | 3,39 |
+
+Garder ses atouts pour les « bonnes » journées ne rapporte rien contre un adversaire type : on joue le meilleur atout en stock à chaque match, ce qui évite aussi de perdre ceux qui restent en fin de saison. L'écart avec « après coup » ne s'atteint pas non plus en connaissant l'adversaire : même banc d'essai, gain de chaque atout simulé contre le onze prévu de l'adversaire réel du jour (`rank_bonuses` avec `opp`) :
+- choix de l'atout : gain réel 0,307 par match contre 0,308 pour « toujours Zahia » ; le meilleur atout après coup ferait 0,408 ;
+- moment : gain prévu 0,375 ± 0,067, corrélation avec le réel 0,019. Avec 20 % de stock, jouer aux journées au meilleur gain prévu contre l'adversaire rapporte 0,61 pt par saison, comme dès le début (0,60).
+
+Dans ce banc d'essai, l'adversaire joue exactement la compo prévue par l'app : « onze prévu » et « vraie compo » se confondent, la mesure vaut donc aussi pour la vraie compo adverse. Notre dispositif choisi contre cette compo ne fait pas mieux non plus : +0,002 ± 0,009 pt par match contre la référence, +0,008 ± 0,008 contre l'adversaire type (400 matchs tirés par dispositif).
+Le résultat d'un match dépend surtout des notes du week-end, que ni l'effectif ni le onze prévu de l'adversaire ne laissent prévoir. On joue donc le meilleur atout en stock à chaque match. Limites : l'adversaire ne joue pas d'atout (Miroir, Valise non simulés).
+Limites : l'adversaire ne joue pas d'atout ; Valise, Miroir, Tonton Pat' et 4-2-4 non simulés.
+
 ## 3. Limites
 - Prix du mercato simulés par un modèle, pas observés. La marge de 1,2 est calée sur ce modèle.
 - Le simulateur testait cote × ratio × 1,2, pas exactement l'ancien estimateur.
@@ -115,3 +143,27 @@ BACKTEST_DIR=<dossier des JSON> cargo test --release <nom> --ignored --nocapture
 ```
 `mercato` : `STRATS` (une ligne par stratégie : `nom|kD|kM|kA|puissance|marge|estim|plafond cote|nb stars|cote min star|nb stars à la loterie`), `DRAFTS`, `SIGMA`, `HYPE`, `VALNOISE`, `SEED`, `MANAGERS`, `PICKS`, `Q`, `MU`, `SIGMA_B`, `PNOISE`, `CALIB` (marché des vrais mercatos, §2.7), `MARKET=mpgstats` (§2.8) ; champs 12 et 13 de `STRATS` : chance visée, multiple de la médiane MPG Stats.
 `simulation` : `WAVE_SPEC`, `SEED`, `GOAL_PRIOR`, `SIM_MODE=tournoi`.
+
+## 5. Résultats repris de TODO.md (18-21/12/2026)
+
+### 5.1 Simulation de matchs entiers (18/12/2026)
+Fait (18/12/2026) : `sim.rs` rejoue une journée passée avec les vraies notes, buts et CSC (changements tactiques, remplacements automatiques à −1 par ligne, Rotaldos et leurs CSC, bonus défense, capitaine, buts MPG, arrêt du gardien). `tests::simulation` tire 30 mercatos de 10 équipes par championnat et fait jouer chaque variante de compo contre l'app actuelle, sur les journées 5 et suivantes des 4 grands championnats (13 200 matchs par variante).
+
+Résultats 2026/27 :
+- l'app bat un manager « naïf » (moyenne saison, absences ignorées) de **+0,23 pt par match** ;
+- les changements tactiques rapportent **+0,19 pt par match** ; seuils relevés d'un point grâce à la simulation (+0,09) ;
+- capitaine : +0,03 ; pénalité de risque de `lineup_score` (2,2) : déjà au meilleur réglage.
+
+Le moteur est vérifié sur 90 vrais matchs de ligue MPG (`tests::matchs_reels`, journées relevées par `GET /division/{id}/game-week/{n}/matches`) : 89 scores exacts. Le seul écart est un gardien à 8 sans arrêt MPG (REGLES §5.3, à vérifier).
+
+Compo choisie par simulation (18/12/2026) : pour chaque dispositif, 1 000 matchs tirés au hasard contre un adversaire type (notes tirées autour de l'indice, écart type mesuré par ligne, buts selon le taux de chaque joueur) ; on garde le dispositif qui rapporte le plus de points. **+0,06 pt par match** face au choix par somme d'indices. Testé sans gain mesurable (+0,01, dans le bruit) : choisir aussi les joueurs selon le risque ou le taux de buts, et le capitaine par simulation.
+
+Mode tournoi (18/12/2026, `SIM_MODE=tournoi`) : égalités de duel à l'attaque, nul départagé à la moyenne sans bonus défense (§10). En élimination directe, le dispositif par simulation qualifie **51,7 %** des fois contre 50 % pour le choix par somme. Optimiser pour le tournoi plutôt que pour la ligue ne change rien de mesurable (51,6 %) contre un adversaire type : l'effet favori / outsider demande de connaître l'adversaire réel du tour.
+
+Effectif de tournoi (18/12/2026, test `effectif_tournoi`, 368 matchs à élimination sur la saison en cours des 4 championnats et la fin de la saison passée, J20 et après, la seule partie gardée dans le JSON) : construire les 18 joueurs sur l'indice du prochain match × la probabilité de jouer, plutôt que sur la valeur saison, change 6 joueurs sur 18 mais ne qualifie pas plus souvent de façon mesurable (+1,1 ± 2,8 %). Miser sur les stars (valeur au carré) non plus. On garde la valeur saison. En tournoi, les seuils de changements tactiques et la pénalité de risque actuels restent les meilleurs. Sans changements tactiques, on perd 7 points de qualification.
+
+Taille d'effectif en ligue (18/12/2026, test `taille_effectif`, 13 200 matchs) : 18 joueurs achetés au mercato, plus des remplaçants pris dans les joueurs restants. Avec 20 joueurs (1 D et 1 M de plus), +0,017 ± 0,009 pt par match et 0,34 Rotaldo par journée au lieu de 0,46. Au-delà, plus de gain mesurable (22 : +0,013 ; 24 : +0,003). Le plan d'enchères vise donc 20 joueurs : le minimum légal plus 1 D et 1 M, choisis par le sac à dos comme les autres (valeur au prix estimé). L'estimation des prix suppose toujours que les autres managers en achètent 18.
+
+### 5.2 Premiers vrais mercatos et autres managers (21/12/2026)
+
+Premiers chiffres (21/12/2026, `mercato_log` : Ligue des ratés LS terminée, 10 managers, 185 ventes ; Mercato express LIGA au tour 3, 6 managers, 94 ventes). Estimation de base (sans marge) sans biais : prix payé / estimation, médiane 0,99 (LS) et 0,94 (LIGA, mes achats exclus), σ 0,22 à 0,24. Contre les prix gagnants des autres au 1er tour, une marge de 1,2 gagne 86 % (LS) et 83 % (LIGA) des enchères, 1,1 en gagne 63 % et 72 %, 1,3 en gagne 93 % et 89 %. On paie alors 27 % à 39 % au-dessus du prix gagnant. LS : la moitié des joueurs partent à la cote, et à partir du tour 3 tout part à la cote (budgets vidés). LIGA : au tour 2, les prix montent (1,67 × cote, beaucoup de budget restant à 6) et nos 2 mises à 1,44 × l'estimation ont perdu. Les stars sont sous-estimées (Mbappé 125 pour 80 estimés, attaquants LIGA 1,18 × l'estimation). Marge 1,2 gardée ce jour-là, puis remplacée par la marge selon le nombre de managers (point 3) : 2 ligues seulement, et les deux tendances (prix à la cote en fin de mercato LS, prix qui montent au tour 2 LIGA) se contredisent. Livré le 21/12 : à partir du 2e tour, l'estimation tient compte des autres managers (`rivals_from`, `rival_pressure`, `rival_ceiling` dans optimizer.rs). Un manager actif mise à peu près son reste par place à remplir × cote/20 (borné à 0,6 à 1,5) ; un manager qui a tout payé à la cote est passif et ignoré ; on ne mise jamais plus que ce que le plus riche peut payer. Tour 2 LIGA, 15 ventes disputées : prix / estimation 1,64 → 1,00, marge 1,2 gagnante 1 fois → 11 fois. Calé sur une seule ligue : à revérifier à chaque mercato (référence 20, détection des passifs).

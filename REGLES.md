@@ -139,7 +139,8 @@ gardien : si n > note du gardien adverse → BUT MPG
 
 - Un gardien avec une note finale **≥ 8**, bonus compris, annule **un seul but réel** adverse par match [L1][T].
 - Il n'annule **ni un but MPG, ni un CSC** [T]. Avec 8 ou plus, il bloque de toute façon presque tous les duels de buts MPG.
-- **[à vérifier]** Contre-exemple relevé le 18/12/2026 dans les vrais matchs d'une ligue de Thomas (90 matchs de 2026/27, `tests::matchs_reels`) : un gardien noté **8** pile, sans bonus, face à 3 buts réels, n'en a annulé aucun (score réel 3, 2 attendu). C'est le seul cas de gardien à 8 ou plus face à un but réel dans ces données. Le seuil est peut-être **strictement supérieur à 8**, ou une autre condition s'applique.
+- Seuil **≥ 8** confirmé le 21/12/2026 par [L1] (ligue1.com/fr/articles/l1_article_443-) : « Dès qu'un gardien obtient la note de 8 sur 10 ou plus, il annule automatiquement un but réel de ton adversaire. » [L1] ne dit pas si les bonus comptent ; on garde « bonus compris » ([T], et Suarez n'a de sens que s'ils comptent).
+- Anomalie connue, non expliquée : le 18/12/2026, dans 90 vrais matchs d'une ligue de Thomas (`tests::matchs_reels`), un gardien noté **8** pile, sans bonus, face à 3 buts réels, n'en a annulé aucun (score réel 3, 2 attendu). Piste la plus probable : sa note est passée de 7,5 à 8 après le calcul du score, puisque [L1] précise que les notes « peuvent évoluer jusqu'à 7 heures après la fin du match ». Un seul cas : on garde la règle officielle.
 
 ## 6. Capitaine
 
@@ -158,7 +159,7 @@ gardien : si n > note du gardien adverse → BUT MPG
 
 | Bonus | Effet |
 |---|---|
-| **Valise à Nanard** | Annule **un but adverse**, réel ou MPG, **mais pas un CSC**. **[à vérifier]** L'API MPG montre qu'on **vise un joueur adverse** (`removeGoal.playerId`). Dans les vrais matchs relevés le 18/12/2026, le joueur visé perd son **but MPG** (4 cas sur 4), mais garde son **but réel** (1 cas sur 1). L'adversaire reçoit **5 M€** (utilisables en mode Expert), même si tu n'encaisses aucun but : le bonus est consommé quoi qu'il arrive. |
+| **Valise à Nanard** | Annule **un but adverse**, réel ou MPG, **mais pas un CSC ni le but des 3 Rotaldos** [T]. **[à vérifier]** Un texte collé par Thomas le 21/12/2026 [T] dit qu'elle s'applique au score total sans viser de joueur. Les vrais matchs le contredisent : l'API MPG montre qu'on **vise un joueur adverse** (`removeGoal.playerId`), et dans les matchs relevés le 18/12/2026 le joueur visé perd son **but MPG** (4 cas sur 4) mais garde son **but réel** (1 cas sur 1, score retrouvé exactement). Le moteur suit les vrais matchs. L'adversaire reçoit **5 M€** (utilisables en mode Expert), même si tu n'encaisses aucun but : le bonus est consommé quoi qu'il arrive. |
 | **Zahia** | **+0,5** à chacun de tes titulaires **au coup d'envoi**. Les remplaçants qui entrent n'en profitent pas [G]. **Gardien compris** [T]. C'est un des rares bonus qui touchent le gardien. |
 | **Suarez** | **−1** sur la note du **gardien adverse**, et aussi sur son remplaçant s'il entre [G]. |
 | **Cheat code 18-26** | **−0,5** sur chaque joueur de champ adverse, appliqué **après les remplacements**, sur les 10 joueurs de champ présents à la fin, y compris en live. |
@@ -240,6 +241,6 @@ gardien : si n > note du gardien adverse → BUT MPG
 | Poste vide compté comme Rotaldo (2,5) | ✅ score de la compo, sans ses CSC |
 | Changements tactiques programmés (seuils) | ✅ conseillés : 6 max, même poste, seuil = indice du remplaçant − bonus perdus par le titulaire (défense, capitaine), arrondi au demi-point inférieur, + 1 (réglé par la simulation de matchs) |
 | Capitaine (+0,5, hors gardien) | ✅ conseillé : meilleur joueur de champ selon l'indice et la probabilité de jouer |
-| Bonus (Valise, Zahia, Suarez, Cheat code, 4-2-4, Miroir, McDo+, Tonton Pat') | 🟡 conseil : Zahia, Cheat code, Suarez et McDo+ (cible) classés par gain attendu, filtrés par le stock saisi ; les autres dépendent de l'adversaire |
+| Bonus (Valise, Zahia, Suarez, Cheat code, 4-2-4, Miroir, McDo+, Tonton Pat') | 🟡 Zahia, Cheat code, Suarez et McDo+ (cible) simulés (`sim.rs`) et classés en points par match pour l'effectif (`rank_bonuses`), filtrés par le stock saisi ; Valise, 4-2-4, Miroir et Tonton Pat' dépendent de l'adversaire, pas simulés |
 | Arrêt MPG du gardien (note ≥ 8) | 🟡 dans le moteur de match, donc dans le choix du dispositif ; seuil à vérifier (§5.3) |
 | Mode Expert (vente à la cote, +50 M€) | ❌ |

@@ -574,6 +574,8 @@ async fn lineup(State(st): S, Path(l): Path<String>, Json(b): Json<LineupBody>) 
     };
     if b.tournament {
         l.bonuses.clear();
+    } else {
+        rank_bonuses(&mut l, &squad, 1000, &opp);
     }
     Ok(Json(l))
 }

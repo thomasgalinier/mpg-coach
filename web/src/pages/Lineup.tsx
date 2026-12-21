@@ -146,8 +146,8 @@ export function Lineup({ squadId, league, players, squad, fixtures, stock, setSt
           </Section>
         )}
         {res && !tournament && (
-          <Section title="Atouts" footer="Gain attendu en points de note, sans connaître l'adversaire. Un seul atout par match. Valise, 4-2-4, Miroir et Tonton Pat' dépendent de l'adversaire.">
-            {bonuses.map((b, i) => <Row key={b.name} className="text-[15px]"><span><b>{b.name}</b>{b.target && <> sur {name(b.target)}</>}{i === 0 && <span className="ml-2 text-[13px] text-link">conseillé</span>}</span><span className="ml-auto tabular text-muted-foreground">{b.target || b.name === 'Zahia' ? `+${fmt(b.gain, 1)}` : `−${fmt(b.gain, 1)} adv.`}</span></Row>)}
+          <Section title="Atouts" footer="Points gagnés par match, simulés pour ton équipe contre un adversaire type. Un seul atout par match : joues-en un à chaque match tant qu'il t'en reste, garder le stock pour plus tard ne rapporte rien en simulation. Valise, 4-2-4, Miroir et Tonton Pat' dépendent de l'adversaire.">
+            {bonuses.map((b, i) => <Row key={b.name} className="text-[15px]"><span><b>{b.name}</b>{b.target && <> sur {name(b.target)}</>}{i === 0 && <span className="ml-2 text-[13px] text-link">conseillé</span>}</span><span className="ml-auto tabular text-muted-foreground">+{fmt(b.gain, 2)} pt/match</span></Row>)}
             {!bonuses.length && <Row className="text-muted-foreground">Aucun de ces atouts en stock</Row>}
           </Section>
         )}

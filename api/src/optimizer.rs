@@ -561,7 +561,8 @@ fn tactical_subs(xi: &HashMap<Line, Vec<Scored>>, bench: &[Scored], captain: Opt
     subs
 }
 
-/// Gain attendu de chaque atout en points de note, sans connaître l'adversaire (REGLES §7).
+/// Atouts conseillables, avec un gain provisoire en points de note : `rank_bonuses` le remplace par
+/// le gain en points par match (REGLES §7).
 fn bonus_tips(xi: &HashMap<Line, Vec<Scored>>, captain: Option<&str>) -> Vec<BonusTip> {
     let starters = || xi.values().flatten();
     // McDo+ : +1 à un titulaire de champ, pas le capitaine, perdu s'il ne joue pas
@@ -665,6 +666,7 @@ impl Lineup {
             captain: self.captain.clone(),
             subs: self.subs.iter().map(|t| (t.player_in.clone(), t.player_out.clone(), t.below)).collect(),
             def_bonus: defense_bonus(self.xi[&Line::D].len() as u32),
+            atout: None,
         }
     }
 }
@@ -679,7 +681,7 @@ pub fn best_formation_sim(squad: &[Scored], n: usize, mode: crate::sim::Mode) ->
 
 /// Comme `best_formation_sim`, contre le onze adverse `opp` s'il est connu (11 joueurs).
 pub fn best_formation_vs(squad: &[Scored], n: usize, mode: crate::sim::Mode, opp: &[Scored]) -> Lineup {
-    let seed = squad.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, s| s.p.id.bytes().fold(h, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3)));
+    let seed = squad_seed(squad);
     FORMATIONS
         .iter()
         .filter_map(|(f, _)| best_lineup(squad, f, 7))
@@ -687,6 +689,32 @@ pub fn best_formation_vs(squad: &[Scored], n: usize, mode: crate::sim::Mode, opp
         .max_by(|a, b| a.0.total_cmp(&b.0))
         .expect("au moins une formation")
         .1
+}
+
+/// Graine tirée des ids de l'effectif : même effectif, mêmes matchs tirés.
+fn squad_seed(squad: &[Scored]) -> u64 {
+    squad.iter().fold(0xcbf2_9ce4_8422_2325u64, |h, s| s.p.id.bytes().fold(h, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3)))
+}
+
+/// Gain de chaque atout en points par match, par simulation de la compo avec et sans l'atout,
+/// sur les mêmes matchs tirés (REGLES §7). Rejoué sur 13 200 matchs 2026/27 (`tests::simulation`, ATOUTS=1) :
+/// Zahia +0,31, Cheat code +0,23, Suarez +0,14, McDo+ +0,06 pt par match.
+pub fn rank_bonuses(l: &mut Lineup, squad: &[Scored], n: usize, opp: &[Scored]) {
+    use crate::sim::{Atout, Mode, expected_points_vs};
+    let seed = squad_seed(squad);
+    let compo = l.compo();
+    let base = expected_points_vs(&compo, squad, n, seed, Mode::Ligue, opp);
+    for b in &mut l.bonuses {
+        let mut c = compo.clone();
+        c.atout = match b.name {
+            "Zahia" => Some(Atout::Zahia),
+            "Suarez" => Some(Atout::Suarez),
+            "Cheat code 18-26" => Some(Atout::Cheat),
+            _ => b.target.clone().map(Atout::McDo),
+        };
+        b.gain = round2(expected_points_vs(&c, squad, n, seed, Mode::Ligue, opp) - base);
+    }
+    l.bonuses.sort_by(|a, b| b.gain.total_cmp(&a.gain));
 }
 
 /// Dispositif à la plus grosse somme d'indices (ancien choix, gardé comme référence de la simulation).

@@ -1,4 +1,5 @@
-//! Moteur de match MPG en remplacements tactiques (REGLES §2, §4.1, §5, §6), sans atouts.
+//! Moteur de match MPG en remplacements tactiques (REGLES §2, §4.1, §5, §6), avec les atouts
+//! qui ne dépendent pas de l'adversaire (§7 : Zahia, McDo+, Suarez, Cheat code).
 //! Sert à choisir la compo (matchs tirés au hasard, `expected_points`) et au backtest
 //! « simulation » de `tests.rs`, qui rejoue des journées passées avec les vraies notes.
 use crate::domain::{Line, Scored};
@@ -12,6 +13,7 @@ pub struct Played {
 }
 
 /// Une compo envoyée avant le coup d'envoi.
+#[derive(Clone)]
 pub struct Compo {
     /// (ligne du poste, id) : 1 G puis les joueurs de champ
     pub xi: Vec<(Line, String)>,
@@ -22,6 +24,31 @@ pub struct Compo {
     pub subs: Vec<(String, String, f64)>,
     /// bonus par défenseur titulaire (§2)
     pub def_bonus: f64,
+    pub atout: Option<Atout>,
+}
+
+/// Atouts simulés (REGLES §7). Valise, Miroir, Tonton Pat' et 4-2-4 dépendent de l'adversaire : pas encore simulés.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Atout {
+    /// +0,5 à chaque titulaire au coup d'envoi, gardien compris
+    Zahia,
+    /// +1 au titulaire visé (hors gardien, pas le capitaine), perdu s'il est remplacé
+    McDo(String),
+    /// −1 au gardien adverse, remplaçant compris
+    Suarez,
+    /// −0,5 aux joueurs de champ adverses de la compo finale
+    Cheat,
+}
+
+/// Effet de notre atout sur la compo finale adverse (§7, étape 3 de l'ordre de calcul).
+pub fn strike(opp: &mut [Slot], a: Option<&Atout>) {
+    for s in opp.iter_mut().filter(|s| !s.rotaldo) {
+        match (a, s.line) {
+            (Some(Atout::Suarez), Line::G) => s.note -= 1.0,
+            (Some(Atout::Cheat), l) if l != Line::G => s.note -= 0.5,
+            _ => {}
+        }
+    }
 }
 
 /// Un poste de la compo finale.
@@ -130,6 +157,11 @@ pub fn resolve(c: &Compo, perf: &dyn Fn(&str) -> Option<Played>) -> Vec<Slot> {
             note += def_bonus;
             if starter && c.captain.as_deref() == Some(id) {
                 note += 0.5;
+            }
+            match &c.atout {
+                Some(Atout::Zahia) if starter => note += 0.5,
+                Some(Atout::McDo(t)) if starter && t == id => note += 1.0,
+                _ => {}
             }
             Slot { line: *line, note, goals: p.goals, csc: p.csc, rotaldo: false, def_bonus }
         })
@@ -265,7 +297,8 @@ pub fn expected_points_vs(c: &Compo, squad: &[Scored], n: usize, seed: u64, mode
     for i in 0..n {
         let day: Vec<Option<Played>> = squad.iter().map(|s| draw(&mut r, s)).collect();
         let me = resolve(c, &|id: &str| index.get(id).and_then(|&k| day[k]));
-        let adv = if opp.len() == 11 { opponent_from(&mut r, opp) } else { opponent(&mut r) };
+        let mut adv = if opp.len() == 11 { opponent_from(&mut r, opp) } else { opponent(&mut r) };
+        strike(&mut adv, c.atout.as_ref());
         pts += result(&me, &adv, i % 2 == 0, mode);
     }
     pts / n as f64
