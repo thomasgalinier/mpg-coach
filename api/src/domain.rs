@@ -171,6 +171,51 @@ pub struct PlayerStats {
     /// id du joueur chez MPG (`mpg_championship_player_{id}`), pour la synchro des équipes
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub mpg_id: Option<i64>,
+    /// prix payés aux enchères MPG sur 6 semaines (MPG Stats, champ `a`) :
+    /// toutes tailles de ligue, puis ligues de 6, 8 et 10 managers
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auction: Option<[Option<PriceLaw>; 4]>,
+}
+
+/// Prix payés pour un joueur dans des ligues MPG d'une taille donnée (MPG Stats).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq)]
+pub struct PriceLaw {
+    /// nombre d'achats
+    pub n: u32,
+    /// prix aux probabilités `PriceLaw::P` : minimum, 10e centile, Q1, médiane, Q3, 90e centile, maximum
+    pub q: [f64; 7],
+    /// part des ligues où le joueur est acheté au tour 1, 0..1
+    pub br1: f64,
+}
+
+impl PriceLaw {
+    pub const P: [f64; 7] = [0.0, 0.1, 0.25, 0.5, 0.75, 0.9, 1.0];
+
+    /// Part des prix payés au plus égaux à `x` (interpolation linéaire entre quantiles).
+    pub fn cdf(&self, x: f64) -> f64 {
+        if x < self.q[0] {
+            return 0.0;
+        }
+        for i in 1..7 {
+            if x < self.q[i] {
+                let t = (x - self.q[i - 1]) / (self.q[i] - self.q[i - 1]);
+                return Self::P[i - 1] + t * (Self::P[i] - Self::P[i - 1]);
+            }
+        }
+        1.0
+    }
+
+    /// Prix au quantile `u` (0..1).
+    pub fn quantile(&self, u: f64) -> f64 {
+        let u = u.clamp(0.0, 1.0);
+        for i in 1..7 {
+            if u <= Self::P[i] {
+                let t = (u - Self::P[i - 1]) / (Self::P[i] - Self::P[i - 1]);
+                return self.q[i - 1] + t * (self.q[i] - self.q[i - 1]);
+            }
+        }
+        self.q[6]
+    }
 }
 
 #[derive(Debug, Clone, Copy, Serialize)]

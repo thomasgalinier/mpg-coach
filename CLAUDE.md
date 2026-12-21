@@ -48,6 +48,7 @@ python3 api/scripts/mercato_report.py
 ```
 
 - Les poids de `DEFAULT_WEIGHTS` viennent du backtest, les seuils des changements tactiques de la simulation. Relance-les avant d'y toucher.
+- Enchères : champ `a` du JSON MPG Stats (6 semaines de ventes MPG) lu en lois de prix par taille de ligue (`PriceLaw`, suffixes 6/8/10 : `Q26`, `BR16`…). `sa` (3 semaines), `lm` (100 dernières ventes) et `player/auctions/{id}.json` (par tour, saisons passées) existent mais ne sont pas utilisés.
 - Dans le JSON MPG Stats, `Oa`/`On` cumulent la saison passée **et** la saison en cours. La saison passée se recalcule à partir des matchs (`prev_season`).
 
 ## Conventions

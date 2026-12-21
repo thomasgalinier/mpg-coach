@@ -141,10 +141,41 @@ struct Absence {
     until: Option<i64>,
     e: i64,
 }
+/// Stats d'enchères MPG Stats, clés suffixées par la taille de ligue : `Q26` = médiane en ligue de 6,
+/// `BR16` = taux d'achat au tour 1 en ligue de 6 ; suffixe `a` ou rien = toutes tailles.
 #[derive(Deserialize)]
-struct Auction {
+struct Auction(HashMap<String, serde_json::Value>);
+
+impl Auction {
+    fn get(&self, k: &str) -> Option<f64> {
+        self.0.get(k).and_then(|v| v.as_f64()).filter(|x| *x > 0.0)
+    }
     /// prix moyen payé
-    a: Option<f64>,
+    fn avg(&self) -> Option<f64> {
+        self.get("a")
+    }
+    /// Loi des prix pour une taille (0 = toutes), None sous 20 achats ou sans médiane ni Q3.
+    fn law(&self, size: u32) -> Option<PriceLaw> {
+        let k = |base: &str, all: &str| if size == 0 { self.get(all) } else { self.get(&format!("{base}{size}")) };
+        let n = k("n", "n")? as u32;
+        let (q2, q3) = (k("Q2", "Q2a")?, k("Q3", "Q3a")?);
+        if n < 20 || q3 < q2 {
+            return None;
+        }
+        let min = k("m", "m").unwrap_or(q2).min(q2);
+        let max = k("M", "M").unwrap_or(q3).max(q3);
+        let q1 = k("Q1", "Q1a").unwrap_or(min).clamp(min, q2);
+        // pas de 10e ni de 90e centile par taille : ceux de toutes tailles, à l'échelle de la médiane
+        let scale = self.get("Q2a").map_or(1.0, |all| q2 / all);
+        let d1 = self.get("D1a").map_or(min, |x| x * scale).clamp(min, q1);
+        let d9 = k("D9", "D9a").unwrap_or(q3).clamp(q3, max);
+        let br1 = k("BR1", "BR1").unwrap_or(0.0) / 100.0;
+        Some(PriceLaw { n, q: [min, d1, q1, q2, q3, d9, max], br1: br1.clamp(0.0, 1.0) })
+    }
+    fn laws(&self) -> Option<[Option<PriceLaw>; 4]> {
+        let l = [self.law(0), self.law(6), self.law(8), self.law(10)];
+        l.iter().any(Option::is_some).then_some(l)
+    }
 }
 
 pub struct Parsed {
@@ -333,8 +364,9 @@ pub fn parse(bytes: &[u8], l: League, now: DateTime<Utc>) -> Result<Parsed> {
                 last_notes: recent.into_iter().filter_map(|x| Some(note_str(x, x.n?))).collect(),
                 injury,
                 news_flag: None,
-                auction_avg: p.a.as_ref().and_then(|a| a.a).filter(|x| *x > 0.0),
+                auction_avg: p.a.as_ref().and_then(Auction::avg),
                 mpg_id: p.k,
+                auction: p.a.as_ref().and_then(Auction::laws),
             })
         })
         .collect();
@@ -578,8 +610,9 @@ pub fn backtest_samples_season(bytes: &[u8], l: League, first_day: i64, back: i6
                     p.fo.iter().filter(|a| a.e == e.i).find_map(|a| injury_str(a, ts(e.date - 86_400)))
                 }),
                 news_flag: None,
-                auction_avg: None,
+                auction_avg: p.a.as_ref().and_then(Auction::avg),
                 mpg_id: None,
+                auction: p.a.as_ref().and_then(Auction::laws),
             };
             let now = perfs.iter().find(|x| x.day == day);
             out.push(Sample {

@@ -151,7 +151,7 @@ export interface MpgMatch { mine: MpgSide; opponent: MpgSide }
 
 export interface AuctionPlan {
   feasible: boolean;
-  bids: { player: Player; bid: number; marketPrice: number; priority: number }[];
+  bids: { player: Player; bid: number; marketPrice: number; priority: number; winProb?: number }[];
   backups: Record<Line, { player: Player; bid: number }[]>;
   needs: Record<Line, number>;
   budgetLeft: number;

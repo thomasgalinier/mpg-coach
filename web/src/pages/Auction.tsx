@@ -172,7 +172,7 @@ export function Auction({ league, players }: { league: League; players: Player[]
                     <Pos p={b.player} />
                     <div className="min-w-0 flex-1">
                       <div className="truncate font-medium">{b.player.name}</div>
-                      <div className="text-[13px] text-muted-foreground tabular">{b.player.club} · cote {b.player.cote} · marché ≈ {b.marketPrice} · note {fmt(b.player.avgNote)} <Status p={b.player} /></div>
+                      <div className="text-[13px] text-muted-foreground tabular">{b.player.club} · cote {b.player.cote} · marché ≈ {b.marketPrice}{b.winProb != null && ` · ~${Math.round(b.winProb * 100)} % de chances à ${b.bid}`} · note {fmt(b.player.avgNote)} <Status p={b.player} /></div>
                     </div>
                     <div className="flex w-full items-center gap-2 sm:w-auto">
                       <Input type="number" inputMode="numeric" className="w-20 text-right" aria-label={`Mise pour ${b.player.name}`} min={b.player.cote} value={bids[b.player.id] ?? b.bid} onChange={(e) => setBids({ ...bids, [b.player.id]: +e.target.value })} />

@@ -285,7 +285,9 @@ const MPGSTATS: &str = r#"{
      "s": {"a": 6.32, "n": 11, "g": 12, "tn": 0.64, "Oa": 5.95, "On": 29},
      "p": [{"n": 5, "e": 100, "D": 14, "s": 1}, {"e": 101, "D": 15}, {"n": 8, "e": 99, "D": 13, "g": 2}, {"n": 7, "e": 90, "D": 15}],
      "fo": [{"t": "I", "d": "Ischio", "dE": 1800000000, "e": 101}, {"t": "S", "e": 100}],
-     "a": {"a": 61.5}},
+     "a": {"a": 61.5, "n": 400, "m": 42, "M": 140, "D1a": 44, "Q1a": 50, "Q2a": 60, "Q3a": 72, "D9a": 90, "BR1": 80,
+           "n6": 200, "m6": 42, "M6": 120, "Q16": 48, "Q26": 57, "Q36": 68, "D96": 84, "BR16": 75,
+           "n8": 120, "Q28": 62, "Q38": 75, "n10": 9, "Q210": 70, "Q310": 80, "f": "2026-12-06"}},
     {"n": "Sans cote", "fp": "G", "c": 2},
     {"n": "Doué", "f": "Désiré", "fp": "MO", "c": 2, "r": 30, "fo": [{"t": "I", "d": "En reprise", "e": 101}]}
   ]
@@ -306,6 +308,13 @@ fn mpgstats_json() {
     assert_eq!(p.injury.as_deref(), Some("Ischio (4 sem.)"), "seule l'absence du prochain match compte");
     assert!(!availability(p).0);
     assert_eq!(p.auction_avg, Some(61.5));
+    // lois de prix par taille : toutes, 6, 8 ; pas 10 (moins de 20 achats)
+    let law = p.auction.unwrap();
+    assert_eq!(law[0].unwrap().q, [42.0, 44.0, 50.0, 60.0, 72.0, 90.0, 140.0]);
+    let l6 = law[1].unwrap();
+    assert_eq!((l6.n, l6.q[3], l6.q[4], l6.br1), (200, 57.0, 68.0, 0.75));
+    assert!(l6.q[1] >= l6.q[0] && l6.q[1] <= l6.q[2], "10e centile reconstruit entre min et Q1");
+    assert!(law[2].is_some() && law[3].is_none());
     // codes uniques dans le championnat, et incertain = disponible à moitié
     assert_eq!(d.players[1].club, "BRE");
     assert_eq!(availability(&d.players[1]), (true, 0.8));
@@ -1173,11 +1182,14 @@ fn mercato() {
     let (managers, picks, q, mu, sigma_b) = (env("MANAGERS", 0.0) as usize, env("PICKS", 15.0) as usize, env("Q", 0.55), env("MU", 0.1), env("SIGMA_B", 0.2));
     let pnoise = env("PNOISE", 0.4);
     let calib = std::env::var("CALIB").is_ok();
-    struct Strat { name: String, k: [f64; 3], pow: f64, margin: f64, est: f64, cap: f64, stars: usize, star_min: f64, lot: usize }
+    // MARKET=mpgstats : un autre manager veut le joueur avec la chance `br1` de la taille de ligue (MPG Stats),
+    // à un prix tiré dans la loi de ses prix payés ; sinon il reste à la cote
+    let mpg_market = std::env::var("MARKET").is_ok_and(|v| v == "mpgstats");
+    struct Strat { name: String, k: [f64; 3], pow: f64, margin: f64, est: f64, cap: f64, stars: usize, star_min: f64, lot: usize, target: f64, medk: f64 }
     let strats: Vec<Strat> = std::env::var("STRATS").unwrap().lines().filter(|l| !l.trim().is_empty()).map(|l| {
         let f: Vec<&str> = l.split('|').collect();
         let n = |i: usize| f[i].trim().parse::<f64>().unwrap();
-        Strat { name: f[0].trim().to_string(), k: [n(1), n(2), n(3)], pow: n(4), margin: n(5), est: n(6), cap: f.get(7).map_or(0.0, |_| n(7)), stars: f.get(8).map_or(0.0, |_| n(8)) as usize, star_min: f.get(9).map_or(0.0, |_| n(9)), lot: f.get(10).map_or(0.0, |_| n(10)) as usize }
+        Strat { name: f[0].trim().to_string(), k: [n(1), n(2), n(3)], pow: n(4), margin: n(5), est: n(6), cap: f.get(7).map_or(0.0, |_| n(7)), stars: f.get(8).map_or(0.0, |_| n(8)) as usize, star_min: f.get(9).map_or(0.0, |_| n(9)), lot: f.get(10).map_or(0.0, |_| n(10)) as usize, target: f.get(11).map_or(0.0, |_| n(11)), medk: f.get(12).map_or(0.0, |_| n(12)) }
     }).collect();
     let mut rng = Rng(0x2545_F491_4F6C_DD1D ^ (env("SEED", 0.0) as u64).wrapping_mul(0xD1B5_4A32_D192_ED03));
     let normal = |r: &mut Rng| (-2.0 * (1.0 - r.f()).ln()).sqrt() * (std::f64::consts::TAU * r.f()).cos();
@@ -1236,7 +1248,16 @@ fn mercato() {
                 // Prix = plus grosse mise. Un joueur visé est perdu pour le rachat ; les autres restent à la cote.
                 let mut tp: HashMap<&str, f64> = HashMap::new();
                 let mut taken: HashSet<&str> = HashSet::new();
-                if managers > 0 {
+                if mpg_market {
+                    for s in &pool {
+                        let law = price_law(s, managers.max(2) as u32);
+                        let p = match law {
+                            Some(l) if rng.f() < l.br1 => { taken.insert(s.p.id.as_str()); l.quantile(rng.f()).round().max(s.p.cote) }
+                            _ => s.p.cote,
+                        };
+                        tp.insert(s.p.id.as_str(), p);
+                    }
+                } else if managers > 0 {
                     for _ in 1..managers {
                         let mut v: Vec<(&Scored, f64)> = pool.iter().map(|s| (s, s.p.cote * (pnoise * normal(&mut rng)).exp())).collect();
                         v.sort_by(|a, b| b.1.total_cmp(&a.1));
@@ -1272,7 +1293,17 @@ fn mercato() {
                 let noise: HashMap<&str, f64> = pool.iter().map(|s| (s.p.id.as_str(), (valnoise * normal(&mut rng)).exp())).collect();
                 for (vi, st) in strats.iter().enumerate() {
                     let pv: Vec<Scored> = pool.iter().cloned().map(|mut s| { s.season_value = value(&s, st.k, st.pow) * noise[s.p.id.as_str()]; s }).collect();
-                    let est = |s: &Scored| (s.p.cote * ratio(s) * st.est).round().max(s.p.cote);
+                    // target > 0 : mise qui gagne avec cette chance d'après les prix MPG Stats (comme l'app) ;
+                    // medk > 0 : médiane MPG Stats × medk ; sinon cote × ratio × est. Repli : cote × ratio × est.
+                    let n = managers.max(2) as u32;
+                    let est = |s: &Scored| {
+                        let law = price_law(s, n);
+                        match law {
+                            Some(l) if st.target > 0.0 => bid_for(&l, l.br1, st.target, s.p.cote),
+                            Some(l) if st.medk > 0.0 => (l.q[3] * st.medk).round().max(s.p.cote),
+                            _ => (s.p.cote * ratio(s) * st.est).round().max(s.p.cote),
+                        }
+                    };
                     // plafond de cote (aucun joueur au-dessus) et stars imposées (les meilleures valeurs au-dessus de star_min)
                     let cap_ex: Vec<String> = pv.iter().filter(|s| st.cap > 0.0 && s.p.cote > st.cap).map(|s| s.p.id.clone()).collect();
                     let mut cand: Vec<&Scored> = pv.iter().filter(|s| st.stars > 0 && s.p.cote >= st.star_min).collect();
@@ -1408,4 +1439,32 @@ fn marge_selon_le_nombre_de_managers() {
     let m = |managers, style| estimate_prices(&pool, &Market { managers, budget: 500.0, rules: &rules, style, history: &[], rivals: &[] })[id];
     assert!(m(2, Style::Equilibre) < m(6, Style::Equilibre) && m(6, Style::Equilibre) < m(10, Style::Equilibre));
     assert!(m(8, Style::Prudent) < m(8, Style::Equilibre) && m(8, Style::Equilibre) < m(8, Style::Agressif));
+}
+
+#[test]
+fn mises_par_chance_de_gagner() {
+    let mut pool = pool();
+    let rules = SquadRules::default();
+    let id = "L1-florian-thauvin";
+    let cote = pool.iter().find(|s| s.p.id == id).unwrap().p.cote;
+    let law = |br1: f64| PriceLaw { n: 100, q: [cote, cote, cote * 1.1, cote * 1.3, cote * 1.6, cote * 2.0, cote * 3.0], br1 };
+    let set = |pool: &mut Vec<Scored>, br1: f64| pool.iter_mut().find(|s| s.p.id == id).unwrap().p.auction = Some([None, Some(law(br1)), None, None]);
+    let m = |style| Market { managers: 6, budget: 500.0, rules: &rules, style, history: &[], rivals: &[] };
+    // joueur que les autres achètent rarement : on mise la cote, et on gagne presque à coup sûr
+    set(&mut pool, 0.1);
+    let s = pool.iter().find(|s| s.p.id == id).unwrap().clone();
+    assert_eq!(estimate_prices(&pool, &m(Style::Equilibre))[id], cote);
+    assert!(win_prob(&s, &m(Style::Equilibre), cote).unwrap() >= 0.9);
+    // joueur très demandé : plus de chance visée = mise plus haute, et la chance croît avec la mise
+    set(&mut pool, 0.9);
+    let s = pool.iter().find(|s| s.p.id == id).unwrap().clone();
+    let (p, e, a) = (estimate_prices(&pool, &m(Style::Prudent))[id], estimate_prices(&pool, &m(Style::Equilibre))[id], estimate_prices(&pool, &m(Style::Agressif))[id]);
+    assert!(cote < p && p < e && e < a, "{cote} {p} {e} {a}");
+    let w = |b| win_prob(&s, &m(Style::Equilibre), b).unwrap();
+    assert!(w(cote) < w(e) && w(e) < w(a) && (w(e) - 0.6).abs() < 0.03, "{} {} {}", w(cote), w(e), w(a));
+    // sans prix MPG Stats : repli sur l'estimation par ratio, sans chance de gagner
+    pool.iter_mut().find(|s| s.p.id == id).unwrap().p.auction = None;
+    let s = pool.iter().find(|s| s.p.id == id).unwrap().clone();
+    assert!(win_prob(&s, &m(Style::Equilibre), cote).is_none());
+    assert!(estimate_prices(&pool, &m(Style::Equilibre))[id] >= cote);
 }

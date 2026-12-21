@@ -141,6 +141,18 @@ impl Style {
     /// (SIMULATIONS.md §2.7), marché calé sur les vrais mercatos : chaque autre manager vise ~15 joueurs, une mise
     /// sur deux à la cote. Meilleure marge : ≤ 0,9 à 2 managers, 1,0 à 6, 1,05 à 10, entre +0,1 et +0,27 pt
     /// par match face à l'ancienne marge fixe de 1,2. Prudent et agressif : 0,1 de moins ou de plus.
+    /// Chance de gagner chaque enchère visée, quand MPG Stats connaît les prix du joueur. Simulation du
+    /// 21/12/2026 sur un marché tiré des prix MPG Stats (SIMULATIONS.md §2.8) : 0,5 à 0,6 font le mieux
+    /// (+0,04 pt par match face à la marge, à 4, 6, 8 et 10 managers) ; à 0,8 et plus, on surpaie (−0,1 à −0,2).
+    fn target(self) -> f64 {
+        match self {
+            Self::Prudent => 0.5,
+            Self::Equilibre => 0.6,
+            Self::Agressif => 0.7,
+        }
+    }
+
+    /// Repli quand MPG Stats n'a pas de prix pour le joueur.
     fn margin(self, managers: u32) -> f64 {
         let base = 0.875 + 0.0175 * managers.clamp(2, 10) as f64;
         base + match self {
@@ -256,27 +268,94 @@ fn learned_ratios(history: &[PastSale]) -> Vec<(usize, Option<f64>)> {
         .collect()
 }
 
-/// Prix de marché estimé : cote × ratio observé sur MPG par ligne, × la marge du style (`Style::margin`).
+/// Loi des prix payés pour ce joueur dans les ligues MPG de la taille de la nôtre (MPG Stats, 6 semaines),
+/// en M€ sur un budget de 500, jamais sous la cote actuelle. Ligues de 6, 8 ou 10, sinon toutes tailles ;
+/// à 2 ou 4 managers, on prolonge la baisse observée entre 8 et 6.
+pub fn price_law(s: &Scored, managers: u32) -> Option<PriceLaw> {
+    let a = s.p.auction.as_ref()?;
+    let mut law = match managers {
+        0..=6 => a[1],
+        7..=8 => a[2],
+        _ => a[3],
+    }
+    .or(a[0])?;
+    if managers < 6
+        && let (Some(l6), Some(l8)) = (a[1], a[2])
+    {
+        let steps = (6 - managers.max(2)) as f64 / 2.0;
+        let r = (l6.q[3] / l8.q[3]).clamp(0.8, 1.0).powf(steps);
+        law.q.iter_mut().for_each(|q| *q *= r);
+        law.br1 *= (l6.br1 / l8.br1.max(1e-9)).clamp(0.5, 1.0).powf(steps);
+    }
+    law.q.iter_mut().for_each(|q| *q = q.max(s.p.cote));
+    Some(law)
+}
+
+/// Chance qu'un autre manager achète ce joueur : son taux d'achat au tour 1 dans les ligues de cette taille ;
+/// 0 quand on connaît tous les autres managers et qu'aucun ne cherche plus ce poste.
+fn rival_chance(s: &Scored, law: &PriceLaw, m: &Market) -> f64 {
+    let all_known = !m.rivals.is_empty() && m.rivals.len() as u32 + 1 >= m.managers;
+    if all_known && !m.rivals.iter().any(|r| r.need.get(&s.line).is_some_and(|n| *n > 0)) {
+        return 0.0;
+    }
+    law.br1
+}
+
+/// Chance de gagner avec cette mise (budget 500) : perdu seulement si un autre le veut et paie plus.
+fn p_win(law: &PriceLaw, rival: f64, bid: f64) -> f64 {
+    1.0 - rival * (1.0 - law.cdf(bid))
+}
+
+/// Plus petite mise (budget 500) qui gagne avec la chance `target` : la cote si les autres le veulent peu.
+pub fn bid_for(law: &PriceLaw, rival: f64, target: f64, cote: f64) -> f64 {
+    if rival <= 1.0 - target {
+        return cote;
+    }
+    law.quantile(1.0 - (1.0 - target) / rival).ceil().max(cote)
+}
+
+/// Chance de gagner le joueur avec cette mise, si MPG Stats connaît ses prix.
+pub fn win_prob(s: &Scored, m: &Market, bid: f64) -> Option<f64> {
+    let law = price_law(s, m.managers)?;
+    Some(p_win(&law, rival_chance(s, &law, m), bid * 500.0 / m.budget))
+}
+
+/// Mise à prévoir par joueur. Avec les prix MPG Stats : la mise qui gagne avec la chance visée par le style
+/// (`Style::target`) ; sinon cote × ratio observé sur MPG par ligne × marge (`Style::margin`). Corrigée par les
+/// prix déjà payés dans la draft et, à partir du 2e tour, par le budget des autres managers.
 pub fn estimate_prices(pool: &[Scored], m: &Market) -> HashMap<String, f64> {
     let scale = m.budget / 500.0;
     let ratios = learned_ratios(m.history);
     let floor = pool.iter().map(|s| s.p.cote).filter(|c| *c > 0.0).fold(f64::INFINITY, f64::min).min(m.budget);
+    let margin = m.style.margin(m.managers);
     let mut out = HashMap::new();
     for s in pool {
-        let mut ratio = market_ratio(s);
-        // prix moyen réellement payé sur ce joueur : il pèse plus que le ratio de sa ligne
-        if let Some(avg) = s.p.auction_avg.filter(|_| s.p.cote > 0.0) {
-            ratio = 0.3 * ratio + 0.7 * avg / s.p.cote;
-        }
-        // prix réellement payés dans cette ligue (ventes synchronisées), si on en a assez dans la tranche
-        if let Some(t) = TIERS.iter().position(|(lo, hi)| s.p.cote >= *lo && s.p.cote <= *hi)
-            && let (n, Some(med)) = ratios[t]
-            && n >= 3
-        {
-            let w = (n as f64 / 20.0).min(0.7);
-            ratio = ratio * (1.0 - w) + med * w;
-        }
-        let mut est = (s.p.cote * ratio * scale).max(rival_pressure(s, m.rivals)) * m.style.margin(m.managers);
+        // prix réellement payés dans cette draft, si on en a assez dans la tranche de cote
+        let hist = TIERS
+            .iter()
+            .position(|(lo, hi)| s.p.cote >= *lo && s.p.cote <= *hi)
+            .and_then(|t| match ratios[t] {
+                (n, Some(med)) if n >= 3 => Some(((n as f64 / 20.0).min(0.7), med)),
+                _ => None,
+            });
+        let base = match price_law(s, m.managers) {
+            Some(law) => {
+                let b = bid_for(&law, rival_chance(s, &law, m), m.style.target(), s.p.cote);
+                hist.map_or(b, |(w, med)| b * (1.0 - w) + s.p.cote * med * margin * w) * scale
+            }
+            None => {
+                let mut ratio = market_ratio(s);
+                // prix moyen réellement payé sur ce joueur : il pèse plus que le ratio de sa ligne
+                if let Some(avg) = s.p.auction_avg.filter(|_| s.p.cote > 0.0) {
+                    ratio = 0.3 * ratio + 0.7 * avg / s.p.cote;
+                }
+                if let Some((w, med)) = hist {
+                    ratio = ratio * (1.0 - w) + med * w;
+                }
+                s.p.cote * ratio * scale * margin
+            }
+        };
+        let mut est = base.max(rival_pressure(s, m.rivals) * margin);
         if let Some(c) = rival_ceiling(s, m, floor) {
             est = est.min(c);
         }
@@ -291,6 +370,9 @@ pub struct Bid {
     pub player: Scored,
     pub bid: f64,
     pub market_price: f64,
+    /// chance de gagner avec cette mise (prix MPG Stats), si on la connaît
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub win_prob: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -361,10 +443,9 @@ pub fn plan_bids(
     let mut bids: Vec<Bid> = res
         .players
         .iter()
-        .map(|p| Bid {
-            player: p.s.clone(),
-            bid: p.cost + (spread * p.s.season_value / total_val).floor(),
-            market_price: p.cost,
+        .map(|p| {
+            let bid = p.cost + (spread * p.s.season_value / total_val).floor();
+            Bid { player: p.s.clone(), bid, market_price: p.cost, win_prob: win_prob(&p.s, m, bid) }
         })
         .collect();
     bids.sort_by(|a, b| b.player.season_value.total_cmp(&a.player.season_value));
@@ -391,11 +472,7 @@ pub fn plan_bids(
             l,
             v.into_iter()
                 .take(5)
-                .map(|s| Bid {
-                    player: s.clone(),
-                    bid: price(s),
-                    market_price: price(s),
-                })
+                .map(|s| Bid { player: s.clone(), bid: price(s), market_price: price(s), win_prob: win_prob(s, m, price(s)) })
                 .collect(),
         );
     }

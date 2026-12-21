@@ -87,6 +87,22 @@ Modèle de marché du test `mercato` avec `MANAGERS` : chacun des autres manager
 (± 0,03 à 2 σ.) Moins il y a de managers, plus de joueurs partent à la cote, plus la marge doit être basse. Livré : `Style::margin(managers)` = 0,875 + 0,0175 × managers (0,91 à 2, 0,98 à 6, 1,05 à 10), prudent − 0,1, agressif + 0,1. L'estimation de l'app (avec `auctionAvg`) vaut 0,96 fois celle du simulateur (cote × ratio de ligne) sur les joueurs des vrais mercatos : les marges se transposent. Stars à la loterie : de pire en pire quand la ligue grossit.
 Limites : 2 ligues pour caler le marché ; tours 2 et suivants non simulés (le rachat se fait à la cote parmi les joueurs restants) ; les vrais managers ne choisissent pas qu'à la cote.
 
+### 2.8 Mises par chance de gagner, sur les prix MPG Stats (21/12/2026, 12 tirages × 2 graines par taille)
+MPG Stats publie, par joueur et par taille de ligue (6, 8, 10), les prix payés sur 6 semaines dans des milliers de ligues (quantiles, minimum, maximum) et le taux d'achat au tour 1 (champ `a` du JSON des championnats). Contrôle sur nos vrais mercatos (prix des autres au 1er tour) : 56 % sous la médiane des ligues de 6, 85 % sous le Q3, 94 % sous le 90e centile au Mercato express ; 47 / 72 / 87 % en Ligue des ratés (ligues de 10). Sur les 18 mises du 1er tour du Mercato express, la chance de gagner prévue (1 − taux d'achat × part des prix au-dessus de la mise) annonçait 15,1 enchères gagnées : 16 en vrai.
+Marché `MARKET=mpgstats` du test `mercato` : un autre manager veut le joueur avec la chance du taux d'achat au tour 1, à un prix tiré dans sa loi ; un joueur voulu est perdu pour le rachat, les autres restent à la cote. Stratégies `cible` (11e champ de `STRATS`) : la mise qui gagne avec cette chance (`bid_for`, comme l'app).
+Écart en pt/match contre la marge selon les managers (§2.7), graines 1 / 2 :
+
+| Managers | cible 0,4 | 0,5 | 0,6 | 0,65 | 0,7 | 0,8 | médiane × 1,0 | médiane × 1,15 |
+|---|---|---|---|---|---|---|---|---|
+| 4 | −0,01 / +0,01 | +0,04 / +0,04 | +0,04 / +0,05 | +0,05 / +0,03 | +0,03 / −0,01 | −0,10 / −0,12 | −0,05 | −0,22 |
+| 6 | +0,04 / +0,02 | +0,05 / +0,02 | +0,03 / +0,03 | +0,01 / 0,00 | −0,02 / −0,04 | −0,16 / −0,17 | −0,06 | −0,24 |
+| 8 | +0,02 / +0,01 | +0,02 / +0,05 | +0,01 / +0,04 | −0,02 / 0,00 | −0,06 / −0,04 | −0,17 / −0,18 | −0,06 | −0,21 |
+| 10 | +0,06 / +0,04 | +0,08 / +0,05 | +0,05 / +0,04 | +0,03 / +0,03 | −0,01 / +0,01 | −0,13 / −0,13 | −0,06 | −0,19 |
+
+(± 0,02 à 0,04 à 2 σ.) Viser 0,5 à 0,6 fait le mieux à toutes les tailles ; viser haut surpaie les joueurs disputés. Livré : prudent 0,5, équilibre 0,6, agressif 0,7 (`Style::target`), la marge ne sert plus que de repli pour les joueurs sans prix MPG Stats.
+Dans l'ancien marché fait main (§2.7), les mêmes cibles perdent (−0,03 à −0,47) : il fait payer les joueurs disputés bien moins cher que les vrais prix MPG Stats. On retient le marché MPG Stats, contrôlé sur les vrais mercatos ci-dessus.
+Limites : les autres managers sont indépendants entre eux et sans contrainte de budget ; une enchère perdue se rattrape à la cote parmi les joueurs restants (vrai en Ligue des ratés, faux au tour 2 du Mercato express) ; prix de décembre appliqués à un mercato de la 5e journée.
+
 ## 3. Limites
 - Prix du mercato simulés par un modèle, pas observés. La marge de 1,2 est calée sur ce modèle.
 - Le simulateur testait cote × ratio × 1,2, pas exactement l'ancien estimateur.
@@ -97,5 +113,5 @@ Limites : 2 ligues pour caler le marché ; tours 2 et suivants non simulés (le 
 ```
 BACKTEST_DIR=<dossier des JSON> cargo test --release <nom> --ignored --nocapture
 ```
-`mercato` : `STRATS` (une ligne par stratégie : `nom|kD|kM|kA|puissance|marge|estim|plafond cote|nb stars|cote min star|nb stars à la loterie`), `DRAFTS`, `SIGMA`, `HYPE`, `VALNOISE`, `SEED`, `MANAGERS`, `PICKS`, `Q`, `MU`, `SIGMA_B`, `PNOISE`, `CALIB` (marché des vrais mercatos, §2.7).
+`mercato` : `STRATS` (une ligne par stratégie : `nom|kD|kM|kA|puissance|marge|estim|plafond cote|nb stars|cote min star|nb stars à la loterie`), `DRAFTS`, `SIGMA`, `HYPE`, `VALNOISE`, `SEED`, `MANAGERS`, `PICKS`, `Q`, `MU`, `SIGMA_B`, `PNOISE`, `CALIB` (marché des vrais mercatos, §2.7), `MARKET=mpgstats` (§2.8) ; champs 12 et 13 de `STRATS` : chance visée, multiple de la médiane MPG Stats.
 `simulation` : `WAVE_SPEC`, `SEED`, `GOAL_PRIOR`, `SIM_MODE=tournoi`.

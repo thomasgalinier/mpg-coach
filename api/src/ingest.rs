@@ -224,6 +224,7 @@ pub fn parse_players(rows: &[Row], league: League) -> ParseReport {
             news_flag: None,
             auction_avg: None,
             mpg_id: None,
+            auction: None,
             name,
         });
     }

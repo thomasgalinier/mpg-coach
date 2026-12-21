@@ -59,14 +59,14 @@ cd web && npm i && npm run dev                         # front sur :5173, proxy 
 - **Valeur saison** = (note lissée − 4,5 + buts par match) × taux de titularisation, ×0,6 si le joueur est indisponible.
 - **Tournoi** : un sac à dos multi-contraintes en programmation linéaire en nombres entiers. Environ 3 ms pour 330 joueurs.
 - **Enchères** :
-  - Prix estimé = cote × ratio prix/cote de la ligne observé sur MPG (plus pour les cotes ≥ 30 et ≥ 40). Quand MPG Stats connaît le prix moyen réellement payé aux enchères MPG, il compte pour 70 % du ratio.
+  - Mise par chance de gagner : MPG Stats donne, pour chaque joueur et chaque taille de ligue (6, 8, 10), les prix payés sur 6 semaines et son taux d'achat au tour 1. Chance de gagner = 1 − taux d'achat × part des prix au-dessus de la mise. L'app mise le minimum pour gagner avec 50 % (prudent), 60 % (équilibré) ou 70 % (agressif) de chances, et l'affiche à côté de chaque mise.
+  - Sans prix MPG Stats : cote × ratio prix/cote de la ligne observé sur MPG (plus pour les cotes ≥ 30 et ≥ 40), le prix moyen MPG comptant pour 70 % du ratio, × une marge selon le nombre de managers (0,91 à 2, 0,98 à 6, 1,05 à 10 ; prudent − 0,1, agressif + 0,1).
   - Ce prix est mélangé avec le ratio médian prix/cote observé dans la ligue (ventes synchronisées), par tranche de cote.
   - À partir du 2e tour, les autres managers comptent : un manager actif mise à peu près son budget restant par place à remplir ; celui qui a tout payé à la cote est ignoré ; on ne mise jamais plus que ce que le plus riche peut payer.
-  - Marge selon le nombre de managers : 0,91 à 2, 0,98 à 6, 1,05 à 10 en équilibré ; prudent 0,1 de moins, agressif 0,1 de plus.
   - Le même sac à dos est ensuite résolu sur les besoins restants. Le surplus est réparti sur les cibles, et 20 % sont gardés en réserve.
 - **Compo** : un tri par `indice − (1 − proba de jouer) × 2,2` pour chaque ligne, sur les 7 formations MPG.
 
-Les poids sont dans `DEFAULT_WEIGHTS` (scoring) et dans `Style::margin` (enchères).
+Les poids sont dans `DEFAULT_WEIGHTS` (scoring) et dans `Style::target` et `Style::margin` (enchères).
 
 ## API
 
