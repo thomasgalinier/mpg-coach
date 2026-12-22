@@ -216,6 +216,8 @@ pub struct Market<'a> {
     pub history: &'a [PastSale],
     /// les autres managers de la draft, connus par leurs achats (vide au 1er tour)
     pub rivals: &'a [Rival],
+    /// sac à dos du plan : part de valeur d'un remplaçant [2e gardien, champ], valeur par M€ de prix
+    pub knapsack: ([f64; 2], f64),
 }
 
 /// Un autre manager de la draft : ce qu'il lui reste, ce qu'il doit encore acheter par ligne.
@@ -433,8 +435,9 @@ fn squad_needs(rules: &SquadRules, owned: &[Scored]) -> HashMap<Line, u32> {
 /// Test `mercato` (prix MPG Stats, cotes au coup d'envoi de la J5, 2 graines) : +0,17 / +0,19 pt par match
 /// à 6 managers, +0,16 / +0,17 à 8, +0,12 / +0,12 à 10, et +0,13 à +0,21 sans bruit sur la valeur.
 /// Remplaçants à 0,3 sans bonus de prix : −0,01 ; remplaçants à 0 : gros gain à 6 mais rien à 10.
-const PLAN_BENCH: [f64; 2] = [0.05, 0.15];
-const PLAN_COST_BONUS: f64 = 0.01;
+/// Test `mercato_tours` (plusieurs tours, autres managers simulés) : remplaçants à 0,15 + bonus 0,01 font
+/// −0,05 pt par match à 8 et 10 managers, égalité à 6. Les deux tests se contredisent : on garde la pleine valeur.
+pub const PLAN_KNAPSACK: ([f64; 2], f64) = ([1.0, 1.0], 0.0005);
 
 pub fn plan_bids(
     pool: &[Scored],
@@ -470,11 +473,11 @@ pub fn plan_bids(
         locked: &locked,
         excluded: &excluded,
         max_per_club: 0,
-        bench_weight: PLAN_BENCH,
-        cost_bonus: PLAN_COST_BONUS,
+        bench_weight: m.knapsack.0,
+        cost_bonus: m.knapsack.1,
     });
     res.players.retain(|p| !owned_ids.contains(p.s.p.id.as_str()));
-    let counted = |p: &Picked| p.s.season_value * if p.starter { 1.0 } else { PLAN_BENCH[(p.s.line != Line::G) as usize] };
+    let counted = |p: &Picked| p.s.season_value * if p.starter { 1.0 } else { m.knapsack.0[(p.s.line != Line::G) as usize] };
 
     // Mise conseillée = prix estimé + une part du surplus, répartie selon la valeur comptée (un remplaçant
     // n'en reçoit presque pas) ; 20 % gardés en réserve.

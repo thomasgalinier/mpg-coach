@@ -488,6 +488,7 @@ async fn auction(State(st): S, Path(l): Path<String>, Json(b): Json<AuctionBody>
             style: b.style.unwrap_or(Style::Equilibre),
             history: &history,
             rivals: &rivals,
+            knapsack: PLAN_KNAPSACK,
         };
         plan_bids(
             &pool,

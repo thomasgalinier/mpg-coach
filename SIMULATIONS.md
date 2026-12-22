@@ -116,8 +116,21 @@ Correction du banc d'essai au passage : les cotes et les lois de prix étaient c
 | 8 | −0,01 | +0,09 / +0,10 | **+0,16 / +0,17** | +0,13 / +0,13 |
 | 10 | −0,01 | +0,07 / +0,06 | **+0,12 / +0,12** | −0,01 / +0,02 |
 
-(± 0,02 à 2 σ ; banc = part de valeur d'un remplaçant de champ, le 2e gardien en garde un tiers.) Sans bruit sur notre valeur (`VALNOISE=0`), banc 0,15 + prix 0,01 fait encore +0,13 (6 managers) et +0,21 (10) ; le prix seul ne fait plus rien, et le banc seul à 0,3 perd 0,08. Livré dans `plan_bids` : remplaçant de champ 0,15, 2e gardien 0,05, bonus 0,01 par M€ ; le surplus est réparti selon la même valeur comptée, et les joueurs déjà achetés prennent leur place de titulaire. Le sac à dos du tournoi n'a pas changé (non testé).
+(± 0,02 à 2 σ ; banc = part de valeur d'un remplaçant de champ, le 2e gardien en garde un tiers.) Sans bruit sur notre valeur (`VALNOISE=0`), banc 0,15 + prix 0,01 fait encore +0,13 (6 managers) et +0,21 (10) ; le prix seul ne fait plus rien, et le banc seul à 0,3 perd 0,08. **Retiré le 22/12/2026** : le test sur plusieurs tours (`mercato_tours`, ci-dessous) ne le confirme pas. Livré un temps dans `plan_bids` : remplaçant de champ 0,15, 2e gardien 0,05, bonus 0,01 par M€ ; le surplus est réparti selon la même valeur comptée, et les joueurs déjà achetés prennent leur place de titulaire. Le sac à dos du tournoi n'a pas changé (non testé).
 Limites : marché MPG Stats simulé, un seul tour suivi d'un rachat à la cote ; lois de prix mises à l'échelle de la cote d'époque, pas observées à cette date.
+
+### 2.11 Mercato complet sur plusieurs tours (22/12/2026, test `mercato_tours`, 1 200 mercatos par taille)
+Tours d'enchères à l'aveugle jusqu'à ce que tout le monde ait son effectif, puis saison contre chacun des autres managers. Notre équipe suit `plan_bids` à chaque tour (prix payés, budget des autres). Les autres : meilleures cotes (bruitées) de leurs postes ; tour 1 = mise tirée dans la loi de prix MPG Stats, ensuite reste par place × cote / cote moyenne visée ; 20 % misent la cote.
+
+Écart en pt/match contre « remplaçants 0,15 + prix 0,01 » (± 2 σ par mercato) :
+
+| Managers | pleine valeur (avant) | banc 0,3 + prix 0,005 | banc 0 + prix 0,01 | Prudent | Agressif |
+|---|---|---|---|---|---|
+| 6 | +0,01 ± 0,01 | −0,03 | +0,02 | +0,04 | −0,06 |
+| 8 | **+0,05** ± 0,02 | −0,01 | −0,05 | −0,07 | −0,06 |
+| 10 | **+0,06** ± 0,01 | −0,02 | −0,07 | +0,03 | −0,03 |
+
+Contredit le test à un tour (§2.10). Le comportement des autres managers après le tour 1 est inventé et le classement en dépend (Prudent gagne à 6 et 10, perd à 8) : retour à la pleine valeur, à trancher sur les vrais mercatos. Seul point constant : Agressif perd.
 
 ### 2.9 Atouts (21/12/2026, `simulation` avec ATOUTS=1, 13 200 matchs, vraies notes des 4 championnats)
 Même compo que la référence, plus un atout, contre la référence sans atout (gain ± 2 σ) :

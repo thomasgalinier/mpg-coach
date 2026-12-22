@@ -9,7 +9,7 @@ Pas de jalon : on joue le plus de mercatos possible, on analyse après chacun, o
 2. Après chaque mercato : `python3 api/scripts/mercato_report.py`. Il compare les enchères gagnées prévues aux réelles et les prix des autres aux quantiles MPG Stats. Régler ensuite `Style::target` et l'estimation.
 3. Revalider `rival_pressure` (référence 20, détection des passifs) : calé sur 15 ventes d'une seule ligue (LIGA, 6 managers).
 4. Vérifier l'estimateur réel contre le modèle simulé (le simulateur testait cote × ratio × 1,2, pas exactement l'estimateur).
-5. Remplaçants à 0,15 et bonus de prix 0,01 (`PLAN_BENCH`, `PLAN_COST_BONUS`, livrés le 22/12/2026) : vérifier au prochain mercato que le 2e gardien et le banc partent près de la cote, et que le surplus va aux titulaires disputés.
+5. Remplaçants et bonus de prix (`PLAN_KNAPSACK`) : les tests à un tour et sur plusieurs tours se contredisent (SIMULATIONS §2.10 et 2.11), retour à la pleine valeur. Caler les autres managers de `mercato_tours` sur les vrais mercatos (`mercato_log`), puis retrancher.
 6. Les §2.4 à 2.8 de `SIMULATIONS.md` ont été mesurés avec les cotes d'aujourd'hui (fuite) : relancer la cible des mises (`Style::target`) et la taille d'effectif avec les cotes d'époque.
 
 ## 2. Synchro MPG, une fois la saison lancée
