@@ -25,6 +25,8 @@ fn tournament(pool: &[Scored], budget: f64, locked: &[String], excluded: &[Strin
         locked,
         excluded,
         max_per_club: 0,
+        bench_weight: [1.0, 1.0],
+        cost_bonus: 0.0005,
     })
 }
 
@@ -1066,7 +1068,7 @@ fn effectif_tournoi() {
                 .iter()
                 .map(|(_, v)| {
                     let p: Vec<Scored> = pool.iter().cloned().map(|mut s| { s.season_value = v(&s); s }).collect();
-                    let r = optimize_squad(SquadInput { pool: &p, budget: 250.0, rules: &rules, price: &|s| s.p.cote, locked: &[], excluded: &[], max_per_club: 3 });
+                    let r = optimize_squad(SquadInput { pool: &p, budget: 250.0, rules: &rules, price: &|s| s.p.cote, locked: &[], excluded: &[], max_per_club: 3, bench_weight: [1.0, 1.0], cost_bonus: 0.0005 });
                     assert!(r.feasible, "{f} J{d} {} joueurs, {} dispo, cote moy {:.1}", p.len(), p.iter().filter(|s| s.available).count(), p.iter().map(|s| s.p.cote).sum::<f64>() / p.len() as f64);
                     r.players.into_iter().map(|x| x.s.p.id).collect()
                 })
@@ -1337,11 +1339,11 @@ fn mercato() {
     // MARKET=mpgstats : un autre manager veut le joueur avec la chance `br1` de la taille de ligue (MPG Stats),
     // à un prix tiré dans la loi de ses prix payés ; sinon il reste à la cote
     let mpg_market = std::env::var("MARKET").is_ok_and(|v| v == "mpgstats");
-    struct Strat { name: String, k: [f64; 3], pow: f64, margin: f64, est: f64, cap: f64, stars: usize, star_min: f64, lot: usize, target: f64, medk: f64 }
+    struct Strat { name: String, k: [f64; 3], pow: f64, margin: f64, est: f64, cap: f64, stars: usize, star_min: f64, lot: usize, target: f64, medk: f64, bw: [f64; 2], cb: f64 }
     let strats: Vec<Strat> = std::env::var("STRATS").unwrap().lines().filter(|l| !l.trim().is_empty()).map(|l| {
         let f: Vec<&str> = l.split('|').collect();
         let n = |i: usize| f[i].trim().parse::<f64>().unwrap();
-        Strat { name: f[0].trim().to_string(), k: [n(1), n(2), n(3)], pow: n(4), margin: n(5), est: n(6), cap: f.get(7).map_or(0.0, |_| n(7)), stars: f.get(8).map_or(0.0, |_| n(8)) as usize, star_min: f.get(9).map_or(0.0, |_| n(9)), lot: f.get(10).map_or(0.0, |_| n(10)) as usize, target: f.get(11).map_or(0.0, |_| n(11)), medk: f.get(12).map_or(0.0, |_| n(12)) }
+        Strat { name: f[0].trim().to_string(), k: [n(1), n(2), n(3)], pow: n(4), margin: n(5), est: n(6), cap: f.get(7).map_or(0.0, |_| n(7)), stars: f.get(8).map_or(0.0, |_| n(8)) as usize, star_min: f.get(9).map_or(0.0, |_| n(9)), lot: f.get(10).map_or(0.0, |_| n(10)) as usize, target: f.get(11).map_or(0.0, |_| n(11)), medk: f.get(12).map_or(0.0, |_| n(12)), bw: [f.get(14).map_or(1.0, |_| n(14)), f.get(13).map_or(1.0, |_| n(13))], cb: f.get(15).map_or(0.0005, |_| n(15)) }
     }).collect();
     let mut rng = Rng(0x2545_F491_4F6C_DD1D ^ (env("SEED", 0.0) as u64).wrapping_mul(0xD1B5_4A32_D192_ED03));
     let normal = |r: &mut Rng| (-2.0 * (1.0 - r.f()).ln()).sqrt() * (std::f64::consts::TAU * r.f()).cos();
@@ -1467,13 +1469,15 @@ fn mercato() {
                     lc.sort_by(|a, b| b.season_value.total_cmp(&a.season_value));
                     let lot: HashSet<String> = lc.iter().take(st.lot).map(|s| s.p.id.clone()).collect();
                     let est = |s: &Scored| if lot.contains(&s.p.id) { s.p.cote + 1.0 } else { est(s) };
-                    let r1 = optimize_squad(SquadInput { pool: &pv, budget: 500.0, rules: &rules, price: &est, locked: &star_lock, excluded: &cap_ex, max_per_club: 0 });
+                    let r1 = optimize_squad(SquadInput { pool: &pv, budget: 500.0, rules: &rules, price: &est, locked: &star_lock, excluded: &cap_ex, max_per_club: 0, bench_weight: st.bw, cost_bonus: st.cb });
                     if !r1.feasible { diag[vi].3 += 1; continue }
                     let mut bids: Vec<(String, f64)> = if st.margin == 0.0 {
                         let surplus = (500.0 - r1.total_cost).max(0.0);
                         let spread = surplus - (surplus * 0.2).round();
-                        let tv = r1.players.iter().map(|p| p.s.season_value).sum::<f64>().max(1e-9);
-                        r1.players.iter().map(|p| (p.s.p.id.clone(), p.cost + (spread * p.s.season_value / tv).floor())).collect()
+                        // surplus réparti selon la valeur comptée : pleine pour un titulaire, `bw` pour un remplaçant
+                        let cv = |p: &Picked| p.s.season_value * if p.starter { 1.0 } else { st.bw[(p.s.line != Line::G) as usize] };
+                        let tv = r1.players.iter().map(cv).sum::<f64>().max(1e-9);
+                        r1.players.iter().map(|p| (p.s.p.id.clone(), p.cost + (spread * cv(p) / tv).floor())).collect()
                     } else {
                         r1.players.iter().map(|p| (p.s.p.id.clone(), (p.cost * st.margin).round())).collect()
                     };
@@ -1489,10 +1493,10 @@ fn mercato() {
                         .chain(taken.iter().filter(|id| !paid.contains_key(*id)).map(|id| id.to_string())).collect();
                     let r2 = if locked.len() == 20 { r1.clone() } else {
                         let price = |s: &Scored| *paid.get(s.p.id.as_str()).unwrap_or(&tp[s.p.id.as_str()]);
-                        let mut r = optimize_squad(SquadInput { pool: &pv, budget: 500.0, rules: &rules, price: &price, locked: &locked, excluded: &excl, max_per_club: 0 });
+                        let mut r = optimize_squad(SquadInput { pool: &pv, budget: 500.0, rules: &rules, price: &price, locked: &locked, excluded: &excl, max_per_club: 0, bench_weight: st.bw, cost_bonus: st.cb });
                         if !r.feasible {
                             diag[vi].3 += 1;
-                            r = optimize_squad(SquadInput { pool: &pv, budget: 1e9, rules: &rules, price: &price, locked: &locked, excluded: &excl, max_per_club: 0 });
+                            r = optimize_squad(SquadInput { pool: &pv, budget: 1e9, rules: &rules, price: &price, locked: &locked, excluded: &excl, max_per_club: 0, bench_weight: st.bw, cost_bonus: st.cb });
                         }
                         r
                     };

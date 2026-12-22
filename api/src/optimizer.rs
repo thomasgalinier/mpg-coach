@@ -18,7 +18,14 @@ pub struct SquadInput<'a> {
     pub excluded: &'a [String],
     /// max de joueurs d'un même club (0 = libre)
     pub max_per_club: u32,
+    /// part de sa valeur que garde un remplaçant : [2e gardien, joueur de champ] ([1, 1] : tous comptent pareil)
+    pub bench_weight: [f64; 2],
+    /// valeur ajoutée par M€ de prix (0,0005 : simple départage des égalités)
+    pub cost_bonus: f64,
 }
+
+/// Titulaires comptés par le sac à dos : 1 G, 3 à 5 D, 3 à 5 M, 1 à 3 A, 10 joueurs de champ (REGLES §2).
+const STARTERS: [(Line, f64, f64); 4] = [(Line::G, 1.0, 1.0), (Line::D, 3.0, 5.0), (Line::M, 3.0, 5.0), (Line::A, 1.0, 3.0)];
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -26,6 +33,8 @@ pub struct Picked {
     #[serde(flatten)]
     pub s: Scored,
     pub cost: f64,
+    /// compté comme titulaire par le sac à dos (sinon remplaçant, à `bench_weight` de sa valeur)
+    pub starter: bool,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -57,13 +66,30 @@ pub fn optimize_squad(inp: SquadInput) -> SquadResult {
         .collect();
     let costs: Vec<f64> = cands.iter().map(|s| (inp.price)(s)).collect();
 
+    // y : part titulaire du joueur (continue : à x entier, l'optimum la met à 0 ou 1, les meilleurs de chaque ligne)
+    let depth = inp.bench_weight != [1.0, 1.0];
+    let ys: Vec<Variable> = if depth { cands.iter().map(|_| vars.add(variable().min(0.0).max(1.0))).collect() } else { vec![] };
+    let w = |s: &Scored| inp.bench_weight[(s.line != Line::G) as usize];
     let objective: Expression = xs
         .iter()
         .zip(&cands)
         .zip(&costs)
-        .map(|((x, s), c)| (s.season_value + c * 0.0005) * *x)
-        .sum();
+        .map(|((x, s), c)| (s.season_value * if depth { w(s) } else { 1.0 } + c * inp.cost_bonus) * *x)
+        .sum::<Expression>()
+        + ys.iter().zip(&cands).map(|(y, s)| s.season_value * (1.0 - w(s)) * *y).sum::<Expression>();
     let mut model = vars.maximise(objective).using(microlp);
+    if depth {
+        for (x, y) in xs.iter().zip(&ys) {
+            model.add_constraint((Expression::from(*y) - *x).leq(0.0));
+        }
+        for (l, lo, hi) in STARTERS {
+            let e: Expression = ys.iter().zip(&cands).filter(|(_, s)| s.line == l).map(|(y, _)| Expression::from(*y)).sum();
+            model.add_constraint(e.clone().geq(lo));
+            model.add_constraint(e.leq(hi));
+        }
+        let field: Expression = ys.iter().zip(&cands).filter(|(_, s)| s.line != Line::G).map(|(y, _)| Expression::from(*y)).sum();
+        model.add_constraint(field.eq(10.0));
+    }
 
     let budget: Expression = xs.iter().zip(&costs).map(|(x, c)| *c * *x).sum();
     model.add_constraint(budget.leq(inp.budget));
@@ -105,11 +131,12 @@ pub fn optimize_squad(inp: SquadInput) -> SquadResult {
     };
     let Ok(sol) = model.solve() else { return out };
     out.feasible = true;
-    for ((x, s), c) in xs.iter().zip(&cands).zip(&costs) {
+    for (i, ((x, s), c)) in xs.iter().zip(&cands).zip(&costs).enumerate() {
         if sol.value(*x) > 0.5 {
             out.players.push(Picked {
                 s: (*s).clone(),
                 cost: *c,
+                starter: !depth || sol.value(ys[i]) > 0.5,
             });
         }
     }
@@ -401,6 +428,14 @@ fn squad_needs(rules: &SquadRules, owned: &[Scored]) -> HashMap<Line, u32> {
     needs
 }
 
+/// Valeur gardée par un remplaçant dans le plan d'enchères : [2e gardien, joueur de champ], et valeur
+/// ajoutée par M€ de prix estimé (le marché sait des choses que notre valeur saison ignore).
+/// Test `mercato` (prix MPG Stats, cotes au coup d'envoi de la J5, 2 graines) : +0,17 / +0,19 pt par match
+/// à 6 managers, +0,16 / +0,17 à 8, +0,12 / +0,12 à 10, et +0,13 à +0,21 sans bruit sur la valeur.
+/// Remplaçants à 0,3 sans bonus de prix : −0,01 ; remplaçants à 0 : gros gain à 6 mais rien à 10.
+const PLAN_BENCH: [f64; 2] = [0.05, 0.15];
+const PLAN_COST_BONUS: f64 = 0.01;
+
 pub fn plan_bids(
     pool: &[Scored],
     m: &Market,
@@ -412,38 +447,45 @@ pub fn plan_bids(
     let price = |s: &Scored| *prices.get(&s.p.id).unwrap_or(&s.p.cote);
     let needs = squad_needs(m.rules, owned);
     let to_buy: u32 = needs.values().sum();
+    // les joueurs déjà achetés sont dans le sac à dos, gratuits et imposés : ils prennent leur place de titulaire
+    let has = |l: Line| owned.iter().filter(|o| o.line == l).count() as u32;
+    let total: HashMap<Line, u32> = needs.iter().map(|(l, n)| (*l, n + has(*l))).collect();
     let rules = SquadRules {
-        min: needs.clone(),
-        max: needs.clone(),
-        size_min: to_buy,
-        size_max: to_buy,
+        min: total.clone(),
+        max: total,
+        size_min: to_buy + owned.len() as u32,
+        size_max: to_buy + owned.len() as u32,
     };
-    let mut excluded: Vec<String> = unavailable.to_vec();
-    excluded.extend(owned.iter().map(|o| o.p.id.clone()));
-    let res = optimize_squad(SquadInput {
-        pool,
+    let owned_ids: HashSet<&str> = owned.iter().map(|o| o.p.id.as_str()).collect();
+    let mut all: Vec<Scored> = pool.iter().filter(|s| !owned_ids.contains(s.p.id.as_str())).cloned().collect();
+    all.extend(owned.iter().cloned());
+    let locked: Vec<String> = owned.iter().map(|o| o.p.id.clone()).collect();
+    let cost = |s: &Scored| if owned_ids.contains(s.p.id.as_str()) { 0.0 } else { price(s) };
+    let excluded: Vec<String> = unavailable.to_vec();
+    let mut res = optimize_squad(SquadInput {
+        pool: &all,
         budget: budget_left,
         rules: &rules,
-        price: &price,
-        locked: &[],
+        price: &cost,
+        locked: &locked,
         excluded: &excluded,
         max_per_club: 0,
+        bench_weight: PLAN_BENCH,
+        cost_bonus: PLAN_COST_BONUS,
     });
+    res.players.retain(|p| !owned_ids.contains(p.s.p.id.as_str()));
+    let counted = |p: &Picked| p.s.season_value * if p.starter { 1.0 } else { PLAN_BENCH[(p.s.line != Line::G) as usize] };
 
-    // Mise conseillée = prix estimé + une part du surplus, répartie selon la valeur ; 20 % gardés en réserve.
+    // Mise conseillée = prix estimé + une part du surplus, répartie selon la valeur comptée (un remplaçant
+    // n'en reçoit presque pas) ; 20 % gardés en réserve.
     let surplus = (budget_left - res.total_cost).max(0.0);
     let spread = surplus - (surplus * 0.2).round();
-    let total_val = res
-        .players
-        .iter()
-        .map(|p| p.s.season_value)
-        .sum::<f64>()
-        .max(1e-9);
+    let total_val = res.players.iter().map(counted).sum::<f64>().max(1e-9);
     let mut bids: Vec<Bid> = res
         .players
         .iter()
         .map(|p| {
-            let bid = p.cost + (spread * p.s.season_value / total_val).floor();
+            let bid = p.cost + (spread * counted(p) / total_val).floor();
             Bid { player: p.s.clone(), bid, market_price: p.cost, win_prob: win_prob(&p.s, m, bid) }
         })
         .collect();
@@ -451,7 +493,7 @@ pub fn plan_bids(
 
     // Plans B : meilleurs rapports valeur/prix non retenus, par ligne encore à compléter.
     let chosen: HashSet<&str> = res.players.iter().map(|p| p.s.p.id.as_str()).collect();
-    let excl: HashSet<&str> = excluded.iter().map(String::as_str).collect();
+    let excl: HashSet<&str> = excluded.iter().map(String::as_str).chain(owned_ids.iter().copied()).collect();
     let mut backups = HashMap::new();
     for l in Line::ALL {
         if needs[&l] == 0 {

@@ -103,6 +103,17 @@ struct Player {
     #[serde(default)]
     fo: Vec<Absence>,
     a: Option<Auction>,
+    /// changements de cote : date, ancienne et nouvelle cote (sert au backtest)
+    #[serde(default)]
+    #[cfg_attr(not(test), allow(dead_code))]
+    rh: Vec<CoteChange>,
+}
+#[derive(Deserialize)]
+#[cfg_attr(not(test), allow(dead_code))]
+struct CoteChange {
+    d: i64,
+    f: f64,
+    t: f64,
 }
 /// Saison en cours ; préfixe O = saison passée, S = série récente.
 #[derive(Deserialize, Default)]
@@ -516,7 +527,8 @@ pub fn backtest_samples(bytes: &[u8], l: League, first_day: i64) -> Result<Vec<S
 
 #[cfg(test)]
 /// Pareil sur la saison `back` saisons avant la saison en cours. Seuls les joueurs encore
-/// dans le championnat sont dans le JSON, et leur cote est celle d'aujourd'hui.
+/// dans le championnat sont dans le JSON, et leur cote est celle d'aujourd'hui. Saison en cours : cote
+/// du coup d'envoi de la journée (historique `rh`), lois de prix MPG Stats mises à la même échelle.
 pub fn backtest_samples_season(bytes: &[u8], l: League, first_day: i64, back: i64) -> Result<Vec<Sample>> {
     let mut d: Dump = serde_json::from_slice(bytes).context("JSON MPG Stats illisible")?;
     // les matchs des saisons passées ont une journée négative (`D: -36` pour la J36)
@@ -576,7 +588,14 @@ pub fn backtest_samples_season(bytes: &[u8], l: League, first_day: i64, back: i6
         let Some(position) = Position::parse(&p.fp) else { continue };
         let (prev_avg_note, prev_nb_notes) = prev_season(p, &season_of, season);
         let perfs: Vec<&Perf> = p.p.iter().filter(|x| events.contains_key(&x.e)).collect();
+        let now_cote = p.r.unwrap_or(0.0);
         for day in first_day..=last {
+            // cote au coup d'envoi de la journée : on défait les changements faits après
+            let kickoff = events.values().filter(|e| e.d == day).map(|e| e.date).min().unwrap_or(i64::MAX);
+            let mut rh: Vec<&CoteChange> = if back == 0 { p.rh.iter().filter(|c| c.d > kickoff).collect() } else { vec![] };
+            rh.sort_by_key(|c| -c.d);
+            let cote = rh.last().map_or(now_cote, |c| c.f);
+            let k = if now_cote > 0.0 && cote > 0.0 { cote / now_cote } else { 1.0 };
             let mut before: Vec<&Perf> = perfs.iter().copied().filter(|x| x.day < day).collect();
             if before.is_empty() {
                 continue;
@@ -592,7 +611,7 @@ pub fn backtest_samples_season(bytes: &[u8], l: League, first_day: i64, back: i6
                 club_logo: None,
                 club_jersey: None,
                 position,
-                cote: p.r.unwrap_or(0.0),
+                cote,
                 avg_note: notes.iter().sum::<f64>() / notes.len().max(1) as f64,
                 nb_notes: notes.len() as u32,
                 prev_avg_note,
@@ -610,9 +629,14 @@ pub fn backtest_samples_season(bytes: &[u8], l: League, first_day: i64, back: i6
                     p.fo.iter().filter(|a| a.e == e.i).find_map(|a| injury_str(a, ts(e.date - 86_400)))
                 }),
                 news_flag: None,
-                auction_avg: p.a.as_ref().and_then(Auction::avg),
+                auction_avg: p.a.as_ref().and_then(Auction::avg).map(|a| a * k),
                 mpg_id: None,
-                auction: p.a.as_ref().and_then(Auction::laws),
+                auction: p.a.as_ref().and_then(Auction::laws).map(|ls| {
+                    ls.map(|l| l.map(|mut l| {
+                        l.q.iter_mut().for_each(|q| *q *= k);
+                        l
+                    }))
+                }),
             };
             let now = perfs.iter().find(|x| x.day == day);
             out.push(Sample {

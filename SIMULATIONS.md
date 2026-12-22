@@ -103,6 +103,22 @@ Marché `MARKET=mpgstats` du test `mercato` : un autre manager veut le joueur av
 Dans l'ancien marché fait main (§2.7), les mêmes cibles perdent (−0,03 à −0,47) : il fait payer les joueurs disputés bien moins cher que les vrais prix MPG Stats. On retient le marché MPG Stats, contrôlé sur les vrais mercatos ci-dessus.
 Limites : les autres managers sont indépendants entre eux et sans contrainte de budget ; une enchère perdue se rattrape à la cote parmi les joueurs restants (vrai en Ligue des ratés, faux au tour 2 du Mercato express) ; prix de décembre appliqués à un mercato de la 5e journée.
 
+### 2.10 Remplaçants et prix dans le sac à dos du mercato (22/12/2026, test `mercato`, `MARKET=mpgstats`, 24 tirages)
+Le mercato L1 (§5.3) a montré un 2e gardien payé 32 M€ : le sac à dos comptait chaque joueur à sa pleine valeur, titulaire ou non. Désormais il choisit aussi les titulaires (1 G, 3 à 5 D, 3 à 5 M, 1 à 3 A, 10 de champ) et un remplaçant ne compte que pour une part de sa valeur (`bench_weight`). Un bonus par M€ de prix (`cost_bonus`) fait aussi peser l'avis du marché.
+
+Correction du banc d'essai au passage : les cotes et les lois de prix étaient celles d'aujourd'hui, qui reflètent les journées rejouées. Elles sont maintenant ramenées au coup d'envoi de la journée de départ (historique `rh` du JSON MPG Stats ; presque toutes les cotes ont changé depuis la J5). Les résultats des §2.4 à 2.8 ont été mesurés avant cette correction.
+
+Écart en pt/match contre l'app d'avant (remplaçants à pleine valeur, départage 0,0005 par M€), graines 4 / 5 :
+
+| Managers | banc 0,3 seul | banc 0,3 + prix 0,005 | banc 0,15 + prix 0,01 | banc 0 + prix 0,01 |
+|---|---|---|---|---|
+| 6 | −0,01 | +0,10 / +0,11 | **+0,17 / +0,19** | +0,23 / +0,26 |
+| 8 | −0,01 | +0,09 / +0,10 | **+0,16 / +0,17** | +0,13 / +0,13 |
+| 10 | −0,01 | +0,07 / +0,06 | **+0,12 / +0,12** | −0,01 / +0,02 |
+
+(± 0,02 à 2 σ ; banc = part de valeur d'un remplaçant de champ, le 2e gardien en garde un tiers.) Sans bruit sur notre valeur (`VALNOISE=0`), banc 0,15 + prix 0,01 fait encore +0,13 (6 managers) et +0,21 (10) ; le prix seul ne fait plus rien, et le banc seul à 0,3 perd 0,08. Livré dans `plan_bids` : remplaçant de champ 0,15, 2e gardien 0,05, bonus 0,01 par M€ ; le surplus est réparti selon la même valeur comptée, et les joueurs déjà achetés prennent leur place de titulaire. Le sac à dos du tournoi n'a pas changé (non testé).
+Limites : marché MPG Stats simulé, un seul tour suivi d'un rachat à la cote ; lois de prix mises à l'échelle de la cote d'époque, pas observées à cette date.
+
 ### 2.9 Atouts (21/12/2026, `simulation` avec ATOUTS=1, 13 200 matchs, vraies notes des 4 championnats)
 Même compo que la référence, plus un atout, contre la référence sans atout (gain ± 2 σ) :
 
@@ -136,7 +152,7 @@ Limites : l'adversaire ne joue pas d'atout ; Valise, Miroir, Tonton Pat' et 4-2-
 ## 3. Limites
 - Prix du mercato simulés par un modèle, pas observés. La marge de 1,2 est calée sur ce modèle.
 - Le simulateur testait cote × ratio × 1,2, pas exactement l'ancien estimateur.
-- Cotes des JSON de test = celles d'aujourd'hui (fuite d'information légère).
+- Cotes des JSON de test = celles d'aujourd'hui jusqu'au 22/12/2026 (fuite d'information : presque toutes ont changé depuis la J5) ; depuis, ramenées au coup d'envoi de la journée (§2.10).
 - Plan d'enchères non appelé sur le serveur avant le 21/12 ; l'écriture dans `mercato_log` n'a pas encore été observée en conditions réelles.
 
 ## 4. Relancer une simulation
@@ -169,3 +185,10 @@ Taille d'effectif en ligue (18/12/2026, test `taille_effectif`, 13 200 matchs) :
 ### 5.2 Premiers vrais mercatos et autres managers (21/12/2026)
 
 Premiers chiffres (21/12/2026, `mercato_log` : Ligue des ratés LS terminée, 10 managers, 185 ventes ; Mercato express LIGA au tour 3, 6 managers, 94 ventes). Estimation de base (sans marge) sans biais : prix payé / estimation, médiane 0,99 (LS) et 0,94 (LIGA, mes achats exclus), σ 0,22 à 0,24. Contre les prix gagnants des autres au 1er tour, une marge de 1,2 gagne 86 % (LS) et 83 % (LIGA) des enchères, 1,1 en gagne 63 % et 72 %, 1,3 en gagne 93 % et 89 %. On paie alors 27 % à 39 % au-dessus du prix gagnant. LS : la moitié des joueurs partent à la cote, et à partir du tour 3 tout part à la cote (budgets vidés). LIGA : au tour 2, les prix montent (1,67 × cote, beaucoup de budget restant à 6) et nos 2 mises à 1,44 × l'estimation ont perdu. Les stars sont sous-estimées (Mbappé 125 pour 80 estimés, attaquants LIGA 1,18 × l'estimation). Marge 1,2 gardée ce jour-là, puis remplacée par la marge selon le nombre de managers (point 3) : 2 ligues seulement, et les deux tendances (prix à la cote en fin de mercato LS, prix qui montent au tour 2 LIGA) se contredisent. Livré le 21/12 : à partir du 2e tour, l'estimation tient compte des autres managers (`rivals_from`, `rival_pressure`, `rival_ceiling` dans optimizer.rs). Un manager actif mise à peu près son reste par place à remplir × cote/20 (borné à 0,6 à 1,5) ; un manager qui a tout payé à la cote est passif et ignoré ; on ne mise jamais plus que ce que le plus riche peut payer. Tour 2 LIGA, 15 ventes disputées : prix / estimation 1,64 → 1,00, marge 1,2 gagnante 1 fois → 11 fois. Calé sur une seule ligue : à revérifier à chaque mercato (référence 20, détection des passifs).
+
+### 5.3 Mercato Ligue 1+ (L1, 6 managers, 18 joueurs max, 22/12/2026)
+
+Suivi en équilibre au tour 1, agressif aux tours 2 et 3. Effectif final : 18 joueurs pour 499 M€ (1,68 × la cote), onze type (4-4-2, meilleures notes) 5,68 de moyenne, 2e ex aequo derrière TFC (6,00) ; 13 buts pour les 2 meilleurs attaquants, contre 23 chez Olympique.
+- Ligue chaude : 59 % des prix des autres au-dessus de la médiane MPG Stats et 27 % au-dessus du 90e centile au tour 1 (attendu 50 % et 10 %), attaquants 13 sur 15 au-dessus de la médiane. LS (30 %) et LIGA (42 %) étaient plus calmes : en moyenne sur les 3 ligues, les prix MPG Stats sont justes, l'écart vient de la ligue. Tour 1 : 9 mises gagnées sur 18 (11,8 prévues). Au tour 2, les attaquants et milieux disputés partent à 50-55 (3 × la cote).
+- Les mises suivent bien le plan : à 0,7 de chance visée on aurait gagné 10 mises sur 18, à 0,8 12 sur 18, mais les mises auraient dépassé le budget (619 M€).
+- Défaut du sac à dos : chaque joueur vaut sa valeur saison, qu'il soit titulaire ou remplaçant. Le 2e gardien (Selvik, 32 M€ au tour 2, 1,9 × la cote) compte autant que le 1er, alors qu'il ne joue que si le 1er manque ; le surplus est réparti selon la même valeur. Cet argent aurait servi à un attaquant disputé (Archer, perdu à 50 pour une mise de 34).
