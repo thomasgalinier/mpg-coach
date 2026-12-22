@@ -23,6 +23,7 @@ Pas de jalon : on joue le plus de mercatos possible, on analyse après chacun, o
 
 - **Atouts** : Zahia, Cheat code, Suarez et McDo+ (cible par simulation) simulés et classés en points par match (`SIMULATIONS.md` §2.9). Reste :
   - Valise (cible : le joueur adverse le plus menaçant en but MPG), Miroir, Tonton Pat', 4-2-4 : demandent l'adversaire réel ou son atout ;
+- **Effectif de tournoi** : banc réduit et poids des buts à relancer avec `SAISON=1` quand la saison aura 10 journées de plus (`SIMULATIONS.md` §2.12, penche pour un banc à 0,15 sans être significatif).
 - **Jouer contre le vrai adversaire** : en ligue, choisir le dispositif ou l'atout contre la compo adverse ne rapporte rien (`SIMULATIONS.md` §2.9). Reste l'effet favori / outsider en Tournoi (élimination directe), pas mesuré.
 - **Mode Expert** : ventes à la cote et achats au mercato quotidien (REGLES §9). Piste : prévision de cote MPG Stats (`rp`, `rpu`, `rpd`).
 

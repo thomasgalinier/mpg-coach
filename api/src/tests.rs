@@ -1030,15 +1030,15 @@ fn effectif_tournoi() {
         let gr = s.p.goals as f64 / s.p.nb_notes.max(1) as f64;
         (shrunk_average(&s.p, &DEFAULT_WEIGHTS) - 4.5 + gr * k).max(0.0) * s.p.play_rate * if s.available { 1.0 } else { 0.6 }
     }
-    let variants: Vec<(&str, Val)> = vec![
-        ("valeur saison (actuel, buts x1)", |s| s.season_value),
-        ("buts x0", |s| sv(s, 0.0, 0.0, 0.0)),
-        ("buts x0,25", |s| sv(s, 0.25, 0.25, 0.25)),
-        ("buts x0,5", |s| sv(s, 0.5, 0.5, 0.5)),
-        ("buts x-1 (contrôle)", |s| sv(s, -1.0, -1.0, -1.0)),
-        ("buts A0 M0 D1", |s| sv(s, 1.0, 0.0, 0.0)),
-        ("buts A0 M1 D0", |s| sv(s, 0.0, 1.0, 0.0)),
-        ("buts A1 M0 D0", |s| sv(s, 0.0, 0.0, 1.0)),
+    // (nom, valeur, part de valeur d'un remplaçant [2e G, champ], valeur par M€ de cote)
+    let variants: Vec<(&str, Val, [f64; 2], f64)> = vec![
+        ("actuel (pleine valeur)", |s| s.season_value, [1.0, 1.0], 0.0005),
+        ("banc 0,3", |s| s.season_value, [0.1, 0.3], 0.0005),
+        ("banc 0,15", |s| s.season_value, [0.05, 0.15], 0.0005),
+        ("banc 0", |s| s.season_value, [0.0, 0.0], 0.0005),
+        ("prix 0,01", |s| s.season_value, [1.0, 1.0], 0.01),
+        ("banc 0,15 + prix 0,01", |s| s.season_value, [0.05, 0.15], 0.01),
+        ("buts x0 (contrôle)", |s| sv(s, 0.0, 0.0, 0.0), [1.0, 1.0], 0.0005),
     ];
     let rules = SquadRules { size_max: 18, ..Default::default() };
     // [variante] -> (qualifs, matchs, écarts de note du XI final à l'effectif actuel,
@@ -1047,7 +1047,9 @@ fn effectif_tournoi() {
     let mut rng = Rng(0x2545_F491_4F6C_DD1D);
     let mut common = vec![0.0; variants.len()];
     let leagues = [("Ligue-1", League::L1), ("Premier-League", League::PL), ("Liga", League::LIGA), ("Serie-A", League::SA)];
-    for ((f, l), back) in leagues.iter().flat_map(|x| [(x, 0), (x, 1)]) {
+    // la saison passée garde les cotes d'aujourd'hui (pas d'historique) : SAISON=1 pour la saison en cours seule
+    let backs: &[i64] = if std::env::var("SAISON").is_ok_and(|v| v == "1") { &[0] } else { &[0, 1] };
+    for ((f, l), back) in leagues.iter().flat_map(|x| backs.iter().map(move |b| (x, *b))) {
         let (f, l) = (*f, *l);
         let Ok(bytes) = std::fs::read(format!("{dir}/{f}.json")) else { continue };
         // le JSON ne garde la saison passée qu'à partir de la J17 environ
@@ -1068,9 +1070,9 @@ fn effectif_tournoi() {
             }
             let squads: Vec<Vec<String>> = variants
                 .iter()
-                .map(|(_, v)| {
+                .map(|(_, v, bw, cb)| {
                     let p: Vec<Scored> = pool.iter().cloned().map(|mut s| { s.season_value = v(&s); s }).collect();
-                    let r = optimize_squad(SquadInput { pool: &p, budget: 250.0, rules: &rules, price: &|s| s.p.cote, locked: &[], excluded: &[], max_per_club: 3, bench_weight: [1.0, 1.0], cost_bonus: 0.0005 });
+                    let r = optimize_squad(SquadInput { pool: &p, budget: 250.0, rules: &rules, price: &|s| s.p.cote, locked: &[], excluded: &[], max_per_club: 3, bench_weight: *bw, cost_bonus: *cb });
                     assert!(r.feasible, "{f} J{d} {} joueurs, {} dispo, cote moy {:.1}", p.len(), p.iter().filter(|s| s.available).count(), p.iter().map(|s| s.p.cote).sum::<f64>() / p.len() as f64);
                     r.players.into_iter().map(|x| x.s.p.id).collect()
                 })
@@ -1108,7 +1110,7 @@ fn effectif_tournoi() {
     }
     println!("{} matchs par variante", acc[0].1);
     let k = acc[0].1 as f64 / ROUNDS as f64;
-    for ((name, _), c) in variants.iter().zip(&common) {
+    for ((name, ..), c) in variants.iter().zip(&common) {
         println!("  {name:<40} {:.1} joueurs sur 18 en commun avec l'actuel", c / k);
     }
     println!("{:<40} {:>14} {:>16} {:>18}", "contre l'effectif actuel", "qualif %", "note du XI", "qualif vs type");
@@ -1117,7 +1119,7 @@ fn effectif_tournoi() {
         let m = d.iter().sum::<f64>() / n;
         (m, 2.0 * (d.iter().map(|x| (x - m).powi(2)).sum::<f64>() / n).sqrt() / n.sqrt())
     };
-    for ((name, _), (q, n, diff, typ)) in variants.iter().zip(&acc) {
+    for ((name, ..), (q, n, diff, typ)) in variants.iter().zip(&acc) {
         let (p, n) = (q / *n as f64, *n as f64);
         let ((m, e), (mt, et)) = (ms(diff), ms(typ));
         println!("{name:<40} {:>5.1} ± {:>4.1} {:>+8.2} ± {:.2} {:>+7.1} ± {:.1} %", 100.0 * p, 200.0 * (p * (1.0 - p) / n).sqrt(), m, e, 100.0 * mt, 100.0 * et);

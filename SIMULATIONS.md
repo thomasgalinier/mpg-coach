@@ -132,6 +132,19 @@ Tours d'enchères à l'aveugle jusqu'à ce que tout le monde ait son effectif, p
 
 Contredit le test à un tour (§2.10). Le comportement des autres managers après le tour 1 est inventé et le classement en dépend (Prudent gagne à 6 et 10, perd à 8) : retour à la pleine valeur, à trancher sur les vrais mercatos. Seul point constant : Agressif perd.
 
+### 2.12 Effectif de tournoi : remplaçants et cotes d'époque (22/12/2026, test `effectif_tournoi`)
+Saison en cours seule (`SAISON=1`, cotes au coup d'envoi de la journée, 128 matchs) puis avec la fin de la saison passée (cotes d'aujourd'hui, 368 matchs). Qualification contre 500 adversaires types, écart à l'effectif actuel :
+
+| Variante | Saison en cours | Avec la saison passée | Joueurs en commun |
+|---|---|---|---|
+| banc 0,3 | +8,2 ± 5,1 % | +1,9 ± 2,7 % | 11 à 14 sur 18 |
+| banc 0,15 | +9,3 ± 5,4 % | +1,7 ± 2,9 % | 9 à 13 |
+| banc 0 | +11,1 ± 5,7 % | +0,6 ± 3,6 % | 7 à 9 |
+| prix 0,01 | 0,0 | 0,0 | 18 |
+| buts x0 (contrôle) | +7,8 ± 5,0 % | +2,8 ± 3,1 % | 10 à 11 |
+
+Penche pour un banc réduit, mais le contrôle (valeur sans les buts) gagne autant : l'échantillon (≈ 30 tournois, matchs d'un même tournoi liés) ne sépare pas les variantes. On garde la pleine valeur ; à relancer quand la saison aura plus de journées.
+
 ### 2.9 Atouts (21/12/2026, `simulation` avec ATOUTS=1, 13 200 matchs, vraies notes des 4 championnats)
 Même compo que la référence, plus un atout, contre la référence sans atout (gain ± 2 σ) :
 
