@@ -50,12 +50,12 @@ pub struct SquadResult {
 
 /// Maximise la valeur sous budget, avec min/max par ligne et taille d'effectif.
 /// Un infime bonus par M€ départage les égalités au profit des joueurs plus sûrs.
-/// Effectif de tournoi : remplaçants à 30 % de leur valeur (2e gardien 10 %), et le 2e gardien est la
-/// doublure du titulaire (même club, la plus grosse cote) : il joue quand le titulaire ne joue pas.
-/// Écarter les joueurs de champ qui jouent moins de la moitié des matchs (`min_play` 0,5) fait perdre
-/// de la qualification (+3,6 % au lieu de +8,2 %, SIMULATIONS §2.12) : pas de jeu minimum.
+/// Effectif de tournoi : joueurs de champ qui jouent au moins 70 % des matchs de leur club, et le 2e gardien
+/// est la doublure du titulaire (même club, la plus grosse cote) : il joue quand le titulaire ne joue pas.
+/// Saisons 2024 et 2025 de l'API MPG : +6,3 et +4,1 % de qualification ; banc à 30 % de sa valeur : −2,5 %
+/// (SIMULATIONS §2.12).
 pub fn tournament_squad(inp: SquadInput) -> SquadResult {
-    tournament_squad_with(inp, 0.0)
+    tournament_squad_with(inp, 0.7)
 }
 
 pub fn tournament_squad_with(inp: SquadInput, min_play: f64) -> SquadResult {
@@ -66,9 +66,9 @@ pub fn tournament_squad_with(inp: SquadInput, min_play: f64) -> SquadResult {
             .filter(|s| s.line != Line::G && s.p.play_rate < min_play && !inp.locked.contains(&s.p.id))
             .map(|s| s.p.id.clone()),
     );
-    let strict = SquadInput { bench_weight: [0.1, 0.3], excluded: &excluded, ..inp };
+    let strict = SquadInput { excluded: &excluded, ..inp };
     // pas assez de joueurs réguliers dans le budget : sans la règle
-    let inp = if optimize_squad(SquadInput { ..strict }).feasible { strict } else { SquadInput { bench_weight: [0.1, 0.3], ..inp } };
+    let inp = if optimize_squad(SquadInput { ..strict }).feasible { strict } else { inp };
     let first = optimize_squad(SquadInput { ..inp });
     let Some(g1) = first.players.iter().find(|p| p.starter && p.s.line == Line::G) else { return first };
     let backup = inp

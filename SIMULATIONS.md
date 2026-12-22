@@ -132,18 +132,24 @@ Tours d'enchères à l'aveugle jusqu'à ce que tout le monde ait son effectif, p
 
 Contredit le test à un tour (§2.10). Le comportement des autres managers après le tour 1 est inventé et le classement en dépend (Prudent gagne à 6 et 10, perd à 8) : retour à la pleine valeur, à trancher sur les vrais mercatos. Seul point constant : Agressif perd.
 
-### 2.12 Effectif de tournoi : remplaçants et cotes d'époque (22/12/2026, test `effectif_tournoi`)
-Saison en cours seule (`SAISON=1`, cotes au coup d'envoi de la journée, 128 matchs) puis avec la fin de la saison passée (cotes d'aujourd'hui, 368 matchs). Qualification contre 500 adversaires types, écart à l'effectif actuel :
+### 2.12 Effectif de tournoi : remplaçants, doublure du gardien, saisons passées (22/12/2026, test `effectif_tournoi`)
+Données : saisons 2024-2025 et 2025-2026 complètes de l'API MPG (fiches joueur : note, buts, CSC, minutes par match, cote à chaque journée), converties au format MPG Stats par `api/scripts/mpg_hist.py` ; plus la saison en cours (MPG Stats). `SAISON=1`, cotes au coup d'envoi de la journée. Biais : seuls les joueurs encore dans un des 4 championnats aujourd'hui (270 à 440 par saison au lieu d'environ 500).
 
-| Variante | Saison en cours | Avec la saison passée | Joueurs en commun |
+Qualification contre 500 adversaires types, écart à l'effectif « pleine valeur » :
+
+| Variante | 2024 (420 matchs) | 2025 (480) | 2026 en cours (128) |
 |---|---|---|---|
-| banc 0,3 | +8,2 ± 5,1 % | +1,9 ± 2,7 % | 11 à 14 sur 18 |
-| banc 0,15 | +9,3 ± 5,4 % | +1,7 ± 2,9 % | 9 à 13 |
-| banc 0 | +11,1 ± 5,7 % | +0,6 ± 3,6 % | 7 à 9 |
-| prix 0,01 | 0,0 | 0,0 | 18 |
-| buts x0 (contrôle) | +7,8 ± 5,0 % | +2,8 ± 3,1 % | 10 à 11 |
+| banc 0,3 | −2,3 ± 3,1 % | −2,4 ± 3,1 % | +8,2 ± 5,1 % |
+| banc 0,15 | −3,8 | −3,8 | +9,3 |
+| banc 0 | −6,9 | −6,1 | +11,1 |
+| prix 0,01 | 0 | 0 | 0 |
+| doublure du gardien seule | +0,6 ± 1,3 | +0,5 ± 0,5 | 0 |
+| joueurs ≥ 50 % des matchs + doublure | +3,9 ± 2,1 | +2,1 ± 1,7 | +1,1 ± 1,5 |
+| **joueurs ≥ 70 % + doublure (livré)** | **+6,3 ± 2,9** | **+4,1 ± 2,6** | +0,3 ± 2,6 |
+| joueurs ≥ 80 % + doublure | +5,4 | +3,8 | +0,5 |
+| joueurs ≥ 90 % + doublure | 0,0 | +2,5 | +1,6 |
 
-Penche pour un banc réduit, mais le contrôle (valeur sans les buts) gagne autant : l'échantillon (≈ 30 tournois, matchs d'un même tournoi liés) ne sépare pas les variantes. Livré quand même le 22/12/2026 (attendre la J25 laisserait trop peu de saison), en version prudente (`tournament_squad`) : remplaçants de champ à 0,3 (le banc à 0,15 ne gardait que des joueurs à 1 qui ne jouent pas), et le 2e gardien est la doublure du titulaire (même club) : +8,2 ± 5,1 % sur la saison en cours, +2,6 ± 2,8 % avec la saison passée. Exiger des remplaçants qui jouent au moins la moitié des matchs fait moins bien : +3,6 ± 4,9 % (saison en cours) et +0,8 ± 2,9 % (avec la saison passée), contre +8,2 et +2,6 : non retenu. À revérifier en fin de saison.
+Le banc réduit, qui gagnait sur les 128 matchs de la saison en cours, perd sur les deux saisons complètes : c'était du bruit. Livré (`tournament_squad`) : pleine valeur, joueurs de champ qui jouent au moins 70 % des matchs de leur club (sinon sans la règle si le budget ne passe pas), 2e gardien = doublure du titulaire.
 
 ### 2.9 Atouts (21/12/2026, `simulation` avec ATOUTS=1, 13 200 matchs, vraies notes des 4 championnats)
 Même compo que la référence, plus un atout, contre la référence sans atout (gain ± 2 σ) :

@@ -43,6 +43,8 @@ BACKTEST_DIR=/dossier/des/json cargo test --release backtest -- --ignored --noca
 BACKTEST_DIR=/dossier/des/json cargo test --release simulation -- --ignored --nocapture
 # moteur de match contre de vrais matchs de ligue MPG (JSON de GET /division/{id}/game-week/{n}/matches)
 MPG_MATCHES_DIR=/dossier cargo test matchs_reels -- --ignored --nocapture
+# saisons 2024 et 2025 de l'API MPG (fiches joueur téléchargées avec le jeton) au format MPG Stats, pour les mêmes tests
+python3 api/scripts/mpg_hist.py /dossier/des/fiches /dossier/de/sortie   # puis BACKTEST_DIR=/dossier/de/sortie/2024
 # rapport sur les vrais mercatos (mercato_log de prod, par ssh) : estimation des prix, marge, prix par tour
 python3 api/scripts/mercato_report.py
 ```

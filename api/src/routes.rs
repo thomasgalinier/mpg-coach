@@ -422,7 +422,6 @@ async fn tournament(
             locked: &b.locked,
             excluded: &b.excluded,
             max_per_club: b.max_per_club,
-            // remplacé par tournament_squad (banc à 30 %, doublure du gardien, SIMULATIONS §2.12)
             bench_weight: [1.0, 1.0],
             cost_bonus: 0.0005,
         })

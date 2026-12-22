@@ -1039,9 +1039,14 @@ fn effectif_tournoi() {
         ("prix 0,01", |s| s.season_value, [1.0, 1.0], 0.01),
         ("banc 0,15 + prix 0,01", |s| s.season_value, [0.05, 0.15], 0.01),
         ("buts x0 (contrôle)", |s| sv(s, 0.0, 0.0, 0.0), [1.0, 1.0], 0.0005),
-        // bench_weight négatif : tournament_squad_with (banc 0,3 + doublure du gardien), cost_bonus = jeu minimum
-        ("banc 0,3 + doublure du gardien (app)", |s| s.season_value, [-1.0, -1.0], 0.0),
-        ("+ remplaçants jouant ≥ 50 %", |s| s.season_value, [-1.0, -1.0], 0.5),
+        // cost_bonus négatif : tournament_squad_with (doublure du gardien), jeu minimum = −cost_bonus
+        ("banc 0,3 + doublure du gardien", |s| s.season_value, [0.1, 0.3], -0.0),
+        ("banc 0,3 + doublure + remplaçants ≥ 50 %", |s| s.season_value, [0.1, 0.3], -0.5),
+        ("doublure seule", |s| s.season_value, [1.0, 1.0], -0.0),
+        ("remplaçants ≥ 50 % + doublure", |s| s.season_value, [1.0, 1.0], -0.5),
+        ("remplaçants ≥ 70 % + doublure (app)", |s| s.season_value, [1.0, 1.0], -0.7),
+        ("remplaçants ≥ 80 % + doublure", |s| s.season_value, [1.0, 1.0], -0.8),
+        ("remplaçants ≥ 90 % + doublure", |s| s.season_value, [1.0, 1.0], -0.9),
     ];
     let rules = SquadRules { size_max: 18, ..Default::default() };
     // [variante] -> (qualifs, matchs, écarts de note du XI final à l'effectif actuel,
@@ -1076,7 +1081,7 @@ fn effectif_tournoi() {
                 .map(|(_, v, bw, cb)| {
                     let p: Vec<Scored> = pool.iter().cloned().map(|mut s| { s.season_value = v(&s); s }).collect();
                     let inp = SquadInput { pool: &p, budget: 250.0, rules: &rules, price: &|s| s.p.cote, locked: &[], excluded: &[], max_per_club: 3, bench_weight: *bw, cost_bonus: *cb };
-                    let r = if bw[0] < 0.0 { tournament_squad_with(SquadInput { cost_bonus: 0.0005, ..inp }, *cb) } else { optimize_squad(inp) };
+                    let r = if cb.is_sign_negative() { tournament_squad_with(SquadInput { cost_bonus: 0.0005, ..inp }, -cb) } else { optimize_squad(inp) };
                     assert!(r.feasible, "{f} J{d} {} joueurs, {} dispo, cote moy {:.1}", p.len(), p.iter().filter(|s| s.available).count(), p.iter().map(|s| s.p.cote).sum::<f64>() / p.len() as f64);
                     r.players.into_iter().map(|x| x.s.p.id).collect()
                 })
