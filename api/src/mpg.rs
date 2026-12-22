@@ -128,12 +128,17 @@ async fn my_division(http: &reqwest::Client, token: &str, me: &str, league_id: &
     Ok(None)
 }
 
-/// Équipe de l'utilisateur dans une ligue : son équipe (`usersTeams`) dans `teams/division`.
+/// Équipe de l'utilisateur dans une ligue : son équipe (`usersTeams`) dans `teams/division`,
+/// avec le stock d'atouts de départ de la ligue (`gameSettings.bonusesRules`) sous `bonusesRules`.
 /// None tant que le mercato n'a pas créé les équipes.
 async fn league_team(http: &reqwest::Client, token: &str, me: &str, league_id: &str) -> Result<Option<Value>> {
-    let Some((div, team_id, _)) = my_division(http, token, me, league_id).await? else { return Ok(None) };
+    let Some((div, team_id, d)) = my_division(http, token, me, league_id).await? else { return Ok(None) };
     let teams = get(http, token, &format!("/teams/division/{div}")).await?;
-    Ok(teams.as_array().into_iter().flatten().find(|t| t["id"].as_str() == Some(team_id.as_str())).cloned())
+    let mut team = teams.as_array().into_iter().flatten().find(|t| t["id"].as_str() == Some(team_id.as_str())).cloned();
+    if let Some(t) = team.as_mut().and_then(Value::as_object_mut) {
+        t.insert("bonusesRules".into(), d["gameSettings"]["bonusesRules"].clone());
+    }
+    Ok(team)
 }
 
 /// Nos joueurs d'un championnat par id MPG : (id maison, cote).
@@ -211,7 +216,7 @@ async fn league_draft(db: &Db, http: &reqwest::Client, token: &str, me: &str, ow
         managers,
         budget: d["gameSettings"]["budget"].as_f64().unwrap_or(500.0),
         style: old.as_ref().map_or("equilibre".into(), |o| o.style.clone()),
-        rules: old.map_or(Value::Null, |o| o.rules),
+        rules: league_rules(old.map_or(Value::Null, |o| o.rules), &d["gameSettings"]),
         round: d["mercatoState"]["turn"].as_u64().unwrap_or(1) as u32,
         owned,
         taken,
@@ -221,6 +226,37 @@ async fn league_draft(db: &Db, http: &reqwest::Client, token: &str, me: &str, ow
     };
     db.drafts.replace_one(doc! {"id": &id, "owner": owner}, &draft).upsert(true).await?;
     Ok(Some(json!({"id": id, "name": draft.name, "round": draft.round, "owned": draft.owned.len(), "taken": draft.taken.len()})))
+}
+
+/// Stock d'atouts de départ d'une ligue, aux noms de l'appli (REGLES §7). Les atouts joués ne sont pas
+/// encore retirés : le stock saisi dans l'appli, une fois rempli, n'est plus écrasé par la synchro.
+fn start_stock(rules: &Value) -> HashMap<String, u32> {
+    [
+        ("boostAllPlayers", "Zahia"),
+        ("nerfAllPlayers", "Cheat code 18-26"),
+        ("nerfGoalkeeper", "Suarez"),
+        ("boostOnePlayer", "McDo+"),
+        ("removeGoal", "Valise à Nanard"),
+        ("fourStrikers", "4-2-4"),
+        ("mirror", "Miroir"),
+        ("blockTacticalSubs", "Tonton Pat'"),
+    ]
+    .into_iter()
+    .filter_map(|(k, n)| Some((n.to_string(), rules[k].as_u64()? as u32)))
+    .collect()
+}
+
+/// Règles d'effectif de la draft : celles choisies dans l'appli, avec l'effectif maximum de la ligue MPG
+/// (`gameSettings.squadRestrictions.totalMaximumPlayers`, 18 dans la Ligue 1+ le 22/12/2026).
+fn league_rules(mut rules: Value, settings: &Value) -> Value {
+    let Some(max) = settings["squadRestrictions"]["totalMaximumPlayers"].as_u64().filter(|m| *m >= 18) else { return rules };
+    if rules.is_null() {
+        rules = serde_json::to_value(crate::domain::SquadRules::default()).unwrap_or(Value::Null);
+    }
+    if let Some(o) = rules.as_object_mut() {
+        o.insert("sizeMax".into(), json!(max));
+    }
+    rules
 }
 
 /// Un camp d'un match de tournoi, vu par `/tournament/{id}/coach`.
@@ -323,7 +359,8 @@ pub async fn sync(db: &Db, owner: &str, token: &str) -> Result<Value> {
             .find_one(doc! {"id": &id, "owner": owner})
             .await?
             .map(|s| s.bonuses)
-            .unwrap_or_default();
+            .filter(|b| !b.is_empty())
+            .unwrap_or_else(|| start_stock(&team["bonusesRules"]));
         let name: String = name.chars().take(60).collect();
         imported.push(json!({"id": id, "league": league, "name": name, "players": ids.len(), "unknown": mpg_ids.len() - ids.len()}));
         let jersey = team["jerseyUrl"].as_str().filter(|u| u.starts_with("https://")).map(String::from);
@@ -349,6 +386,17 @@ mod t {
         assert_eq!((me.formation.as_str(), me.xi.len(), me.bench.len()), ("4-2-3-1", 11, 3));
         assert_eq!((opp.formation.as_str(), opp.xi[0], opp.captain), ("3-4-3", 1, Some(5)));
         assert!(super::parse_match(&serde_json::json!({}), "x").is_none());
+    }
+
+    /// Réglages de la Ligue 1+ (division du 22/12/2026) : 18 joueurs maximum, pas de Cheat code ni de Tonton Pat'.
+    #[test]
+    fn reglages_de_ligue() {
+        let g = serde_json::json!({"squadRestrictions": {"totalMaximumPlayers": 18},
+            "bonusesRules": {"boostAllPlayers": 1, "nerfAllPlayers": 0, "blockTacticalSubs": 0, "removeGoal": 1}});
+        let r = super::league_rules(serde_json::Value::Null, &g);
+        assert_eq!((r["sizeMax"].as_u64(), r["sizeMin"].as_u64()), (Some(18), Some(18)));
+        let s = super::start_stock(&g["bonusesRules"]);
+        assert_eq!((s["Zahia"], s["Cheat code 18-26"], s["Valise à Nanard"], s.len()), (1, 0, 1, 4));
     }
 
     #[test]

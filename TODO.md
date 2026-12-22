@@ -13,7 +13,7 @@ Pas de jalon : on joue le plus de mercatos possible, on analyse après chacun, o
 ## 2. Synchro MPG, une fois la saison lancée
 
 - `GET /division/{id}/game-week/{n}/matches` : compos finales, notes, buts, atouts utilisés, score.
-- `/division/{id}/coach` (403 hors saison) : stock d'atouts (au lieu de le saisir) et adversaire réel.
+- `/division/{id}/coach` (403 hors saison) : adversaire réel, et atouts déjà joués (le stock de départ vient de `gameSettings.bonusesRules` depuis le 22/12/2026, mais n'est pas décompté).
 - Tournoi : adversaire connu 1 h avant le tour (`/tournament/{id}/coach`, à relever avec un jeton pendant un tour).
 - Ligue 1+ et Ligue ain : pas encore de mercato (21/12/2026).
 

@@ -127,6 +127,10 @@ fn encheres_tour_2() {
             .iter()
             .any(|b| b.player.p.id == "L1-esteban-lepaul")
     );
+    // ligue limitée à 18 joueurs : pas de remplaçants en plus, 16 à prendre
+    let r18 = SquadRules { size_max: 18, ..SquadRules::default() };
+    let plan = plan_bids(&pool, &Market { rules: &r18, ..m }, 400.0, &owned, &[]);
+    assert_eq!((plan.needs[&Line::D], plan.needs[&Line::M], plan.bids.len()), (6, 6, 16));
 }
 
 #[test]

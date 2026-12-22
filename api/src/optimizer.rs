@@ -386,10 +386,19 @@ pub struct BidPlan {
     pub reserve: f64,
 }
 
-/// Remplaçants en plus du minimum légal, par ligne : avec 1 D et 1 M de plus, +0,017 pt par match
-/// et un quart de Rotaldos en moins ; au-delà de 20 joueurs, plus de gain (test `taille_effectif`).
-fn bench_extra(l: Line) -> u32 {
-    matches!(l, Line::D | Line::M) as u32
+/// À acheter par ligne : le minimum légal, plus 1 D et 1 M de remplaçants si l'effectif maximum
+/// de la ligue le permet (avec eux, +0,017 pt par match et un quart de Rotaldos en moins ;
+/// au-delà de 20 joueurs, plus de gain, test `taille_effectif`).
+fn squad_needs(rules: &SquadRules, owned: &[Scored]) -> HashMap<Line, u32> {
+    let has = |l: Line| owned.iter().filter(|o| o.line == l).count() as u32;
+    let mut needs: HashMap<Line, u32> = Line::ALL.iter().map(|l| (*l, rules.min_of(*l).saturating_sub(has(*l)))).collect();
+    let mut room = rules.size_max.saturating_sub(owned.len() as u32 + needs.values().sum::<u32>());
+    for l in [Line::D, Line::M] {
+        let extra = (rules.min_of(l) + 1).min(rules.max_of(l)).saturating_sub(has(l) + needs[&l]).min(room);
+        *needs.get_mut(&l).unwrap() += extra;
+        room -= extra;
+    }
+    needs
 }
 
 pub fn plan_bids(
@@ -401,17 +410,7 @@ pub fn plan_bids(
 ) -> BidPlan {
     let prices = estimate_prices(pool, m);
     let price = |s: &Scored| *prices.get(&s.p.id).unwrap_or(&s.p.cote);
-    let needs: HashMap<Line, u32> = Line::ALL
-        .iter()
-        .map(|l| {
-            (
-                *l,
-                (m.rules.min_of(*l) + bench_extra(*l))
-                    .min(m.rules.max_of(*l))
-                    .saturating_sub(owned.iter().filter(|o| o.line == *l).count() as u32),
-            )
-        })
-        .collect();
+    let needs = squad_needs(m.rules, owned);
     let to_buy: u32 = needs.values().sum();
     let rules = SquadRules {
         min: needs.clone(),
