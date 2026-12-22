@@ -10,27 +10,21 @@ Pas de jalon : on joue le plus de mercatos possible, on analyse après chacun, o
 3. Revalider `rival_pressure` (référence 20, détection des passifs) : calé sur 15 ventes d'une seule ligue (LIGA, 6 managers).
 4. Vérifier l'estimateur réel contre le modèle simulé (le simulateur testait cote × ratio × 1,2, pas exactement l'estimateur).
 
-## 2. Petit et rapide
-
-- `SIMULATIONS.md` §1 : la ligne « Prix estimé » cite encore les marges 1,1 / 1,2 / 1,3, remplacées par les mises par chance de gagner (§2.8).
-
-## 3. Synchro MPG, une fois la saison lancée
+## 2. Synchro MPG, une fois la saison lancée
 
 - `GET /division/{id}/game-week/{n}/matches` : compos finales, notes, buts, atouts utilisés, score.
 - `/division/{id}/coach` (403 hors saison) : stock d'atouts (au lieu de le saisir) et adversaire réel.
 - Tournoi : adversaire connu 1 h avant le tour (`/tournament/{id}/coach`, à relever avec un jeton pendant un tour).
 - Ligue 1+ et Ligue ain : pas encore de mercato (21/12/2026).
 
-## 4. Fonctions
+## 3. Fonctions
 
-- **Atouts** : Zahia, Cheat code, Suarez et McDo+ simulés et classés en points par match (21/12/2026, `SIMULATIONS.md` §2.9). Reste :
-  - moment de jouer et choix selon l'adversaire : mesurés, rien à gagner, même avec la vraie compo adverse (`SIMULATIONS.md` §2.9) ;
+- **Atouts** : Zahia, Cheat code, Suarez et McDo+ (cible par simulation) simulés et classés en points par match (`SIMULATIONS.md` §2.9). Reste :
   - Valise (cible : le joueur adverse le plus menaçant en but MPG), Miroir, Tonton Pat', 4-2-4 : demandent l'adversaire réel ou son atout ;
-  - cible de McDo+ : aujourd'hui le titulaire le plus sûr de jouer ; tester l'attaquant le plus proche d'un but MPG.
 - **Jouer contre le vrai adversaire** : en ligue, choisir le dispositif ou l'atout contre la compo adverse ne rapporte rien (`SIMULATIONS.md` §2.9). Reste l'effet favori / outsider en Tournoi (élimination directe), pas mesuré.
 - **Mode Expert** : ventes à la cote et achats au mercato quotidien (REGLES §9). Piste : prévision de cote MPG Stats (`rp`, `rpu`, `rpd`).
 
-## 5. Pistes à gain attendu faible
+## 4. Pistes à gain attendu faible
 
 - Composition et ordre du banc.
 - Écart type des notes propre à chaque joueur (régularité), au lieu de celui de sa ligne.

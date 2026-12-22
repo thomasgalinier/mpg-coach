@@ -634,9 +634,9 @@ fn simulation() {
         let pred = pred_in.clone();
         move |team: &[&Sample]| {
             let squad: Vec<Scored> = team.iter().map(|s| score(s.stats.clone(), s.fx, &DEFAULT_WEIGHTS)).collect();
-            let l = best_formation(&squad);
-            let mut l = l;
-            if a == "conseillé" {
+            let mut l = best_formation(&squad);
+            // la cible de McDo+ vient aussi de rank_bonuses
+            if a == "conseillé" || a == "McDo+" {
                 rank_bonuses(&mut l, &squad, 400, &[]);
             }
             let mcdo = l.bonuses.iter().find(|b| b.name == "McDo+").and_then(|b| b.target.clone());
@@ -668,7 +668,7 @@ fn simulation() {
         ("sans capitaine", Box::new(app(2.2, Some(0.0), false))),
         ("naïf (moyenne saison)", Box::new(naive)),
         ("atout Zahia", Box::new(with_atout("Zahia"))),
-        ("atout McDo+", Box::new(with_atout("McDo+"))),
+        ("atout McDo+ (cible par simulation)", Box::new(with_atout("McDo+"))),
         ("atout Suarez", Box::new(with_atout("Suarez"))),
         ("atout Cheat code", Box::new(with_atout("Cheat"))),
         ("atout conseillé (rank_bonuses)", Box::new(with_atout("conseillé"))),

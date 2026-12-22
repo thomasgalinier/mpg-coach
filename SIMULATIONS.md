@@ -11,7 +11,7 @@ encore été confirmés par un vrai mercato (voir « Limites »).
 | Indice du prochain match | `scoring.rs` (`next_index`) | note moyenne lissée (saison + forme) + bonus du calendrier + **bonus de buts** (`goal_index` par ligne : G 0, D 0, M 1, A 3 × taux de buts) |
 | Valeur saison | `scoring.rs` (`season_value`) | sert au mercato et au tournoi : ce qu'un joueur rapportera sur la durée |
 | Effectif | `optimizer.rs` (`optimize_squad`) | sac à dos en PLNE : maximise la valeur sous budget, postes et clubs |
-| Prix estimé | `optimizer.rs` (`estimate_prices`, `market_ratio`, `Style::margin`) | cote × ratio de marché (G 1,07, D 1,10, M 1,12, A 1,28 ; ×1,1 si cote ≥ 30, ×1,3 si ≥ 40) × marge du style (prudent 1,1, équilibre 1,2, agressif 1,3), mélangé à `auctionAvg` et à l'historique de ventes de la ligue |
+| Prix estimé | `optimizer.rs` (`estimate_prices`, `price_law`, `bid_for`, `Style::target`) | mise qui gagne le joueur avec la chance visée du style (prudent 0,5, équilibre 0,6, agressif 0,7 ; §2.8), d'après la loi de prix MPG Stats de la taille de ligue et la pression des autres managers ; mélangée à l'historique de ventes de la ligue. Sans prix MPG Stats : cote × ratio de marché (`market_ratio`, mélangé à `auctionAvg`) × marge selon le nombre de managers (`Style::margin`, §2.7) |
 | Plan d'enchères | `optimizer.rs` (`plan_bids`) | enchères sur l'effectif optimal, surplus réparti selon la valeur ; recalcul à chaque tour avec les achats déjà faits |
 | Compo | `optimizer.rs` (`best_lineup`, `best_formation_sim`, `tactical_subs`) | meilleure formation par simulation, pénalité de risque 2,2, remplacements tactiques |
 | Journal | `db.rs` (`record`), collection `mercato_log` | prix réels et plans, jamais effacé |
@@ -111,7 +111,9 @@ Même compo que la référence, plus un atout, contre la référence sans atout 
 | Zahia (+0,5 aux 11 titulaires, gardien compris) | **+0,308 ± 0,013** | 40,8 → 51,5 % |
 | Cheat code (−0,5 aux 10 joueurs de champ adverses) | +0,226 ± 0,011 | 48,4 % |
 | Suarez (−1 au gardien adverse) | +0,135 ± 0,009 | 45,5 % |
-| McDo+ (+1 au titulaire le plus sûr de jouer) | +0,059 ± 0,005 | 42,8 % |
+| McDo+ (+1 au titulaire le plus sûr de jouer, ancienne cible) | +0,059 ± 0,005 | 42,8 % |
+| McDo+ sur le meilleur attaquant hors capitaine | +0,031 ± 0,004 | 41,9 % |
+| McDo+ sur la cible choisie par simulation (livré le 22/12/2026) | **+0,115 ± 0,008** | 44,8 % |
 | Conseillé par la simulation, effectif par effectif (`rank_bonuses`, 400 matchs) | +0,308 ± 0,013 | 51,5 % |
 
 L'ancienne heuristique (gain en points de note) classait Cheat code devant Zahia : −0,08 pt par match quand on suivait son conseil. Le conseil vient désormais de la simulation contre l'adversaire type, effectif par effectif. Sur ces effectifs tirés au mercato, il choisit presque toujours Zahia. Sur un effectif de stars (test `compo_par_simulation`), il préfère Cheat code (+0,22 contre +0,18).

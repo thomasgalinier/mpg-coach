@@ -698,21 +698,38 @@ fn squad_seed(squad: &[Scored]) -> u64 {
 
 /// Gain de chaque atout en points par match, par simulation de la compo avec et sans l'atout,
 /// sur les mêmes matchs tirés (REGLES §7). Rejoué sur 13 200 matchs 2026/27 (`tests::simulation`, ATOUTS=1) :
-/// Zahia +0,31, Cheat code +0,23, Suarez +0,14, McDo+ +0,06 pt par match.
+/// Zahia +0,31, Cheat code +0,23, Suarez +0,14 pt par match. McDo+ vise le joueur de champ dont le +1
+/// rapporte le plus en simulation : +0,115, contre +0,059 sur le titulaire le plus sûr de jouer
+/// et +0,031 sur le meilleur attaquant.
 pub fn rank_bonuses(l: &mut Lineup, squad: &[Scored], n: usize, opp: &[Scored]) {
     use crate::sim::{Atout, Mode, expected_points_vs};
     let seed = squad_seed(squad);
     let compo = l.compo();
     let base = expected_points_vs(&compo, squad, n, seed, Mode::Ligue, opp);
-    for b in &mut l.bonuses {
+    let with = |a: Atout| {
         let mut c = compo.clone();
-        c.atout = match b.name {
+        c.atout = Some(a);
+        expected_points_vs(&c, squad, n, seed, Mode::Ligue, opp)
+    };
+    let mcdo = l
+        .xi
+        .iter()
+        .filter(|(ln, _)| **ln != Line::G)
+        .flat_map(|(_, v)| v)
+        .filter(|s| l.captain.as_deref() != Some(s.p.id.as_str()))
+        .map(|s| (with(Atout::McDo(s.p.id.clone())), s.p.id.clone()))
+        .max_by(|x, y| x.0.total_cmp(&y.0));
+    for b in &mut l.bonuses {
+        if let (Some((_, id)), "McDo+") = (&mcdo, b.name) {
+            b.target = Some(id.clone());
+        }
+        let a = match b.name {
             "Zahia" => Some(Atout::Zahia),
             "Suarez" => Some(Atout::Suarez),
             "Cheat code 18-26" => Some(Atout::Cheat),
             _ => b.target.clone().map(Atout::McDo),
         };
-        b.gain = round2(expected_points_vs(&c, squad, n, seed, Mode::Ligue, opp) - base);
+        b.gain = round2(a.map_or(base, with) - base);
     }
     l.bonuses.sort_by(|a, b| b.gain.total_cmp(&a.gain));
 }
