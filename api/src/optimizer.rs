@@ -50,6 +50,24 @@ pub struct SquadResult {
 
 /// Maximise la valeur sous budget, avec min/max par ligne et taille d'effectif.
 /// Un infime bonus par M€ départage les égalités au profit des joueurs plus sûrs.
+/// Effectif de tournoi : remplaçants à 30 % de leur valeur (2e gardien 10 %), et le 2e gardien est la
+/// doublure du titulaire (même club, la plus grosse cote) : il joue quand le titulaire ne joue pas.
+pub fn tournament_squad(inp: SquadInput) -> SquadResult {
+    let inp = SquadInput { bench_weight: [0.1, 0.3], ..inp };
+    let first = optimize_squad(SquadInput { ..inp });
+    let Some(g1) = first.players.iter().find(|p| p.starter && p.s.line == Line::G) else { return first };
+    let backup = inp
+        .pool
+        .iter()
+        .filter(|s| s.line == Line::G && s.p.club == g1.s.p.club && s.p.id != g1.s.p.id && !inp.excluded.contains(&s.p.id))
+        .max_by(|a, b| a.p.cote.total_cmp(&b.p.cote));
+    let Some(backup) = backup else { return first };
+    let mut locked = inp.locked.to_vec();
+    locked.extend([g1.s.p.id.clone(), backup.p.id.clone()]);
+    let second = optimize_squad(SquadInput { locked: &locked, ..inp });
+    if second.feasible { second } else { first }
+}
+
 pub fn optimize_squad(inp: SquadInput) -> SquadResult {
     let excluded: HashSet<&String> = inp.excluded.iter().collect();
     let locked: HashSet<&String> = inp.locked.iter().collect();

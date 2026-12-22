@@ -414,7 +414,7 @@ async fn tournament(
     });
     // le calcul est CPU : on le sort du runtime async
     let res = tokio::task::spawn_blocking(move || {
-        optimize_squad(SquadInput {
+        tournament_squad(SquadInput {
             pool: &pool,
             budget: b.budget.unwrap_or(250.0),
             rules: &rules,
@@ -422,8 +422,8 @@ async fn tournament(
             locked: &b.locked,
             excluded: &b.excluded,
             max_per_club: b.max_per_club,
-            // remplaçants comptés à 15 % (2e gardien 5 %) : +2 à +9 % de qualification, pas significatif (SIMULATIONS §2.12)
-            bench_weight: [0.05, 0.15],
+            // remplacé par tournament_squad (banc à 30 %, doublure du gardien, SIMULATIONS §2.12)
+            bench_weight: [1.0, 1.0],
             cost_bonus: 0.0005,
         })
     })

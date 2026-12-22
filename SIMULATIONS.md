@@ -143,7 +143,7 @@ Saison en cours seule (`SAISON=1`, cotes au coup d'envoi de la journée, 128 mat
 | prix 0,01 | 0,0 | 0,0 | 18 |
 | buts x0 (contrôle) | +7,8 ± 5,0 % | +2,8 ± 3,1 % | 10 à 11 |
 
-Penche pour un banc réduit, mais le contrôle (valeur sans les buts) gagne autant : l'échantillon (≈ 30 tournois, matchs d'un même tournoi liés) ne sépare pas les variantes. Livré quand même le 22/12/2026 (attendre la J25 laisserait trop peu de saison) : remplaçants de champ à 0,15, 2e gardien à 0,05 dans l'effectif de tournoi (`routes.rs`). Jamais négatif, risque faible ; à revérifier en fin de saison.
+Penche pour un banc réduit, mais le contrôle (valeur sans les buts) gagne autant : l'échantillon (≈ 30 tournois, matchs d'un même tournoi liés) ne sépare pas les variantes. Livré quand même le 22/12/2026 (attendre la J25 laisserait trop peu de saison), en version prudente (`tournament_squad`) : remplaçants de champ à 0,3 (le banc à 0,15 ne gardait que des joueurs à 1 qui ne jouent pas), et le 2e gardien est la doublure du titulaire (même club) : +8,2 ± 5,1 % sur la saison en cours, +2,6 ± 2,8 % avec la saison passée. À revérifier en fin de saison.
 
 ### 2.9 Atouts (21/12/2026, `simulation` avec ATOUTS=1, 13 200 matchs, vraies notes des 4 championnats)
 Même compo que la référence, plus un atout, contre la référence sans atout (gain ± 2 σ) :
