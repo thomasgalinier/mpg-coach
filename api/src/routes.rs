@@ -422,7 +422,8 @@ async fn tournament(
             locked: &b.locked,
             excluded: &b.excluded,
             max_per_club: b.max_per_club,
-            bench_weight: [1.0, 1.0],
+            // remplaçants comptés à 15 % (2e gardien 5 %) : +2 à +9 % de qualification, pas significatif (SIMULATIONS §2.12)
+            bench_weight: [0.05, 0.15],
             cost_bonus: 0.0005,
         })
     })
