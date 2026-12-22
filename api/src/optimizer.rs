@@ -52,8 +52,23 @@ pub struct SquadResult {
 /// Un infime bonus par M€ départage les égalités au profit des joueurs plus sûrs.
 /// Effectif de tournoi : remplaçants à 30 % de leur valeur (2e gardien 10 %), et le 2e gardien est la
 /// doublure du titulaire (même club, la plus grosse cote) : il joue quand le titulaire ne joue pas.
+/// Écarter les joueurs de champ qui jouent moins de la moitié des matchs (`min_play` 0,5) fait perdre
+/// de la qualification (+3,6 % au lieu de +8,2 %, SIMULATIONS §2.12) : pas de jeu minimum.
 pub fn tournament_squad(inp: SquadInput) -> SquadResult {
-    let inp = SquadInput { bench_weight: [0.1, 0.3], ..inp };
+    tournament_squad_with(inp, 0.0)
+}
+
+pub fn tournament_squad_with(inp: SquadInput, min_play: f64) -> SquadResult {
+    let mut excluded = inp.excluded.to_vec();
+    excluded.extend(
+        inp.pool
+            .iter()
+            .filter(|s| s.line != Line::G && s.p.play_rate < min_play && !inp.locked.contains(&s.p.id))
+            .map(|s| s.p.id.clone()),
+    );
+    let strict = SquadInput { bench_weight: [0.1, 0.3], excluded: &excluded, ..inp };
+    // pas assez de joueurs réguliers dans le budget : sans la règle
+    let inp = if optimize_squad(SquadInput { ..strict }).feasible { strict } else { SquadInput { bench_weight: [0.1, 0.3], ..inp } };
     let first = optimize_squad(SquadInput { ..inp });
     let Some(g1) = first.players.iter().find(|p| p.starter && p.s.line == Line::G) else { return first };
     let backup = inp
