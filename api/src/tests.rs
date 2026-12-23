@@ -1848,3 +1848,24 @@ fn mercato_tours() {
         println!("{:<28} {:>7.3} {:>+8.3} ± {:.3} {:>9.0} {:>8.1} {:>6.1}", st.name, p / (r * matches_per_run), m, 2.0 * sd / n.sqrt(), spent / r, lost / r, rounds / r);
     }
 }
+
+#[test]
+fn fin_de_mercato_rivaux_riches() {
+    use std::collections::HashMap;
+    let pool = pool();
+    let rules = SquadRules::default();
+    // effectif complet sauf un attaquant, 15 M€ en poche
+    let mut owned: Vec<Scored> = vec![];
+    for (l, n) in [(Line::G, 2), (Line::D, 7), (Line::M, 7), (Line::A, 3)] {
+        owned.extend(pool.iter().filter(|s| s.line == l).take(n).cloned());
+    }
+    // un rival actif, riche, à qui il manque un attaquant : il pousse le prix de tous les attaquants
+    let taken: Vec<(String, Option<f64>, String)> = pool.iter().filter(|s| !owned.iter().any(|o| o.p.id == s.p.id)).take(10).map(|s| (s.p.id.clone(), Some(s.p.cote + 1.0), "riche".to_string())).collect();
+    let mut rivals = rivals_from(&pool, &taken, 500.0, &rules);
+    rivals[0].left = 300.0;
+    rivals[0].need = HashMap::from([(Line::A, 1)]);
+    let m = Market { managers: 2, budget: 500.0, rules: &rules, style: Style::Equilibre, history: &[], rivals: &rivals, knapsack: PLAN_KNAPSACK };
+    let plan = plan_bids(&pool, &m, 15.0, &owned, &[]);
+    assert!(plan.feasible && plan.bids.len() == 1 && plan.bids[0].player.line == Line::A, "{:?}", plan.bids.len());
+    assert!(plan.bids[0].bid <= 15.0 && plan.bids[0].bid >= plan.bids[0].player.p.cote);
+}

@@ -498,17 +498,23 @@ pub fn plan_bids(
     let locked: Vec<String> = owned.iter().map(|o| o.p.id.clone()).collect();
     let cost = |s: &Scored| if owned_ids.contains(s.p.id.as_str()) { 0.0 } else { price(s) };
     let excluded: Vec<String> = unavailable.to_vec();
-    let mut res = optimize_squad(SquadInput {
+    let solve = |cost: &dyn Fn(&Scored) -> f64| optimize_squad(SquadInput {
         pool: &all,
         budget: budget_left,
         rules: &rules,
-        price: &cost,
+        price: cost,
         locked: &locked,
         excluded: &excluded,
         max_per_club: 0,
         bench_weight: m.knapsack.0,
         cost_bonus: m.knapsack.1,
     });
+    let mut res = solve(&cost);
+    // fin de mercato : les prix estimés (poussés par des rivaux riches) dépassent ce qui reste ; on mise
+    // quand même, au prix plancher (la cote), plutôt que de ne rien proposer
+    if !res.feasible {
+        res = solve(&|s: &Scored| if owned_ids.contains(s.p.id.as_str()) { 0.0 } else { s.p.cote });
+    }
     res.players.retain(|p| !owned_ids.contains(p.s.p.id.as_str()));
     let counted = |p: &Picked| p.s.season_value * if p.starter { 1.0 } else { m.knapsack.0[(p.s.line != Line::G) as usize] };
 
