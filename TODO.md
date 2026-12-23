@@ -10,6 +10,7 @@ Pas de jalon : on joue le plus de mercatos possible, on analyse après chacun, o
 3. Revalider `rival_pressure` (référence 20, détection des passifs) : calé sur 15 ventes d'une seule ligue (LIGA, 6 managers).
 4. Vérifier l'estimateur réel contre le modèle simulé (le simulateur testait cote × ratio × 1,2, pas exactement l'estimateur).
 5. Remplaçants et bonus de prix (`PLAN_KNAPSACK`) : les tests à un tour et sur plusieurs tours se contredisent (SIMULATIONS §2.10 et 2.11), retour à la pleine valeur. Caler les autres managers de `mercato_tours` sur les vrais mercatos (`mercato_log`), puis retrancher.
+7. `rival_pressure` pousse le prix de **tous** les joueurs d'une ligne quand un rival riche y a une place, alors qu'il n'en achètera qu'un (Boxing League, tour 3 : attaquant à cote 9 estimé 28). Repli à la cote si infaisable depuis le 23/12/2026 ; à revoir : appliquer la pression aux seuls joueurs que le rival viserait. Et en dernière place, ne pas garder de réserve.
 6. Les §2.4 à 2.8 de `SIMULATIONS.md` ont été mesurés avec les cotes d'aujourd'hui (fuite) : relancer la cible des mises (`Style::target`) et la taille d'effectif avec les cotes d'époque.
 
 ## 2. Synchro MPG, une fois la saison lancée
