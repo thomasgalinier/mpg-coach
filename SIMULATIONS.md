@@ -58,6 +58,18 @@ Poids des buts dans `season_value` : sans effet net sur la qualification (380 ma
 
 Conclusion : l'algo achète déjà les stars rentables ; on ne les force pas (2 stars = trop de budget concentré), mais on ne les évite jamais (perte de 0,12 à 0,38). Pas de changement de code.
 
+Revu le 23/12/2026 sur les saisons 2024 et 2025 de l'API MPG (test `mercato`, marché `MANAGERS`, 4 tirages, 5 280 matchs par stratégie), après les bilans des vrais mercatos (attaque en retrait dans les 3 ligues). Écart en pt/match contre l'app (± 2 σ) :
+
+| Stratégie | 2024, 6 managers | 2024, 10 | 2025, 6 | 2025, 10 |
+|---|---|---|---|---|
+| 1 buteur imposé (cote ≥ 30), mise normale | +0,007 ± 0,004 | +0,010 ± 0,005 | +0,001 ± 0,002 | 0,000 |
+| 1 buteur imposé, mise × 1,3 | −0,001 ± 0,011 | +0,006 ± 0,016 | +0,004 ± 0,011 | −0,017 ± 0,014 |
+| 1 buteur imposé, mise × 1,6 | −0,014 ± 0,015 | −0,020 ± 0,020 | +0,010 ± 0,016 | −0,027 ± 0,019 |
+| 2 buteurs imposés (cote ≥ 25), mise × 1,3 | +0,008 ± 0,017 | +0,006 ± 0,021 | −0,007 ± 0,023 | −0,017 ± 0,023 |
+| Aucune cote > 30 | −0,119 | −0,100 | −0,061 | −0,046 |
+
+Même conclusion : surpayer un buteur vedette ne rapporte rien (l'app en prend déjà un quand il est rentable : imposer le meilleur sans surpayer ne change presque rien), s'en priver coûte 0,05 à 0,12. Pas de changement de code.
+
 ### 2.6 Marché « tout ou rien » et stars à la loterie (21/12/2026, 12 tirages × 2 graines, 5 280 matchs par stratégie)
 Vrais mercatos (`mercato_log`, LS et LIGA) : 50 à 60 % des joueurs vendus au 1er tour partent **à la cote**, stars comprises en LS (Yamal 39, Raphinha 50, Haaland 46). Les autres partent à cote × 1,15 (cote < 20), × 1,4 (20 à 29), × 1,45 (30 et plus), σ log 0,2. Modèle de marché d'alors (`FREE`, `TAKEN`, remplacé par `MANAGERS` au §2.7) : les autres prennent `TAKEN` joueurs au 1er tour (grosses cotes surtout, perdus pour le rachat), une part `FREE` à la cote, le reste disputé.
 Écart en pt/match contre l'app (estimation × 1,2) :
@@ -191,7 +203,7 @@ Limites : l'adversaire ne joue pas d'atout ; Valise, Miroir, Tonton Pat' et 4-2-
 ```
 BACKTEST_DIR=<dossier des JSON> cargo test --release <nom> --ignored --nocapture
 ```
-`mercato` : `STRATS` (une ligne par stratégie : `nom|kD|kM|kA|puissance|marge|estim|plafond cote|nb stars|cote min star|nb stars à la loterie`), `DRAFTS`, `SIGMA`, `HYPE`, `VALNOISE`, `SEED`, `MANAGERS`, `PICKS`, `Q`, `MU`, `SIGMA_B`, `PNOISE`, `CALIB` (marché des vrais mercatos, §2.7), `MARKET=mpgstats` (§2.8) ; champs 12 et 13 de `STRATS` : chance visée, multiple de la médiane MPG Stats.
+`mercato` : `STRATS` (une ligne par stratégie : `nom|kD|kM|kA|puissance|marge|estim|plafond cote|nb stars|cote min star|nb stars à la loterie`, champs 17 et 18 : multiple de la mise des stars imposées, stars parmi les attaquants seulement (1)), `DRAFTS`, `SIGMA`, `HYPE`, `VALNOISE`, `SEED`, `MANAGERS`, `PICKS`, `Q`, `MU`, `SIGMA_B`, `PNOISE`, `CALIB` (marché des vrais mercatos, §2.7), `MARKET=mpgstats` (§2.8) ; champs 12 et 13 de `STRATS` : chance visée, multiple de la médiane MPG Stats.
 `simulation` : `WAVE_SPEC`, `SEED`, `GOAL_PRIOR`, `SIM_MODE=tournoi`.
 
 ## 5. Résultats repris de TODO.md (18-21/12/2026)

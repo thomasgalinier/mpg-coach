@@ -1352,11 +1352,11 @@ fn mercato() {
     // MARKET=mpgstats : un autre manager veut le joueur avec la chance `br1` de la taille de ligue (MPG Stats),
     // à un prix tiré dans la loi de ses prix payés ; sinon il reste à la cote
     let mpg_market = std::env::var("MARKET").is_ok_and(|v| v == "mpgstats");
-    struct Strat { name: String, k: [f64; 3], pow: f64, margin: f64, est: f64, cap: f64, stars: usize, star_min: f64, lot: usize, target: f64, medk: f64, bw: [f64; 2], cb: f64 }
+    struct Strat { name: String, k: [f64; 3], pow: f64, margin: f64, est: f64, cap: f64, stars: usize, star_min: f64, lot: usize, target: f64, medk: f64, bw: [f64; 2], cb: f64, star_k: f64, star_a: bool }
     let strats: Vec<Strat> = std::env::var("STRATS").unwrap().lines().filter(|l| !l.trim().is_empty()).map(|l| {
         let f: Vec<&str> = l.split('|').collect();
         let n = |i: usize| f[i].trim().parse::<f64>().unwrap();
-        Strat { name: f[0].trim().to_string(), k: [n(1), n(2), n(3)], pow: n(4), margin: n(5), est: n(6), cap: f.get(7).map_or(0.0, |_| n(7)), stars: f.get(8).map_or(0.0, |_| n(8)) as usize, star_min: f.get(9).map_or(0.0, |_| n(9)), lot: f.get(10).map_or(0.0, |_| n(10)) as usize, target: f.get(11).map_or(0.0, |_| n(11)), medk: f.get(12).map_or(0.0, |_| n(12)), bw: [f.get(14).map_or(1.0, |_| n(14)), f.get(13).map_or(1.0, |_| n(13))], cb: f.get(15).map_or(0.0005, |_| n(15)) }
+        Strat { name: f[0].trim().to_string(), k: [n(1), n(2), n(3)], pow: n(4), margin: n(5), est: n(6), cap: f.get(7).map_or(0.0, |_| n(7)), stars: f.get(8).map_or(0.0, |_| n(8)) as usize, star_min: f.get(9).map_or(0.0, |_| n(9)), lot: f.get(10).map_or(0.0, |_| n(10)) as usize, target: f.get(11).map_or(0.0, |_| n(11)), medk: f.get(12).map_or(0.0, |_| n(12)), bw: [f.get(14).map_or(1.0, |_| n(14)), f.get(13).map_or(1.0, |_| n(13))], cb: f.get(15).map_or(0.0005, |_| n(15)), star_k: f.get(16).map_or(1.0, |_| n(16)), star_a: f.get(17).is_some_and(|_| n(17) == 1.0) }
     }).collect();
     let mut rng = Rng(0x2545_F491_4F6C_DD1D ^ (env("SEED", 0.0) as u64).wrapping_mul(0xD1B5_4A32_D192_ED03));
     let normal = |r: &mut Rng| (-2.0 * (1.0 - r.f()).ln()).sqrt() * (std::f64::consts::TAU * r.f()).cos();
@@ -1474,7 +1474,7 @@ fn mercato() {
                     };
                     // plafond de cote (aucun joueur au-dessus) et stars imposées (les meilleures valeurs au-dessus de star_min)
                     let cap_ex: Vec<String> = pv.iter().filter(|s| st.cap > 0.0 && s.p.cote > st.cap).map(|s| s.p.id.clone()).collect();
-                    let mut cand: Vec<&Scored> = pv.iter().filter(|s| st.stars > 0 && s.p.cote >= st.star_min).collect();
+                    let mut cand: Vec<&Scored> = pv.iter().filter(|s| st.stars > 0 && s.p.cote >= st.star_min && (!st.star_a || s.line == Line::A)).collect();
                     cand.sort_by(|a, b| b.season_value.total_cmp(&a.season_value));
                     let star_lock: Vec<String> = cand.iter().take(st.stars).map(|s| s.p.id.clone()).collect();
                     // stars « à la loterie » : les `lot` meilleures valeurs au-dessus de star_min, misées à la cote + 1
@@ -1494,6 +1494,8 @@ fn mercato() {
                     } else {
                         r1.players.iter().map(|p| (p.s.p.id.clone(), (p.cost * st.margin).round())).collect()
                     };
+                    // star_k : mise des stars imposées multipliée (surpayer pour être sûr de les avoir)
+                    for b in bids.iter_mut().filter(|b| star_lock.contains(&b.0)) { b.1 = (b.1 * st.star_k).round() }
                     for b in bids.iter_mut().filter(|b| lot.contains(&b.0)) {
                         b.1 = pv.iter().find(|s| s.p.id == b.0).unwrap().p.cote + 1.0;
                     }
