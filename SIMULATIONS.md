@@ -163,6 +163,18 @@ Qualification contre 500 adversaires types, écart à l'effectif « pleine valeu
 
 Le banc réduit, qui gagnait sur les 128 matchs de la saison en cours, perd sur les deux saisons complètes : c'était du bruit. Livré (`tournament_squad`) : pleine valeur, joueurs de champ qui jouent au moins 70 % des matchs de leur club (sinon sans la règle si le budget ne passe pas), 2e gardien = doublure du titulaire.
 
+### 2.13 Poids de l'indice revus sur trois saisons (23/12/2026, `backtest` puis `simulation` avec `WAVE_SPEC`)
+Le `backtest` (corrélation indice / note du match suivant) préfère, sur 2024, 2025 et la saison en cours, un contexte de match à 1,0 (au lieu de 0,5) et 2 matchs fictifs de saison passée (au lieu de 8) : corrélation 0,176 → 0,205, 0,156 → 0,180, 0,186 → 0,212. Mais en matchs entiers (pt/match contre l'app, ± 2 σ) :
+
+| Variante | 2024 (39 600 matchs) | 2025 (39 600) | Saison en cours (13 200) |
+|---|---|---|---|
+| contexte 1 | −0,003 ± 0,004 | −0,002 ± 0,004 | −0,010 ± 0,008 |
+| prior 2 | −0,002 ± 0,003 | −0,004 ± 0,003 | −0,003 ± 0,005 |
+| contexte 1 + prior 2 | −0,006 ± 0,004 | −0,006 ± 0,004 | −0,011 ± 0,008 |
+| + saison passée à poids 3 | −0,006 ± 0,004 | −0,008 ± 0,004 | −0,015 ± 0,008 |
+
+Mieux prédire la note moyenne ne fait pas gagner de points (la compo se joue sur les écarts entre titulaires d'une même équipe, et l'indice actuel garde plus de régularité). `DEFAULT_WEIGHTS` inchangé. La probabilité de jouer de l'app égale la meilleure variante simple sur 2024 et 2025 (Brier 0,179 / 0,182) et la bat nettement sur la saison en cours (0,148, absences annoncées). Limite : les saisons passées n'ont ni absences annoncées ni joueurs partis (1,7 Rotaldo par équipe et par journée, contre 0,3).
+
 ### 2.9 Atouts (21/12/2026, `simulation` avec ATOUTS=1, 13 200 matchs, vraies notes des 4 championnats)
 Même compo que la référence, plus un atout, contre la référence sans atout (gain ± 2 σ) :
 
